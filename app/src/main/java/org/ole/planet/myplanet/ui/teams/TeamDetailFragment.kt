@@ -330,7 +330,16 @@ class TeamDetailFragment : BaseTeamFragment() {
         when (state) {
             TeamJoinState.PENDING -> {
                 binding.btnLeave.text = getString(R.string.requested)
-                binding.btnLeave.isEnabled = false
+                binding.btnLeave.isEnabled = true
+                binding.btnLeave.setOnClickListener {
+                    MaterialAlertDialogBuilder(requireContext(), R.style.CustomAlertDialog)
+                        .setMessage(R.string.confirm_withdraw_join_request)
+                        .setPositiveButton(R.string.yes) { _, _ ->
+                            teamViewModel.cancelJoinRequest(teamId, user?.id)
+                        }
+                        .setNegativeButton(R.string.no, null)
+                        .show()
+                }
             }
             TeamJoinState.JOINABLE -> {
                 binding.btnLeave.text = getString(R.string.join)

@@ -486,6 +486,7 @@
     <string name="feedback">Retour d\'information</string>
     <string name="add_member">Ajouter un membre</string>
     <string name="confirm_exit">Êtes-vous sûr de vouloir quitter cette équipe ?</string>
+    <string name="confirm_withdraw_join_request">Retirer votre demande pour rejoindre cette équipe ?</string>
     <string name="update_profile_alert">Veuillez compléter votre profil pour profiter de toutes les fonctionnalités</string>
     <string name="other_notes">Autres notes</string>
     <string name="archive">Archiver</string>

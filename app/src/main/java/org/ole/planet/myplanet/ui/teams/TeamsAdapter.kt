@@ -22,7 +22,8 @@ class TeamsAdapter(
     private val onFeedbackClick: (TeamDetails) -> Unit,
     private val onEditTeamClick: (TeamDetails) -> Unit,
     private val onLeaveTeamClick: (TeamDetails) -> Unit,
-    private val onRequestToJoinClick: (TeamDetails) -> Unit
+    private val onRequestToJoinClick: (TeamDetails) -> Unit,
+    private val onWithdrawRequestClick: (TeamDetails) -> Unit
 ) : ListAdapter<TeamDetails, TeamsAdapter.TeamsViewHolder>(DIFF_CALLBACK) {
     private var type: String? = ""
     private val dateCache = mutableMapOf<Long, String>()
@@ -126,7 +127,7 @@ class TeamsAdapter(
 
             !isMyTeam && hasPendingRequest -> {
                 joinLeave.apply {
-                    isEnabled = false
+                    isEnabled = true
                     contentDescription = "$actionRequestedString ${team.name}"
                     visibility = View.VISIBLE
                     setImageResource(R.drawable.baseline_hourglass_top_24)
@@ -155,6 +156,7 @@ class TeamsAdapter(
             teamStatus.isMember -> {
                 onLeaveTeamClick(team)
             }
+            teamStatus.hasPendingRequest -> onWithdrawRequestClick(team)
             else -> onRequestToJoinClick(team)
         }
     }

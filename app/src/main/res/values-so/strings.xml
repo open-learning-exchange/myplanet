@@ -486,6 +486,7 @@
     <string name="feedback">Rajayn</string>
     <string name="add_member">Ku Dar Xubin</string>
     <string name="confirm_exit">Ma hubtaa inaad ka tashato kooxan?</string>
+    <string name="confirm_withdraw_join_request">Ma rabtaa inaad ka noqoto codsigaaga ku biirista kooxdan?</string>
     <string name="update_profile_alert">Fadlan Buuxi Profaylkaaga si aad u hesho tallaabooyin oo dhan</string>
     <string name="other_notes">Fikirro Kale</string>
     <string name="archive">Arsiif</string>
