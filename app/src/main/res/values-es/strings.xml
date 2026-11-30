@@ -1021,6 +1021,7 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d total</string>
+    <string name="no_ratings_yet">Aún sin calificaciones</string>
     <string name="step_progress">Paso actual: %1$d de %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">Este examen tiene %d preguntas</string>

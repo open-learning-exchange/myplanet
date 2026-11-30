@@ -1021,6 +1021,7 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d guud</string>
+    <string name="no_ratings_yet">Weli qiimeyn ma jiro</string>
     <string name="step_progress">Gaadhi hadda: %1$d ka %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">Imtihan kan waxa uu ku jira %d su\'aalood</string>
