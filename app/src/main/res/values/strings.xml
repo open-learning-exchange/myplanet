@@ -124,6 +124,8 @@
     <string name="date">Date</string>
     <string name="birth_place">Birth Place</string>
     <string name="clear_tags">Clear</string>
+    <string name="clear_search">Clear search</string>
+    <string name="clear_filters">Clear filters</string>
     <string name="add_an_achievement">Add an Achievement</string>
     <string name="add_a_reference">Add a Reference</string>
     <string name="subjects">Subjects</string>

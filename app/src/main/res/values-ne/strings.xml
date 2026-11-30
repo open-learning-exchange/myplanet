@@ -124,6 +124,8 @@
     <string name="date">मिति</string>
     <string name="birth_place">जन्मस्थान</string>
     <string name="clear_tags">स्पष्ट गर्नुहोस्</string>
+    <string name="clear_search">खोज हटाउनुहोस्</string>
+    <string name="clear_filters">फिल्टरहरू हटाउनुहोस्</string>
     <string name="add_an_achievement">साधारणता थप्नुहोस्</string>
     <string name="add_a_reference">सन्दर्भ थप्नुहोस्</string>
     <string name="subjects">विषयहरू</string>

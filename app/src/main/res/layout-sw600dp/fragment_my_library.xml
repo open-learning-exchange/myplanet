@@ -179,6 +179,16 @@
                     android:gravity="center"
                     android:textColor="@color/daynight_textColor"
                     android:textSize="16sp" />
+                <Button
+                    android:id="@+id/btn_clear_filters"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:minHeight="48dp"
+                    android:text="@string/clear_filters"
+                    android:textColor="@color/daynight_textColor"
+                    android:theme="@style/PrimaryFlatButton"
+                    android:visibility="gone" />
             </LinearLayout>
         </FrameLayout>
     </LinearLayout>
