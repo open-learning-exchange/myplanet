@@ -112,11 +112,12 @@ class SubmissionsAdapter(
     }
 
     companion object {
-        fun openSurvey(listener: OnHomeItemClickListener?, id: String?, isMySurvey: Boolean, isTeam: Boolean, teamId: String?) {
+        fun openSurvey(listener: OnHomeItemClickListener?, id: String?, isMySurvey: Boolean, isTeam: Boolean, teamId: String?, stepNum: Int = 0) {
             if (listener != null) {
                 val b = Bundle()
                 b.putString("type", "survey")
                 b.putString("id", id)
+                b.putInt("stepNum", stepNum)
                 b.putBoolean("isMySurvey", isMySurvey)
                 b.putBoolean("isTeam", isTeam)
                 b.putString("teamId", teamId)
