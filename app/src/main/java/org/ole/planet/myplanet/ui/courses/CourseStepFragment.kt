@@ -229,6 +229,7 @@ class CourseStepFragment : BaseContainerFragment(), ImageCaptureCallback {
                 putString(ChatDetailFragment.ARG_STEP_TITLE, step.stepTitle)
                 putString(ChatDetailFragment.ARG_STEP_DESCRIPTION, step.description)
                 putInt(ChatDetailFragment.ARG_STEP_NUMBER, stepNumber)
+                putString(ChatDetailFragment.ARG_STEP_ID, stepId)
                 putString(ChatDetailFragment.ARG_SELECTED_TEXT, selectedText)
             }
         }
