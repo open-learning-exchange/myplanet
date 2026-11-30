@@ -23,6 +23,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import java.net.MalformedURLException
 import java.net.URL
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
@@ -133,7 +134,21 @@ class TeamCalendarFragment : BaseTeamFragment() {
             Utilities.toast(activity, getString(R.string.description_is_required))
         } else if (!link.isValidWebLink() && link.isNotEmpty()) {
             Utilities.toast(activity, getString(R.string.invalid_url))
+        } else if (pickedTimeOrEmpty(addMeetupBinding.tvStartTime.text).isEmpty()) {
+            Utilities.toast(activity, getString(R.string.meetup_start_time_required))
         } else {
+            if ("${addMeetupBinding.tvEndDate.text}" == getString(R.string.click_here_to_pick_date)) {
+                end = start.clone() as Calendar
+            }
+            if (endsBeforeStart(
+                    start.timeInMillis, end.timeInMillis,
+                    pickedTimeOrEmpty(addMeetupBinding.tvStartTime.text),
+                    pickedTimeOrEmpty(addMeetupBinding.tvEndTime.text)
+                )
+            ) {
+                Utilities.toast(activity, getString(R.string.meetup_end_before_start))
+                return
+            }
             saveMeetupToDatabase(addMeetupBinding, title, link, description, location)
         }
     }
@@ -322,6 +337,19 @@ class TeamCalendarFragment : BaseTeamFragment() {
                 Utilities.toast(activity, getString(R.string.title_is_required))
                 return@setOnClickListener
             }
+            if (pickedTimeOrEmpty(dialogBinding.tvStartTime.text).isEmpty()) {
+                Utilities.toast(activity, getString(R.string.meetup_start_time_required))
+                return@setOnClickListener
+            }
+            if (endsBeforeStart(
+                    editStart.timeInMillis, editEnd.timeInMillis,
+                    pickedTimeOrEmpty(dialogBinding.tvStartTime.text),
+                    pickedTimeOrEmpty(dialogBinding.tvEndTime.text)
+                )
+            ) {
+                Utilities.toast(activity, getString(R.string.meetup_end_before_start))
+                return@setOnClickListener
+            }
 
             val recurring = when (dialogBinding.rgRecuring.checkedRadioButtonId) {
                 R.id.rb_daily -> "daily"
@@ -496,4 +524,21 @@ class TeamCalendarFragment : BaseTeamFragment() {
         meetupDialog?.show()
     }
 
+}
+
+internal fun endsBeforeStart(
+    startMillis: Long,
+    endMillis: Long,
+    startTime: String,
+    endTime: String,
+    zone: ZoneId = ZoneId.systemDefault()
+): Boolean {
+    val startDay = Instant.ofEpochMilli(startMillis).atZone(zone).toLocalDate()
+    val endDay = Instant.ofEpochMilli(endMillis).atZone(zone).toLocalDate()
+    if (endDay != startDay) return endDay.isBefore(startDay)
+    // Same day with a blank (unpicked) time on either side: there's nothing to order,
+    // so LocalTime.parse("") fails and we deliberately report "not before".
+    val start = runCatching { LocalTime.parse(startTime) }.getOrNull() ?: return false
+    val end = runCatching { LocalTime.parse(endTime) }.getOrNull() ?: return false
+    return end.isBefore(start)
 }

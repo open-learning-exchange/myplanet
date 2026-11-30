@@ -645,6 +645,8 @@
     <string name="description_is_required">Description is required</string>
     <string name="meetup_added">Meetup added</string>
     <string name="meetup_not_added">Meetup not added</string>
+    <string name="meetup_end_before_start">The meetup can\'t end before it starts</string>
+    <string name="meetup_start_time_required">Start time is required</string>
     <string name="add_transaction">Add Transaction</string>
     <string name="from_date">From Date</string>
     <string name="to_date">To Date</string>
