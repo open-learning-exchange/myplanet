@@ -889,6 +889,45 @@ class TeamsRepositoryImplTest {
     }
 
     @Test
+    fun `cancelJoinRequest deletes a request that never reached the server`() = runTest(testDispatcher) {
+        coEvery { teamDao.getByTeamIdAndDocType("team1", "request") } returns listOf(
+            MyTeam().apply { _id = "req1"; userId = "user1"; _rev = null }
+        )
+
+        teamsRepository.cancelJoinRequest("team1", "user1")
+
+        coVerify { teamDao.deleteById("req1") }
+        coVerify(exactly = 0) { teamDao.upsert(any()) }
+    }
+
+    @Test
+    fun `cancelJoinRequest marks an uploaded request for deletion on the server`() = runTest(testDispatcher) {
+        coEvery { teamDao.getByTeamIdAndDocType("team1", "request") } returns listOf(
+            MyTeam().apply { _id = "req1"; userId = "user1"; _rev = "1-abc" }
+        )
+        val saved = slot<MyTeam>()
+        coEvery { teamDao.upsert(capture(saved)) } returns Unit
+
+        teamsRepository.cancelJoinRequest("team1", "user1")
+
+        assertTrue(saved.captured.isDeletePending)
+        assertTrue(saved.captured.updated)
+        coVerify(exactly = 0) { teamDao.deleteById(any()) }
+    }
+
+    @Test
+    fun `cancelJoinRequest leaves other users' requests alone`() = runTest(testDispatcher) {
+        coEvery { teamDao.getByTeamIdAndDocType("team1", "request") } returns listOf(
+            MyTeam().apply { _id = "req2"; userId = "user2" }
+        )
+
+        teamsRepository.cancelJoinRequest("team1", "user1")
+
+        coVerify(exactly = 0) { teamDao.deleteById(any()) }
+        coVerify(exactly = 0) { teamDao.upsert(any()) }
+    }
+
+    @Test
     fun `requestToJoin does not add a second pending request`() = runTest(testDispatcher) {
         coEvery { teamDao.getByTeamIdUserIdAndDocType("team1", "user1", "membership") } returns null
         coEvery { teamDao.getByTeamIdAndDocType("team1", "request") } returns listOf(MyTeam().apply { userId = "user1" })

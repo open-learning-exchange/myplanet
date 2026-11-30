@@ -225,6 +225,24 @@ class TeamViewModel @Inject constructor(
         }
     }
 
+    fun cancelJoinRequest(teamId: String, userId: String?) {
+        _joinState.value = TeamJoinState.JOINABLE
+        val currentList = _teamData.value.toMutableList()
+        val index = currentList.indexOfFirst { it._id == teamId }
+        if (index != -1) {
+            val team = currentList[index]
+            currentList[index] = team.copy(teamStatus = TeamStatus(isMember = false, isLeader = false, hasPendingRequest = false))
+            _teamData.value = currentList
+        }
+
+        viewModelScope.launch {
+            teamsRepository.cancelJoinRequest(teamId, userId)
+            if (currentUserId != null) {
+                loadTeams(currentFromDashboard, currentType, currentUserId)
+            }
+        }
+    }
+
     fun leaveTeam(teamId: String, userId: String?) {
         _joinState.value = TeamJoinState.JOINABLE
         viewModelScope.launch {
