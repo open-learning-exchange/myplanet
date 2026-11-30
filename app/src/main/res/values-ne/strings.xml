@@ -590,6 +590,8 @@
     <string name="format_added_to_mylibrary">%1$s myLibrary मा थपियो</string>
     <string name="format_removed_from_mylibrary">%1$s myLibrary बाट हटाइयो</string>
     <string name="added_to_my_courses">myCourses मा थपियो</string>
+    <string name="removed_from_my_courses">मेरो पाठ्यक्रमहरूबाट हटाइयो</string>
+    <string name="confirm_leave_course">यो पाठ्यक्रम छोड्ने हो? फेरि सामेल भएमा तपाईंको प्रगति रहन्छ।</string>
     <string name="do_you_want_to_stay_online">के तपाइँ अनलाइन बस्न चाहनुहुन्छ?</string>
     <string name="all_files_downloaded_successfully">सबै फाइलहरू सफलतापूर्वक डाउनलोड भयो</string>
     <string name="removed_from_mylibrary">मेरो पुस्तकालयबाट हटाइयो</string>
@@ -1430,4 +1432,5 @@
     <string name="add_cover_image">कभर तस्बिर थप्नुहोस्</string>
     <string name="change_cover_image">कभर तस्बिर परिवर्तन गर्नुहोस्</string>
     <string name="team_cover_image">टोलीको कभर तस्बिर</string>
+    <string name="course_details">पाठ्यक्रम विवरण</string>
 </resources>

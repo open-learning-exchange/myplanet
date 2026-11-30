@@ -610,6 +610,8 @@
     <string name="format_added_to_mylibrary">%1$s added to myLibrary</string>
     <string name="format_removed_from_mylibrary">%1$s removed from myLibrary</string>
     <string name="added_to_my_courses">added to myCourses</string>
+    <string name="removed_from_my_courses">Removed from myCourses</string>
+    <string name="confirm_leave_course">Leave this course? Your progress is kept if you join again.</string>
     <string name="do_you_want_to_stay_online">Do you want to stay online?</string>
     <string name="all_files_downloaded_successfully">All files downloaded successfully</string>
     <string name="removed_from_mylibrary">Removed from myLibrary</string>
@@ -1453,4 +1455,5 @@
     <string name="add_cover_image">Add Cover Image</string>
     <string name="change_cover_image">Change Cover Image</string>
     <string name="team_cover_image">Team cover image</string>
+    <string name="course_details">Course details</string>
 </resources>

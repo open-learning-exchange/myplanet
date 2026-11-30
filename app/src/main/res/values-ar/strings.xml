@@ -591,6 +591,8 @@
     <string name="format_added_to_mylibrary">%1$s تمت الإضافة إلى myLibrary</string>
     <string name="format_removed_from_mylibrary">%1$s تمت إزالتها من myLibrary</string>
     <string name="added_to_my_courses">تمت الإضافة إلى myCourses</string>
+    <string name="removed_from_my_courses">تمت الإزالة من دوراتي</string>
+    <string name="confirm_leave_course">هل تريد مغادرة هذه الدورة؟ سيتم الاحتفاظ بتقدمك إذا انضممت مرة أخرى.</string>
     <string name="do_you_want_to_stay_online">هل ترغب في البقاء متصلاً على الإنترنت؟</string>
     <string name="all_files_downloaded_successfully">تم تنزيل جميع الملفات بنجاح</string>
     <string name="removed_from_mylibrary">تمت الإزالة من مكتبتي</string>
@@ -1446,4 +1448,5 @@
     <string name="add_cover_image">إضافة صورة الغلاف</string>
     <string name="change_cover_image">تغيير صورة الغلاف</string>
     <string name="team_cover_image">صورة غلاف الفريق</string>
+    <string name="course_details">تفاصيل الدورة</string>
 </resources>
