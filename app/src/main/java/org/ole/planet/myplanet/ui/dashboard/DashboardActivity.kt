@@ -75,6 +75,7 @@ import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.ui.components.showThemeModePicker
 import org.ole.planet.myplanet.ui.courses.CoursesFragment
 import org.ole.planet.myplanet.ui.feedback.FeedbackListFragment
+import org.ole.planet.myplanet.ui.feedback.FeedbackSource
 import org.ole.planet.myplanet.ui.notifications.NotificationsFragment
 import org.ole.planet.myplanet.ui.onboarding.OnboardingActivity
 import org.ole.planet.myplanet.ui.resources.ResourceDetailFragment
@@ -104,6 +105,8 @@ import org.ole.planet.myplanet.utils.collectWhenStarted
 class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, NavigationBarView.OnItemSelectedListener, OnNotificationsListener {
 
     private var isReady = false
+    var feedbackSourceState: String? = null
+        private set
     private var isFirstLaunch = false
     private lateinit var binding: ActivityDashboardBinding
     private var backStackListener: FragmentManager.OnBackStackChangedListener? = null
@@ -145,6 +148,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        feedbackSourceState = savedInstanceState?.getString(KEY_FEEDBACK_SOURCE_STATE)
         postponeEnterTransition()
         initViews()
 
@@ -439,6 +443,10 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             R.id.action_sync -> logSyncInSharedPrefs()
             R.id.action_feedback -> {
                 if (user?.id?.startsWith("guest") == false) {
+                    val current = supportFragmentManager.findFragmentById(R.id.fragment_container)
+                    if (current !is FeedbackListFragment) {
+                        feedbackSourceState = FeedbackSource.stateFor(current)
+                    }
                     openCallFragment(
                         FeedbackListFragment(),
                         FeedbackListFragment::class.java.simpleName
@@ -1141,8 +1149,14 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         snackbar.show()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_FEEDBACK_SOURCE_STATE, feedbackSourceState)
+    }
+
     companion object {
         private const val TAG = "DashboardActivity"
+        private const val KEY_FEEDBACK_SOURCE_STATE = "feedback_source_state"
         const val MESSAGE_PROGRESS = "message_progress"
         var isFromNotificationAction = false
         private const val LAST_SYNC_STATUS_REFRESH_INTERVAL_MS = 60_000L
