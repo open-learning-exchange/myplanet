@@ -256,7 +256,6 @@
                 android:layout_gravity="center_vertical"
                 android:alpha="0.3"
                 android:background="@color/md_white_1000" />
-
             <LinearLayout
                 android:id="@+id/btn_capsule_filters"
                 android:layout_width="0dp"
