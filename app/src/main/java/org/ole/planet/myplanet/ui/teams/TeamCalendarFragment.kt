@@ -536,8 +536,6 @@ internal fun endsBeforeStart(
     val startDay = Instant.ofEpochMilli(startMillis).atZone(zone).toLocalDate()
     val endDay = Instant.ofEpochMilli(endMillis).atZone(zone).toLocalDate()
     if (endDay != startDay) return endDay.isBefore(startDay)
-    // Same day with a blank (unpicked) time on either side: there's nothing to order,
-    // so LocalTime.parse("") fails and we deliberately report "not before".
     val start = runCatching { LocalTime.parse(startTime) }.getOrNull() ?: return false
     val end = runCatching { LocalTime.parse(endTime) }.getOrNull() ?: return false
     return end.isBefore(start)
