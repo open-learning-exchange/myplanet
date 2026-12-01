@@ -8,6 +8,8 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,5 +48,18 @@ class SurveysAdapterTest {
         holder.bind(row("s2", null))
         assertEquals(View.GONE, tvDescription.visibility)
         assertEquals("", tvDescription.text.toString())
+    }
+
+    @Test
+    fun `description markdown is rendered instead of shown raw`() {
+        val holder = adapter.onCreateViewHolder(FrameLayout(context), 0)
+        val tvDescription = holder.itemView.findViewById<TextView>(R.id.tv_description)
+
+        holder.bind(row("s1", "This survey is **anonymous**."))
+
+        val text = tvDescription.text.toString()
+        assertFalse(text.contains("**"))
+        assertTrue(text.contains("anonymous"))
+        assertEquals(4, tvDescription.maxLines)
     }
 }
