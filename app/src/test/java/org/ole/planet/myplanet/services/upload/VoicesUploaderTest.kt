@@ -322,7 +322,6 @@ class VoicesUploaderTest {
             addProperty("message", "Reply")
             addProperty("replyTo", "post_server_id")
         })
-        // The reply only becomes uploadable once the parent has its server _id.
         coEvery { voicesRepository.getNewsForUpload() } returnsMany listOf(listOf(parent), listOf(reply), emptyList())
         val payloads = mutableListOf<JsonObject>()
         coEvery { uploadRepository.postUploadArray(any(), capture(payloads)) } answers {
