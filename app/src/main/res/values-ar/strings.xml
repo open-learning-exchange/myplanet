@@ -87,6 +87,7 @@
     <string name="author">المؤلف:</string>
     <string name="language_with_colon">اللغة:</string>
     <string name="subject">الموضوع/الموضوعات*:</string>
+    <string name="subjects_colon">الموضوع/الموضوعات:</string>
     <string name="license">الترخيص:</string>
     <string name="type">النوع:</string>
     <string name="resource_colon">المصدر:</string>
