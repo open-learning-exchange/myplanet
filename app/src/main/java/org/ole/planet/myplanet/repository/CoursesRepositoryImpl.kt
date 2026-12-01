@@ -232,11 +232,13 @@ class CoursesRepositoryImpl @Inject constructor(
                 return@runCatching false
             }
 
+            val newlyJoined = courses.count { course -> userId != null && course.userId?.contains(userId) != true }
             courseDao.upsertAll(
                 courses.map { course ->
                     course.copy(userId = mergeUserIds(course.userId, userId))
                 }
             )
+            if (!userId.isNullOrBlank()) sharedPrefManager.addPendingShelfChanges(userId, newlyJoined)
 
             if (!userId.isNullOrBlank()) {
                 val idsToDelete = mutableSetOf<String>()
@@ -357,6 +359,7 @@ class CoursesRepositoryImpl @Inject constructor(
 
             val course = courseDao.getByCourseId(courseId)
             if (course != null) {
+                if (course.userId?.contains(userId) != true) sharedPrefManager.addPendingShelfChanges(userId, 1)
                 courseDao.upsert(course.copy(userId = mergeUserIds(course.userId, userId)))
             }
             val idsToDelete = mutableSetOf(courseId)
@@ -384,6 +387,7 @@ class CoursesRepositoryImpl @Inject constructor(
             }.distinctBy { it.id }
 
             if (courses.isNotEmpty()) {
+                sharedPrefManager.addPendingShelfChanges(userId, courses.count { it.userId?.contains(userId) == true })
                 val updatedCourses = courses.map { course ->
                     val updatedUserIds = course.userId.orEmpty().filter { it != userId }
                     course.copy(userId = updatedUserIds)

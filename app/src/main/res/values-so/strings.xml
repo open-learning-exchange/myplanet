@@ -37,6 +37,12 @@
     <string name="menu_courses">Koorsooyin</string>
     <string name="menu_surveys">Sahaminta</string>
     <string name="menu_logout">ka bax</string>
+    <string name="logout_unsynced_title">Weli lama soo gelin</string>
+    <string name="logout_anyway">Ka bax si kastaba</string>
+    <plurals name="logout_unsynced_message">
+        <item quantity="one">Isbeddellada qalabkan ee aan weli la soo gelin: %d. Halkan ayay ku jiraan waxaana la soo gelin doonaa marka xigta ee qalabka la isku waafajiyo.</item>
+        <item quantity="other">Isbeddellada qalabkan ee aan weli la soo gelin: %d. Halkan ayay ku jiraan waxaana la soo gelin doonaa marka xigta ee qalabka la isku waafajiyo.</item>
+    </plurals>
     <string name="menu_feedback">jawaab celin</string>
     <string name="system_name">myPlanet</string>
     <string name="txt_myLibrary">maktabadayda</string>

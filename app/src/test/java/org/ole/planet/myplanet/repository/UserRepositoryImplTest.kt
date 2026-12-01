@@ -572,6 +572,33 @@ class UserRepositoryImplTest {
     }
 
     @Test
+    fun `uploadShelfData clears the shelf changes it sent once the server accepts it`() = runTest(testDispatcher) {
+        val user = UserEntity().apply { id = "user1"; _id = "org.couchdb.user:user1" }
+        every { sharedPrefManager.getPendingShelfChanges("user1") } returns 2
+        coEvery { apiInterface.getJsonObject(any(), any()) } returns Response.success(buildJsonObject { put("_rev", "1-abc") })
+        coEvery { eventsRepository.getMeetupsForUser("user1") } returns emptyList()
+        coEvery { apiInterface.putDoc(any(), any(), any(), any()) } returns Response.success(buildJsonObject { put("ok", true) })
+
+        repository.uploadShelfData(user)
+
+        verify(exactly = 1) { sharedPrefManager.consumePendingShelfChanges("user1", 2) }
+    }
+
+    @Test
+    fun `uploadShelfData keeps shelf changes pending when the server refuses it`() = runTest(testDispatcher) {
+        val user = UserEntity().apply { id = "user1"; _id = "org.couchdb.user:user1" }
+        every { sharedPrefManager.getPendingShelfChanges("user1") } returns 2
+        coEvery { apiInterface.getJsonObject(any(), any()) } returns Response.success(buildJsonObject { put("_rev", "1-abc") })
+        coEvery { eventsRepository.getMeetupsForUser("user1") } returns emptyList()
+        coEvery { apiInterface.putDoc(any(), any(), any(), any()) } returns
+            Response.error(409, "conflict".toResponseBody("application/json".toMediaTypeOrNull()))
+
+        repository.uploadShelfData(user)
+
+        verify(exactly = 0) { sharedPrefManager.consumePendingShelfChanges(any(), any()) }
+    }
+
+    @Test
     fun `checkIfUserExists properly encodes password containing special characters`() = runTest(testDispatcher) {
         every { SecurePrefs.getPassword(context, settings) } returns "p\$a@s\\s"
         every { UrlUtils.getUrl() } returns "http://admin:secret@localhost:5984"

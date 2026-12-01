@@ -37,6 +37,12 @@
     <string name="menu_courses">पाठ्यक्रमहरू</string>
     <string name="menu_surveys">सर्वेक्षणहरू</string>
     <string name="menu_logout">लगआउट</string>
+    <string name="logout_unsynced_title">अझै अपलोड भएको छैन</string>
+    <string name="logout_anyway">जे भए पनि लगआउट गर्नुहोस्</string>
+    <plurals name="logout_unsynced_message">
+        <item quantity="one">यस उपकरणमा तपाईंले गरेको %d परिवर्तन अझै अपलोड भएको छैन। यो यहीँ रहन्छ र अर्को पटक उपकरण सिंक हुँदा अपलोड हुन्छ।</item>
+        <item quantity="other">यस उपकरणमा तपाईंले गरेका %d परिवर्तनहरू अझै अपलोड भएका छैनन्। ती यहीँ रहन्छन् र अर्को पटक उपकरण सिंक हुँदा अपलोड हुन्छन्।</item>
+    </plurals>
     <string name="menu_feedback">प्रतिक्रिया</string>
     <string name="system_name">myPlanet</string>
     <string name="txt_myLibrary">मेरो पुस्तकालय</string>

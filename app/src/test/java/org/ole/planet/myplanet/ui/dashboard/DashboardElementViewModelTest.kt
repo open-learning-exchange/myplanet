@@ -12,6 +12,7 @@ import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.ActivitiesRepository
 import org.ole.planet.myplanet.repository.UserRepository
 import org.ole.planet.myplanet.services.UserSessionManager
+import org.ole.planet.myplanet.services.upload.PendingUploadsCounter
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardElementViewModelTest {
@@ -19,6 +20,7 @@ class DashboardElementViewModelTest {
     private val userRepository = mockk<UserRepository>()
     private val activitiesRepository = mockk<ActivitiesRepository>()
     private val userSessionManager = mockk<UserSessionManager>()
+    private val pendingUploadsCounter = mockk<PendingUploadsCounter>()
 
     private lateinit var viewModel: DashboardElementViewModel
 
@@ -27,7 +29,8 @@ class DashboardElementViewModelTest {
         viewModel = DashboardElementViewModel(
             userRepository,
             activitiesRepository,
-            userSessionManager
+            userSessionManager,
+            pendingUploadsCounter
         )
     }
 
@@ -59,5 +62,12 @@ class DashboardElementViewModelTest {
         viewModel.logout()
 
         coVerify(exactly = 1) { userSessionManager.logoutAsync() }
+    }
+
+    @Test
+    fun testPendingUploadCount_delegatesToCounter() = runTest {
+        coEvery { pendingUploadsCounter.count("user_123") } returns 3
+
+        assertEquals(3, viewModel.pendingUploadCount("user_123"))
     }
 }

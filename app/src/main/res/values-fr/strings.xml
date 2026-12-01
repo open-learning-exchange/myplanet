@@ -37,6 +37,12 @@
     <string name="menu_courses">Cours</string>
     <string name="menu_surveys">Sondages</string>
     <string name="menu_logout">Déconnexion</string>
+    <string name="logout_unsynced_title">Pas encore envoyé</string>
+    <string name="logout_anyway">Se déconnecter quand même</string>
+    <plurals name="logout_unsynced_message">
+        <item quantity="one">%d modification faite sur cet appareil n\'a pas encore été envoyée. Elle reste ici et sera envoyée à la prochaine synchronisation de l\'appareil.</item>
+        <item quantity="other">%d modifications faites sur cet appareil n\'ont pas encore été envoyées. Elles restent ici et seront envoyées à la prochaine synchronisation de l\'appareil.</item>
+    </plurals>
     <string name="menu_feedback">Retour d\'information</string>
     <string name="system_name">myPlanet</string>
     <string name="txt_myLibrary">maBibliothèque</string>

@@ -435,4 +435,29 @@ class SharedPrefManagerTest {
         verify { mockEditor.apply() }
     }
 
+    @Test
+    fun testPendingShelfChanges_addAndConsume() {
+        val key = "pendingShelfChanges_usr123"
+        every { mockSharedPreferences.getInt(key, 0) } returns 2
+        sharedPrefManager.addPendingShelfChanges("usr123", 3)
+        verify { mockEditor.putInt(key, 5) }
+
+        // An upload that sent 2 leaves the change made while it ran
+        every { mockSharedPreferences.getInt(key, 0) } returns 3
+        sharedPrefManager.consumePendingShelfChanges("usr123", 2)
+        verify { mockEditor.putInt(key, 1) }
+
+        // Everything sent: the key goes away
+        every { mockSharedPreferences.getInt(key, 0) } returns 1
+        sharedPrefManager.consumePendingShelfChanges("usr123", 1)
+        verify { mockEditor.remove(key) }
+    }
+
+    @Test
+    fun testPendingShelfChanges_ignoresBlankUserAndNoChanges() {
+        sharedPrefManager.addPendingShelfChanges("", 1)
+        sharedPrefManager.addPendingShelfChanges("usr123", 0)
+        sharedPrefManager.consumePendingShelfChanges("usr123", 0)
+        verify(exactly = 0) { mockSharedPreferences.edit() }
+    }
 }

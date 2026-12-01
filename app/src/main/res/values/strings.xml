@@ -37,6 +37,12 @@
     <string name="menu_courses">Courses</string>
     <string name="menu_surveys">Surveys</string>
     <string name="menu_logout">Logout</string>
+    <string name="logout_unsynced_title">Not uploaded yet</string>
+    <string name="logout_anyway">Log out anyway</string>
+    <plurals name="logout_unsynced_message">
+        <item quantity="one">%d change you made on this device hasn\'t been uploaded yet. It stays here and uploads the next time the device syncs.</item>
+        <item quantity="other">%d changes you made on this device haven\'t been uploaded yet. They stay here and upload the next time the device syncs.</item>
+    </plurals>
     <string name="menu_feedback">Feedback</string>
     <string name="system_name">myPlanet</string>
     <string name="txt_myLibrary">myLibrary</string>

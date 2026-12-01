@@ -7,6 +7,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -442,6 +443,30 @@ class CoursesRepositoryImplTest {
         assertTrue(result.isSuccess)
         coVerify(exactly = 1) { courseDao.upsert(any()) }
         assertEquals(listOf("user1", "user2", "user3"), capturedCourse.captured.userId)
+    }
+
+    @Test
+    fun `joining a course counts one shelf change until it uploads, rejoining counts none`() = runTest {
+        coEvery { courseDao.getByCourseId("course-123") } returns MyCourse(id = "course-123", courseId = "course-123", userId = listOf("user1"))
+        coEvery { courseDao.upsert(any()) } returns Unit
+
+        repository.joinCourse("course-123", "user3")
+        repository.joinCourse("course-123", "user1")
+
+        verify(exactly = 1) { sharedPrefManager.addPendingShelfChanges("user3", 1) }
+        verify(exactly = 0) { sharedPrefManager.addPendingShelfChanges("user1", any()) }
+    }
+
+    @Test
+    fun `leaving courses counts only the ones the learner was in`() = runTest {
+        coEvery { courseDao.getByCourseIds(listOf("c1", "c2")) } returns listOf(
+            MyCourse(id = "c1", courseId = "c1", userId = listOf("user1")),
+            MyCourse(id = "c2", courseId = "c2", userId = listOf("user2"))
+        )
+
+        repository.leaveCourses(listOf("c1", "c2"), "user1")
+
+        verify(exactly = 1) { sharedPrefManager.addPendingShelfChanges("user1", 1) }
     }
 
     @Test

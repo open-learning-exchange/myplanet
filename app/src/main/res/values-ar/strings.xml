@@ -37,6 +37,16 @@
     <string name="menu_courses">الدورات</string>
     <string name="menu_surveys">الاستبيانات</string>
     <string name="menu_logout">تسجيل الخروج</string>
+    <string name="logout_unsynced_title">لم يتم الرفع بعد</string>
+    <string name="logout_anyway">تسجيل الخروج على أي حال</string>
+    <plurals name="logout_unsynced_message">
+        <item quantity="zero">تغييرات على هذا الجهاز لم يتم رفعها بعد: %d. تبقى هنا وتُرفع عند المزامنة التالية للجهاز.</item>
+        <item quantity="one">تغييرات على هذا الجهاز لم يتم رفعها بعد: %d. تبقى هنا وتُرفع عند المزامنة التالية للجهاز.</item>
+        <item quantity="two">تغييرات على هذا الجهاز لم يتم رفعها بعد: %d. تبقى هنا وتُرفع عند المزامنة التالية للجهاز.</item>
+        <item quantity="few">تغييرات على هذا الجهاز لم يتم رفعها بعد: %d. تبقى هنا وتُرفع عند المزامنة التالية للجهاز.</item>
+        <item quantity="many">تغييرات على هذا الجهاز لم يتم رفعها بعد: %d. تبقى هنا وتُرفع عند المزامنة التالية للجهاز.</item>
+        <item quantity="other">تغييرات على هذا الجهاز لم يتم رفعها بعد: %d. تبقى هنا وتُرفع عند المزامنة التالية للجهاز.</item>
+    </plurals>
     <string name="menu_feedback">ملاحظات</string>
     <string name="system_name">myPlanet</string>
     <string name="txt_myLibrary">مكتبتي</string>
