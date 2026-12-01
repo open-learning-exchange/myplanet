@@ -20,6 +20,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -273,6 +274,33 @@ class VoicesRepositoryNewsSyncTest {
         repository.insertNewsList(listOf(doc))
 
         assertEquals(serverReactions, newsDao.getByUnderscoreId("n1")?.reactionsMap)
+    }
+
+    @Test
+    fun `editPost with unchanged text does not mark the post edited`() = runBlocking {
+        repository.insertNewsList(listOf(messageDoc("n1", "Hello ")))
+        val localId = newsDao.getByUnderscoreId("n1")!!.id
+
+        // The edit dialog submits the trimmed text of the prefilled message.
+        repository.editPost(localId, "Hello", emptySet(), null)
+
+        val news = newsDao.getByUnderscoreId("n1")!!
+        assertFalse(news.isEdited)
+        assertFalse(news.isUpdated)
+        assertEquals("Hello ", news.message)
+    }
+
+    @Test
+    fun `editPost with unchanged text but a new image still marks the post edited`() = runBlocking {
+        repository.insertNewsList(listOf(messageDoc("n1", "Hello")))
+        val localId = newsDao.getByUnderscoreId("n1")!!.id
+
+        repository.editPost(localId, "Hello", emptySet(), listOf("""{"imageUrl":"/img.png"}"""))
+
+        val news = newsDao.getByUnderscoreId("n1")!!
+        assertTrue(news.isEdited)
+        assertTrue(news.isUpdated)
+        assertEquals(1, news.imageUrls?.size)
     }
 
     @Test
