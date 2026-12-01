@@ -39,15 +39,11 @@ class ChatApiServiceTest {
     @Before
     fun setUp() {
         apiInterface = mockk()
-        // Inject a mockContext but don't hold it as a class field since it's never used by public methods
         sharedPrefManager = mockk(relaxed = true)
         every { sharedPrefManager.rawPreferences } returns mockk(relaxed = true)
         every { sharedPrefManager.getUserName() } returns "neta"
         chatApiService = ChatApiService(apiInterface, mockk(), TestDispatcherProvider(UnconfinedTestDispatcher()), sharedPrefManager)
 
-        // Note: mockkObject(UrlUtils) makes UrlUtils a global singleton mock.
-        // Parallel tests would be flaky due to this shared state.
-        // It's a limitation due to the production code using the static/singleton UrlUtils directly.
         mockkObject(UrlUtils)
         mockkObject(SecurePrefs)
         every { SecurePrefs.getUserName(any(), any()) } returns "neta"
@@ -96,10 +92,6 @@ class ChatApiServiceTest {
     fun fetchAiProviders_whenResponseBodyStringIsBlank_returnsNull() = runTest {
         every { UrlUtils.hostUrl } returns "https://example.com/"
 
-        // Mock ResponseBody to explicitly return "" on string() call.
-        // Because string() consumes the stream, a regular toResponseBody() with ""
-        // doesn't correctly simulate the specific line `if (responseString.isNullOrBlank())`
-        // cleanly as the body exists and is not null. We mock it to explicitly test the `responseString.isNullOrBlank()` branch.
         val mockResponseBody = mockk<ResponseBody>()
         every { mockResponseBody.string() } returns "   " // Returns a blank string
 
