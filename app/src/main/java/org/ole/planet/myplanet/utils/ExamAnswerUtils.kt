@@ -30,7 +30,7 @@ object ExamAnswerUtils {
     fun getChoiceTextById(question: ExamQuestion, id: String): String {
         val choicesString = question.choices ?: return id
 
-        var map = choicesCache[choicesString]
+        var map = choicesCache.get(choicesString)
         if (map == null) {
             val mutableMap = mutableMapOf<String, String>()
             val choices = getStringAsJsonArray(choicesString)
@@ -45,7 +45,7 @@ object ExamAnswerUtils {
                 }
             }
             map = mutableMap
-            choicesCache[choicesString] = map
+            choicesCache.put(choicesString, map)
         }
 
         return map[id] ?: id
@@ -61,7 +61,7 @@ object ExamAnswerUtils {
         if (!isTextQuestion || !OTHER_FOLLOW_UP.containsMatchIn(question.body.orEmpty())) return false
         return previous.hasOtherOption || otherChoices(previous).isNotEmpty()
     }
-    
+
     fun isOtherChoiceSelected(
         question: ExamQuestion,
         singleAnswer: String,

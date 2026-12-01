@@ -349,6 +349,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     }
 
     private fun isSkippableOtherFollowUp(index: Int): Boolean {
+        if (type?.startsWith("survey") != true) return false
         val questionsList = questions ?: return false
         val question = questionsList.getOrNull(index) ?: return false
         val previous = questionsList.getOrNull(index - 1) ?: return false
