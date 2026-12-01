@@ -320,6 +320,8 @@
     <string name="condition_and_treatment">الحالة والعلاج</string>
     <string name="observation">الملاحظات والملاحظات</string>
     <string name="diagnosis">التشخيص</string>
+    <string name="search_diagnoses">البحث في التشخيصات</string>
+    <string name="no_diagnosis_matches">لا يوجد تشخيص مطابق. أضفه في تشخيصات أخرى أدناه.</string>
     <string name="treatments">العلاجات</string>
     <string name="medications">الأدوية</string>
     <string name="immunization">تواريخ التطعيم</string>

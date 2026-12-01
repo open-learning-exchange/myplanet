@@ -318,6 +318,8 @@
     <string name="condition_and_treatment">Condition and Treatment</string>
     <string name="observation">Observations and Notes</string>
     <string name="diagnosis">Diagnosis</string>
+    <string name="search_diagnoses">Search diagnoses</string>
+    <string name="no_diagnosis_matches">No diagnosis matches. Add it under Other Diagnosis below.</string>
     <string name="treatments">Treatments</string>
     <string name="medications">Medications</string>
     <string name="immunization">Immunization Dates</string>

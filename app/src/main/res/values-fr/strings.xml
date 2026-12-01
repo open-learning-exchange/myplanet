@@ -319,6 +319,8 @@
     <string name="condition_and_treatment">État et traitement</string>
     <string name="observation">Observations et notes</string>
     <string name="diagnosis">Diagnostic</string>
+    <string name="search_diagnoses">Rechercher un diagnostic</string>
+    <string name="no_diagnosis_matches">Aucun diagnostic ne correspond. Ajoutez-le dans Autres diagnostics ci-dessous.</string>
     <string name="treatments">Traitements</string>
     <string name="medications">Médicaments</string>
     <string name="immunization">Dates de vaccination</string>

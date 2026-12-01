@@ -319,6 +319,8 @@
     <string name="condition_and_treatment">Caddaaladda iyo Dib u dhiska</string>
     <string name="observation">La xiriira iyo falanqeynta</string>
     <string name="diagnosis">Baaris</string>
+    <string name="search_diagnoses">Raadi baaris</string>
+    <string name="no_diagnosis_matches">Baaris la mid ah lama helin. Hoos ku dar Xeerka Kale.</string>
     <string name="treatments">Dib u dhiska</string>
     <string name="medications">Daaweynaha</string>
     <string name="immunization">Taariikhda xoojinta</string>
