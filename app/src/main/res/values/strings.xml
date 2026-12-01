@@ -143,7 +143,7 @@
     <string name="edit_post">Edit Post</string>
     <string name="delete_post">Delete post</string>
     <string name="notifications">Notifications</string>
-    <string name="get_started">GET STARTED</string>
+    <string name="get_started">Get Started</string>
     <string name="year">Year</string>
     <string name="publisher">Publisher</string>
     <string name="link_to_license">Link to license</string>
@@ -168,7 +168,6 @@
     <string name="https_protocol">https://</string>
     <string name="http_protocol">http://</string>
     <string name="showing_reply_of">Showing reply of:</string>
-    <string name="reply_count_format" translatable="false">(%1$d)</string>
     <string name="open_date">Open Date</string>
     <string name="my_survey">mySurveys</string>
     <string name="failed_to_load_course">Failed to load course</string>
@@ -516,7 +515,7 @@
     <string name="submit">Submit</string>
     <string name="our_courses">Our Courses</string>
     <string name="file">File: %s</string>
-    <string name="recording_audio">Recording audio…</string>
+    <string name="recording_audio_elapsed">Recording audio… %1$s</string>
     <string name="selected">"Selected: "</string>
     <string name="last_sync">Last sync with server: %s</string>
     <string name="last_syncs">LastSync</string>
@@ -587,7 +586,7 @@
     <string name="send_survey_to">Send Survey to:</string>
     <string name="send_survey">Send Survey</string>
     <string name="previous">Previous</string>
-    <string name="next">next</string>
+    <string name="next">Next</string>
     <string name="submit_answer">Submit Answer</string>
     <string name="all_task">All Task</string>
     <string name="my_task">My task</string>
@@ -685,7 +684,10 @@
     <string name="self_examination">%s\nSelf Examination</string>
     <string name="pending_survey_notification">you have a pending survey:</string>
     <string name="task_notification">%1$s is due in %2$s</string>
-    <string name="resource_notification">You have %1$d resources not downloaded</string>
+    <plurals name="resource_notification">
+        <item quantity="one">You have %d resource not downloaded</item>
+        <item quantity="other">You have %d resources not downloaded</item>
+    </plurals>
 
     <string name="vitals_format">
         Temperature: %1$s\n
@@ -815,6 +817,10 @@
     <string name="audio_file_saved_in_database">Audio file saved in database.</string>
     <string name="connection_failed_reason">"Connection failed: reason "</string>
     <string name="are_you_sure">Are you sure?</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_message">Your unsaved changes will be lost.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
     <string name="data_cleared">Data cleared</string>
     <string name="are_you_sure_want_to_delete_all_the_files">Are you sure want to delete all the files?</string>
     <string name="unable_to_clear_files">Unable to clear files</string>
@@ -1007,7 +1013,7 @@
     <string name="social_and_web">Social &amp; Web</string>
     <string name="user_requested_to_join_team">%1$s has requested to join %2$s</string>
     <string name="join_request_prefix">Join Request:</string>
-    <string name="no_news">news not available</string>
+    <string name="no_news">No messages yet</string>
     <string name="no_surveys">surveys not available</string>
     <string name="edit_image">edit profile image</string>
     <string name="compulsory_first_name">first name required</string>
@@ -1053,7 +1059,6 @@
     <string name="course_progress">Progress %1$s of %2$s</string>
     <string name="tag_selected">Selected: %s</string>
     <string name="resources_size">Resources [%d]</string>
-    <string name="user_role">- %s</string>
     <string name="user_name">%1$s (%2$s)</string>
     <string name="two_strings">%1$s %2$s</string>
     <string name="three_strings">%1$s %2$s %3$s</string>
@@ -1144,7 +1149,7 @@
     <string name="most_opened_resource">Most Opened Resource : </string>
     <string name="number_of_resources_opened">Number of Resources Opened : </string>
     <string name="kindly_enter_reply_message">Kindly enter reply message</string>
-    <string name="start">start</string>
+    <string name="start">Start</string>
     <string name="continuation">continue</string>
     <string name="please_complete_survey">please complete the survey to finish the course</string>
     <string name="export_cancelled">export cancelled.</string>
@@ -1287,7 +1292,7 @@
     <string name="image_already_added">This image has already been added</string>
     <string name="voice_image_gif_too_large">GIFs larger than 2 MB can\'t be attached</string>
     <string name="voice_image_unreadable">This image couldn\'t be read</string>
-    <string name="debug_retry_queue">Retry Queue (Debug)</string>
+    <string name="debug_retry_queue">Retry Queue</string>
     <string name="debug_retry_queue_summary">View and manage failed upload retries</string>
     <string name="retry_queue_status">Retry Queue Status</string>
     <string name="pending_retries">Pending retries: %d</string>
@@ -1431,6 +1436,7 @@
     <string name="view_list">List view</string>
     <string name="steps_done_of_total">%1$d of %2$d done</string>
     <string name="course_steps_count">%d steps</string>
+    <string name="course_grade_number">Grade %s</string>
     <string name="subject_label_mathematics">Mathematics</string>
     <string name="subject_label_literacy">Literacy</string>
     <string name="subject_label_health">Health</string>
@@ -1455,4 +1461,13 @@
     <string name="add_cover_image">Add Cover Image</string>
     <string name="change_cover_image">Change Cover Image</string>
     <string name="team_cover_image">Team cover image</string>
+    <plurals name="reply_count">
+        <item quantity="one">%d reply</item>
+        <item quantity="other">%d replies</item>
+    </plurals>
+    <plurals name="most_opened_resource_value">
+        <item quantity="one">%1$s (opened %2$d time)</item>
+        <item quantity="other">%1$s (opened %2$d times)</item>
+    </plurals>
+
 </resources>
