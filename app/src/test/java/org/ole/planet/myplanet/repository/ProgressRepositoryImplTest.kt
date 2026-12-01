@@ -22,6 +22,7 @@ import org.ole.planet.myplanet.data.room.dao.CourseStepDao
 import org.ole.planet.myplanet.data.room.dao.ExamDao
 import org.ole.planet.myplanet.data.room.dao.QuestionDao
 import org.ole.planet.myplanet.model.Answer
+import org.ole.planet.myplanet.data.room.dao.CourseStepTask
 import org.ole.planet.myplanet.model.CourseProgress
 import org.ole.planet.myplanet.model.CourseStep
 import org.ole.planet.myplanet.model.ExamQuestion
@@ -1333,4 +1334,63 @@ class ProgressRepositoryImplTest {
         }
     }
 
+    private fun opened(vararg stepNums: Int, passedStep: Int? = null) = stepNums.map { num ->
+        CourseProgress().apply { courseId = "course1"; stepNum = num; passed = num == passedStep }
+    }
+
+    private fun courseProgressWith(
+        progresses: List<CourseProgress>,
+        tasks: List<CourseStepTask>,
+        finished: List<String>
+    ) {
+        coEvery { courseStepDao.countByCourseIds(listOf("course1")) } returns mapOf("course1" to 2)
+        coEvery { courseProgressDao.getByUserAndCourseIds("user1", listOf("course1")) } returns progresses
+        coEvery { courseStepDao.getTasksByCourseIds(listOf("course1")) } returns tasks
+        coEvery { mockSubmissionsRepository.getFinishedSubmissionParentIds("user1") } returns finished
+    }
+
+    @Test
+    fun testGetCourseProgress_surveyStepOpenedButNotSubmitted_isNotDone() = testScope.runTest {
+        courseProgressWith(opened(1, 2), listOf(CourseStepTask("course1", 1, "survey1")), emptyList())
+
+        assertEquals(0, repository.getCourseProgress(listOf("course1"), "user1")["course1"]?.current)
+    }
+
+    @Test
+    fun testGetCourseProgress_surveyStepSubmitted_isDone() = testScope.runTest {
+        courseProgressWith(opened(1, 2), listOf(CourseStepTask("course1", 1, "survey1")), listOf("survey1@course1"))
+
+        assertEquals(2, repository.getCourseProgress(listOf("course1"), "user1")["course1"]?.current)
+    }
+
+    @Test
+    fun testGetCourseProgress_examSubmittedAwaitingGrade_isDone() = testScope.runTest {
+        courseProgressWith(opened(1, 2), listOf(CourseStepTask("course1", 2, "exam1")), listOf("exam1@course1"))
+
+        assertEquals(2, repository.getCourseProgress(listOf("course1"), "user1")["course1"]?.current)
+    }
+
+    @Test
+    fun testGetCourseProgress_examStepOpenedButNotSubmitted_isNotDone() = testScope.runTest {
+        courseProgressWith(opened(1, 2), listOf(CourseStepTask("course1", 2, "exam1")), emptyList())
+
+        assertEquals(1, repository.getCourseProgress(listOf("course1"), "user1")["course1"]?.current)
+    }
+
+    @Test
+    fun testGetCourseProgress_surveyStepPassedFlagWithoutSubmission_isNotDone() = testScope.runTest {
+        courseProgressWith(opened(1, 2, passedStep = 1), listOf(CourseStepTask("course1", 1, "survey1")), emptyList())
+
+        assertEquals(0, repository.getCourseProgress(listOf("course1"), "user1")["course1"]?.current)
+    }
+
+    @Test
+    fun testGetCurrentProgress_surveyStepNotSubmitted_stopsProgress() = testScope.runTest {
+        val steps = listOf(CourseStep().apply { id = "step1" }, CourseStep().apply { id = "step2" })
+        coEvery { courseProgressDao.getByUserAndCourse("user1", "course1") } returns opened(1, 2)
+        coEvery { courseStepDao.getTasksByCourseIds(listOf("course1")) } returns listOf(CourseStepTask("course1", 1, "survey1"))
+        coEvery { mockSubmissionsRepository.getFinishedSubmissionParentIds("user1") } returns emptyList()
+
+        assertEquals(0, repository.getCurrentProgress(steps, "user1", "course1"))
+    }
 }
