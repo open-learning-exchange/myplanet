@@ -623,6 +623,8 @@
     <string name="description_is_required">Se requiere una descripción</string>
     <string name="meetup_added">Encuentro agregado</string>
     <string name="meetup_not_added">Encuentro no agregado</string>
+    <string name="meetup_end_before_start">La reunión no puede terminar antes de empezar</string>
+    <string name="meetup_start_time_required">Se requiere la hora de inicio</string>
     <string name="add_transaction">Agregar transacción</string>
     <string name="from_date">Desde fecha</string>
     <string name="to_date">Hasta fecha</string>

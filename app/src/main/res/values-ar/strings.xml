@@ -623,6 +623,8 @@
     <string name="description_is_required">الوصف مطلوب</string>
     <string name="meetup_added">تمت إضافة اللقاء</string>
     <string name="meetup_not_added">ميكوشي ب نو ت د</string>
+    <string name="meetup_end_before_start">لا يمكن أن ينتهي الاجتماع قبل أن يبدأ</string>
+    <string name="meetup_start_time_required">وقت البدء مطلوب</string>
     <string name="add_transaction">إضافة المعاملة</string>
     <string name="from_date">من تاريخ</string>
     <string name="to_date">إلى تاريخ</string>
