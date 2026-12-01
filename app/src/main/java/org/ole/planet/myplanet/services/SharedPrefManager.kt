@@ -360,6 +360,27 @@ class SharedPrefManager @Inject constructor(
     fun setMediaPlaybackSpeed(speed: Float) = pref.edit { putFloat("media_playback_speed", speed) }
 
     fun removeKey(key: String) = pref.edit { remove(key) }
+
+    // Shelf changes (courses joined or left, resources saved or removed) not yet sent to the
+    // server. The shelf upload has no per-row "not uploaded" flag, so each change is counted
+    // here and a successful upload subtracts the changes it sent.
+    @Synchronized
+    fun getPendingShelfChanges(userId: String): Int = pref.getInt(pendingShelfKey(userId), 0)
+
+    @Synchronized
+    fun addPendingShelfChanges(userId: String, changes: Int) {
+        if (userId.isBlank() || changes <= 0) return
+        pref.edit { putInt(pendingShelfKey(userId), getPendingShelfChanges(userId) + changes) }
+    }
+
+    @Synchronized
+    fun consumePendingShelfChanges(userId: String, uploaded: Int) {
+        if (uploaded <= 0) return
+        val remaining = getPendingShelfChanges(userId) - uploaded
+        pref.edit { if (remaining > 0) putInt(pendingShelfKey(userId), remaining) else remove(pendingShelfKey(userId)) }
+    }
+
+    private fun pendingShelfKey(userId: String) = "pendingShelfChanges_$userId"
     fun clearPreferences() {
         val keysToKeep = setOf(FIRST_LAUNCH, MANUAL_CONFIG)
         val tempStorage = HashMap<String, Boolean>()

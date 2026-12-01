@@ -348,6 +348,9 @@ class ResourcesRepositoryImpl @Inject constructor(
         isAdd: Boolean,
     ): MyLibrary? {
         myLibraryDao.getByResourceId(resourceId)?.let { library ->
+            if ((library.userId?.contains(userId) == true) != isAdd) {
+                sharedPrefManager.addPendingShelfChanges(userId, 1)
+            }
             if (isAdd) {
                 library.setUserId(userId)
             } else {
@@ -551,6 +554,7 @@ class ResourcesRepositoryImpl @Inject constructor(
             if (libraryItems.isNotEmpty()) {
                 myLibraryDao.upsertAll(libraryItems)
                 clearResourceListCache()
+                sharedPrefManager.addPendingShelfChanges(userId, libraryItems.size)
             }
             removedLogDao.deleteByTypeUserAndDocsChunked("resources", userId, resourceIds)
         }
@@ -607,6 +611,7 @@ class ResourcesRepositoryImpl @Inject constructor(
             if (resourceIds.isEmpty() || userId.isBlank()) return@runCatching
 
             val libraryItems = myLibraryDao.getByResourceIds(resourceIds)
+            sharedPrefManager.addPendingShelfChanges(userId, libraryItems.count { it.userId?.contains(userId) == true })
             libraryItems.forEach { it.removeUserId(userId) }
             if (libraryItems.isNotEmpty()) {
                 myLibraryDao.upsertAll(libraryItems)

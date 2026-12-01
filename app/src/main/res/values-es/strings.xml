@@ -37,6 +37,12 @@
     <string name="menu_courses">Nuestros cursos</string>
     <string name="menu_surveys">Encuestas</string>
     <string name="menu_logout">Cerrar sesión</string>
+    <string name="logout_unsynced_title">Aún no se ha subido</string>
+    <string name="logout_anyway">Cerrar sesión de todos modos</string>
+    <plurals name="logout_unsynced_message">
+        <item quantity="one">%d cambio que hiciste en este dispositivo aún no se ha subido. Se queda aquí y se subirá la próxima vez que el dispositivo se sincronice.</item>
+        <item quantity="other">%d cambios que hiciste en este dispositivo aún no se han subido. Se quedan aquí y se subirán la próxima vez que el dispositivo se sincronice.</item>
+    </plurals>
     <string name="menu_feedback">Comentario</string>
     <string name="system_name">myPlanet</string>
     <string name="txt_myLibrary">miBiblioteca</string>

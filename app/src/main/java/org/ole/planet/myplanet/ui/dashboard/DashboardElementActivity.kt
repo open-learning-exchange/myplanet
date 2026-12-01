@@ -6,6 +6,7 @@ import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.MenuItem
 import androidx.activity.viewModels
+import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
@@ -71,7 +72,7 @@ abstract class DashboardElementActivity : SyncActivity(), FragmentManager.OnBack
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_logout -> {
-                logout()
+                confirmLogout()
             }
             R.id.action_feedback -> {
                 openCallFragment(FeedbackFragment(), getString(R.string.menu_feedback))
@@ -110,6 +111,29 @@ abstract class DashboardElementActivity : SyncActivity(), FragmentManager.OnBack
             }
             checkMinApk(url, serverPin, "DashboardActivity")
             dashboardElementViewModel.recordUserChallengeAction("${userModel?.id}")
+        }
+    }
+
+    /**
+     * Logs out, first warning the learner when things they made on this device haven't been
+     * uploaded yet. Logging out keeps them on the device, so the warning offers a sync instead.
+     */
+    fun confirmLogout() {
+        lifecycleScope.launch {
+            val userId = dashboardElementViewModel.currentUser()?.id
+            val isGuest = userId?.startsWith("guest") == true
+            val pending = if (isGuest) 0 else dashboardElementViewModel.pendingUploadCount(userId)
+            if (pending == 0 || isFinishing) {
+                logout()
+                return@launch
+            }
+            AlertDialog.Builder(this@DashboardElementActivity, R.style.AlertDialogTheme)
+                .setTitle(R.string.logout_unsynced_title)
+                .setMessage(resources.getQuantityString(R.plurals.logout_unsynced_message, pending, pending))
+                .setPositiveButton(R.string.sync_now) { _, _ -> logSyncInSharedPrefs() }
+                .setNegativeButton(R.string.logout_anyway) { _, _ -> logout() }
+                .setNeutralButton(R.string.cancel, null)
+                .show()
         }
     }
 

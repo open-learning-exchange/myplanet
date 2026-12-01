@@ -1204,17 +1204,22 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun uploadShelfData(user: UserEntity) {
         try {
+            // Taken before reading the shelf, so changes made while this upload runs stay pending
+            val shelfChangesSent = user.id?.let { sharedPrefManager.getPendingShelfChanges(it) } ?: 0
             val jsonDoc = apiInterface.getJsonObject(UrlUtils.header, "${UrlUtils.getUrl()}/shelf/${user._id}").body()?.toGson()
             val myLibs = resourcesRepositoryLazy.get().getMyLibIds(user.id ?: "")
             val myCourseIds = coursesRepositoryLazy.get().getMyCourseIds(user.id ?: "")
             val shelfData = getShelfData(user.id, jsonDoc, myLibs, myCourseIds)
             shelfData.addProperty("_rev", GsonUtils.getString("_rev", jsonDoc))
-            apiInterface.putDoc(
+            val response = apiInterface.putDoc(
                 UrlUtils.header,
                 "application/json",
                 "${UrlUtils.getUrl()}/shelf/${user._id}",
                 shelfData.toKotlinx().jsonObject
             )
+            if (response.isSuccessful) {
+                user.id?.let { sharedPrefManager.consumePendingShelfChanges(it, shelfChangesSent) }
+            }
         } catch (e: Throwable) {
             Log.e("UserRepositoryImpl", "uploadShelfData failed", e)
         }

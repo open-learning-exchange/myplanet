@@ -444,7 +444,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             R.id.action_settings -> startActivity(Intent(this@DashboardActivity, SettingsActivity::class.java))
             R.id.action_disclaimer -> openCallFragment(DisclaimerFragment(), DisclaimerFragment::class.java.simpleName)
             R.id.action_about -> openCallFragment(AboutFragment(), AboutFragment::class.java.simpleName)
-            R.id.action_logout -> logout()
+            R.id.action_logout -> confirmLogout()
             R.id.change_language -> SettingsActivity.SettingFragment.languageChanger(this)
             R.id.action_theme -> showThemeModePicker(this, themeManager)
             else -> {}
@@ -471,11 +471,11 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
     private fun promptLogout() {
         if (exitSnackbar?.isShown == true) {
             exitSnackbar?.dismiss()
-            logout()
+            confirmLogout()
             return
         }
         exitSnackbar = Snackbar.make(binding.root, getString(R.string.press_back_again_to_logout), 2000)
-            .setAction(getString(R.string.menu_logout)) { logout() }
+            .setAction(getString(R.string.menu_logout)) { confirmLogout() }
         exitSnackbar?.show()
     }
 
@@ -961,7 +961,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
                 }
             }
             R.string.enterprises -> openEnterpriseFragment()
-            R.string.menu_logout -> logout()
+            R.string.menu_logout -> confirmLogout()
             else -> openCallFragment(BellDashboardFragment())
         }
     }
