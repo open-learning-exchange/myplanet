@@ -18,6 +18,7 @@
             android:background="@color/colorPrimary"
             android:orientation="horizontal"
             android:padding="@dimen/padding_normal">
+
             <TextView
                 android:id="@+id/tv_fragment_info"
                 android:layout_width="wrap_content"
@@ -121,7 +122,7 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintWidth_percent="0.3" />
         </androidx.constraintlayout.widget.ConstraintLayout>
-        
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_team_list"
             android:layout_width="match_parent"
