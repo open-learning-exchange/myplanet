@@ -16,10 +16,7 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.ole.planet.myplanet.MainApplication
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.base.BaseTeamFragment
 import org.ole.planet.myplanet.databinding.FragmentTeamDetailBinding
@@ -59,7 +56,6 @@ class TeamDetailFragment : BaseTeamFragment() {
     private val teamLastPage = mutableMapOf<String, String>()
     private var pageConfigs: List<TeamPageConfig> = emptyList()
     private var canAddDocuments = false
-    private val pagesWithOwnFab = setOf(DocumentsPage.id, ResourcesPage.id, TasksPage.id, FinancesPage.id, SurveyPage.id)
 
     private fun pageIndexById(pageId: String?): Int? {
         pageId ?: return null
@@ -265,35 +261,14 @@ class TeamDetailFragment : BaseTeamFragment() {
         }
 
         binding.fabAddDoc.setOnClickListener {
-            MainApplication.showDownload = true
-            val isEnterprise = team?.type == "enterprise"
-            val targetPageId = if (isEnterprise) DocumentsPage.id else CoursesPage.id
-            val targetPageIndex = pageIndexById(targetPageId)
-            val isAlreadyOnTargetPage = targetPageIndex != null && binding.viewPager2.currentItem == targetPageIndex
-
-            selectPage(targetPageId)
-            MainApplication.showDownload = false
-
-            val delayMs = if (isAlreadyOnTargetPage) 50L else 300L
-
-            viewLifecycleOwner.lifecycleScope.launch {
-                delay(delayMs.milliseconds)
-                val pageListener = resolveTeamPageListener(childFragmentManager.fragments, targetPageId)
-                if (pageListener != null) {
-                    if (isEnterprise) {
-                        pageListener.onAddDocument()
-                    } else {
-                        pageListener.onAddCourse()
-                    }
-                }
-            }
+            resolveTeamPageListener(childFragmentManager.fragments, CoursesPage.id)?.onAddCourse()
         }
     }
 
     private fun updateAddDocFabVisibility() {
         val currentPageId = (binding.viewPager2.adapter as? TeamPagerAdapter)
             ?.getPageConfig(binding.viewPager2.currentItem)?.id
-        binding.fabAddDoc.isVisible = canAddDocuments && currentPageId !in pagesWithOwnFab
+        binding.fabAddDoc.isVisible = canAddDocuments && currentPageId == CoursesPage.id
     }
 
     private fun refreshTeamDetails() {
