@@ -11,8 +11,8 @@ android {
         applicationId "org.ole.planet.myplanet"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7983
-        versionName = "0.79.83"
+        versionCode = 7984
+        versionName = "0.79.84"
         ndkVersion = '26.3.11579264'
         vectorDrawables.useSupportLibrary = true
     }
