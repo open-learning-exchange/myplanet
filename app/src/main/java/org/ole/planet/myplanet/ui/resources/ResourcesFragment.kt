@@ -48,6 +48,7 @@ import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.services.sync.RealtimeSyncManager
 import org.ole.planet.myplanet.ui.components.ViewModeToggleController
+import org.ole.planet.myplanet.ui.components.setSortFilterBarVisible
 import org.ole.planet.myplanet.ui.dashboard.DashboardActivity
 import org.ole.planet.myplanet.ui.sync.RealtimeSyncHelper
 import org.ole.planet.myplanet.ui.sync.RealtimeSyncMixin
@@ -476,14 +477,14 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
             layoutSearch.visibility = View.GONE
             layoutViewToggle?.visibility = View.GONE
             tvSelected.visibility = View.GONE
-            sortFilterCapsule.visibility = View.GONE
+            sortFilterCapsule.setSortFilterBarVisible(false)
             tvDelete?.visibility = View.GONE
             scrollChipFilter?.visibility = View.GONE
         } else {
             selectAll.visibility = if (isGuest) View.GONE else View.VISIBLE
             layoutSearch.visibility = View.VISIBLE
             layoutViewToggle?.visibility = View.VISIBLE
-            sortFilterCapsule.visibility = View.VISIBLE
+            sortFilterCapsule.setSortFilterBarVisible(true)
             scrollChipFilter?.visibility = View.VISIBLE
         }
         hideButton()

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.model.TagEntity
+import org.ole.planet.myplanet.ui.components.setSortFilterBarVisible
 
 data class FilterState(
     val searchText: String,
@@ -187,7 +188,7 @@ class CourseFilterController(
             rootView.findViewById<View>(R.id.toggle_grid)?.visibility = visibility
             rootView.findViewById<View>(R.id.toggle_list)?.visibility = visibility
         }
-        rootView.findViewById<View>(R.id.sort_filter_capsule)?.visibility = visibility
+        rootView.findViewById<View>(R.id.sort_filter_capsule)?.setSortFilterBarVisible(visible)
         if (!visible) tvSelected.visibility = View.GONE
     }
 
