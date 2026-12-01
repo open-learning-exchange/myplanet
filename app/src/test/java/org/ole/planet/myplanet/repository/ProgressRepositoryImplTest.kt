@@ -83,16 +83,17 @@ class ProgressRepositoryImplTest {
                 courseTitle = "Test Course 1"
             }
         )
-        val steps = listOf(CourseStep().apply { courseId = "course1" })
+        val steps = listOf(CourseStep().apply { id = "step1"; courseId = "course1" })
         myCourses[0].courseSteps = steps.toMutableList()
 
-        val exams = listOf(StepExam().apply { id = "exam1"; courseId = "course1" })
+        val exams = listOf(StepExam().apply { id = "exam1"; courseId = "course1"; stepId = "step1" })
         val submissions = listOf(Submission().apply { id = "sub1"; userId = "user1"; parentId = "course1"; type = "exam" })
         val answers = listOf(Answer().apply { submissionId = "sub1"; questionId = "q1"; mistakes = 3 })
         val question = ExamQuestion().apply { id = "q1"; examId = "exam1" }
 
         coEvery { mockCoursesRepository.getMyCourses("user1") } returns myCourses
         coEvery { courseStepDao.countByCourseIds(listOf("course1")) } returns mapOf("course1" to 1)
+        coEvery { courseStepDao.getByCourseIds(listOf("course1")) } returns steps
         coEvery { courseProgressDao.getByUserAndCourseIds("user1", listOf("course1")) } returns listOf(
             CourseProgress().apply { stepNum = 1; courseId = "course1" }
         )
@@ -333,7 +334,7 @@ class ProgressRepositoryImplTest {
         )
 
         val steps = listOf(
-            CourseStep().apply { courseId = "course1" }
+            CourseStep().apply { id = "step1"; courseId = "course1" }
         )
         myCourses[0].courseSteps = steps.toMutableList()
 
@@ -341,6 +342,7 @@ class ProgressRepositoryImplTest {
             StepExam().apply {
                 id = "exam1"
                 courseId = "course1"
+                stepId = "step1"
             }
         )
 
@@ -369,6 +371,7 @@ class ProgressRepositoryImplTest {
         coEvery { mockCoursesRepository.getMyCourses(any()) } returns myCourses
 
         coEvery { courseStepDao.countByCourseIds(listOf("course1")) } returns mapOf("course1" to steps.size)
+        coEvery { courseStepDao.getByCourseIds(listOf("course1")) } returns steps
 
         coEvery { courseProgressDao.getByUserAndCourseIds("user1", listOf("course1")) } returns listOf(CourseProgress().apply {
             stepNum = 1
@@ -421,9 +424,13 @@ class ProgressRepositoryImplTest {
             MyCourse().apply { courseId = "course1"; courseTitle = "Test Course" }
         )
         coEvery { courseStepDao.countByCourseIds(listOf("course1")) } returns mapOf("course1" to 2)
+        coEvery { courseStepDao.getByCourseIds(listOf("course1")) } returns listOf(
+            CourseStep(id = "step1", courseId = "course1"), CourseStep(id = "step2", courseId = "course1")
+        )
         coEvery { courseProgressDao.getByUserAndCourseIds("user1", listOf("course1")) } returns emptyList()
         coEvery { examDao.getByCourseIds(listOf("course1")) } returns listOf(
-            StepExam(id = "exam1", courseId = "course1"), StepExam(id = "exam2", courseId = "course1")
+            StepExam(id = "exam1", courseId = "course1", stepId = "step1"),
+            StepExam(id = "exam2", courseId = "course1", stepId = "step2")
         )
         // One submission per step's exam
         coEvery { mockSubmissionsRepository.getExamSubmissionsByUser("user1") } returns listOf(
@@ -446,6 +453,62 @@ class ProgressRepositoryImplTest {
         val stepMistake = obj.get("stepMistake").asJsonObject
         assertEquals(2, stepMistake.get("0").asInt)
         assertEquals(3, stepMistake.get("1").asInt)
+    }
+
+    @Test
+    fun testFetchCourseData_stepMistakeKeyedByExamStepNotExamOrder() = testScope.runTest {
+        // A course whose only exam sits on step 4 of 6 must report it under step index 3,
+        // not under 0 because it is the course's first exam.
+        val steps = (1..6).map { CourseStep(id = "step$it", courseId = "course1") }
+        coEvery { mockCoursesRepository.getMyCourses(any()) } returns listOf(
+            MyCourse().apply { courseId = "course1"; courseTitle = "Test Course" }
+        )
+        coEvery { courseStepDao.countByCourseIds(listOf("course1")) } returns mapOf("course1" to steps.size)
+        coEvery { courseStepDao.getByCourseIds(listOf("course1")) } returns steps
+        coEvery { courseProgressDao.getByUserAndCourseIds("user1", listOf("course1")) } returns emptyList()
+        coEvery { examDao.getByCourseIds(listOf("course1")) } returns listOf(
+            StepExam(id = "exam1", courseId = "course1", stepId = "step4")
+        )
+        coEvery { mockSubmissionsRepository.getExamSubmissionsByUser("user1") } returns listOf(
+            Submission(id = "sub1", parentId = "exam1@course1", userId = "user1", type = "exam")
+        )
+        coEvery { mockSubmissionsRepository.getAnswersBySubmissionIds(listOf("sub1")) } returns listOf(
+            Answer(id = "a1", questionId = "q1", submissionId = "sub1", mistakes = 2)
+        )
+        coEvery { questionDao.getByIds(listOf("q1")) } returns listOf(ExamQuestion(id = "q1", examId = "exam1"))
+
+        val obj = repository.fetchCourseData("user1")[0].asJsonObject
+        advanceUntilIdle()
+
+        val stepMistake = obj.get("stepMistake").asJsonObject
+        assertEquals(setOf("3"), stepMistake.keySet())
+        assertEquals(2, stepMistake.get("3").asInt)
+    }
+
+    @Test
+    fun testFetchCourseData_examOnUnknownStep_countsInTotalOnly() = testScope.runTest {
+        coEvery { mockCoursesRepository.getMyCourses(any()) } returns listOf(
+            MyCourse().apply { courseId = "course1"; courseTitle = "Test Course" }
+        )
+        coEvery { courseStepDao.countByCourseIds(listOf("course1")) } returns mapOf("course1" to 1)
+        coEvery { courseStepDao.getByCourseIds(listOf("course1")) } returns listOf(CourseStep(id = "step1", courseId = "course1"))
+        coEvery { courseProgressDao.getByUserAndCourseIds("user1", listOf("course1")) } returns emptyList()
+        coEvery { examDao.getByCourseIds(listOf("course1")) } returns listOf(
+            StepExam(id = "exam1", courseId = "course1", stepId = "deletedStep")
+        )
+        coEvery { mockSubmissionsRepository.getExamSubmissionsByUser("user1") } returns listOf(
+            Submission(id = "sub1", parentId = "exam1@course1", userId = "user1", type = "exam")
+        )
+        coEvery { mockSubmissionsRepository.getAnswersBySubmissionIds(listOf("sub1")) } returns listOf(
+            Answer(id = "a1", questionId = "q1", submissionId = "sub1", mistakes = 4)
+        )
+        coEvery { questionDao.getByIds(listOf("q1")) } returns listOf(ExamQuestion(id = "q1", examId = "exam1"))
+
+        val obj = repository.fetchCourseData("user1")[0].asJsonObject
+        advanceUntilIdle()
+
+        assertEquals(4, obj.get("mistakes").asInt)
+        assertEquals(0, obj.get("stepMistake").asJsonObject.size())
     }
 
     @Test
