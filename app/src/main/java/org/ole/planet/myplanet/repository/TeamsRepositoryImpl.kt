@@ -996,7 +996,7 @@ class TeamsRepositoryImpl @Inject constructor(
 
     override suspend fun getJoinedMembers(teamId: String): List<UserEntity> {
         val teamMembers = teamDao.getByTeamIdAndDocType(teamId, "membership")
-            .filter { !it.isDeletePending } // Filter so only the not pending members get query
+            .filter { !it.isDeletePending }
             .mapNotNull { it.userId }
             .distinct()
         return mapUsersByAnyId(teamMembers)
@@ -1117,7 +1117,6 @@ class TeamsRepositoryImpl @Inject constructor(
 
         val updatedMemberships = memberships.map { membership ->
             membership.apply {
-                // Explicitly set isLeader to true ONLY for the new leader, false for everyone else
                 val shouldBeLeader = membership.userId == newLeader.userId
                 if (isLeader != shouldBeLeader) {
                     isLeader = shouldBeLeader
@@ -1337,10 +1336,6 @@ class TeamsRepositoryImpl @Inject constructor(
             .distinctBy { it._id }
             .associateBy { it._id }
             .toMutableMap()
-        // Wrap the whole batch in a single Room transaction. insertMyTeam upserts one row at a
-        // time (it also runs per-doc membership/request dedup deletes), so without this each of
-        // the ~1000 docs in a heavy-table sync page would commit — and fsync — on its own,
-        // turning one page into minutes of work. One transaction => one commit for the page.
         val descriptionLinks = LinkedHashSet<String>()
         appDatabase.withTransaction {
             syncDocs.forEach { (_, jsonDoc) ->
