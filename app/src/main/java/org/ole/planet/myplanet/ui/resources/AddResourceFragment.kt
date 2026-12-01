@@ -204,7 +204,6 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
         })
     }
 
-    // Shows "Recording audio… 00:07", ticking once a second while the recorder runs.
     private fun startRecordingTimer() {
         recordingTimerJob?.cancel()
         val startedAt = SystemClock.elapsedRealtime()
