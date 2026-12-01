@@ -23,8 +23,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import java.net.MalformedURLException
 import java.net.URL
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Locale
 import kotlinx.coroutines.launch
@@ -133,7 +133,21 @@ class TeamCalendarFragment : BaseTeamFragment() {
             Utilities.toast(activity, getString(R.string.description_is_required))
         } else if (!link.isValidWebLink() && link.isNotEmpty()) {
             Utilities.toast(activity, getString(R.string.invalid_url))
+        } else if (pickedTimeOrEmpty(addMeetupBinding.tvStartTime.text).isEmpty()) {
+            Utilities.toast(activity, getString(R.string.meetup_start_time_required))
         } else {
+            if ("${addMeetupBinding.tvEndDate.text}" == getString(R.string.click_here_to_pick_date)) {
+                end = start.clone() as Calendar
+            }
+            if (endsBeforeStart(
+                    start.timeInMillis, end.timeInMillis,
+                    pickedTimeOrEmpty(addMeetupBinding.tvStartTime.text),
+                    pickedTimeOrEmpty(addMeetupBinding.tvEndTime.text)
+                )
+            ) {
+                Utilities.toast(activity, getString(R.string.meetup_end_before_start))
+                return
+            }
             saveMeetupToDatabase(addMeetupBinding, title, link, description, location)
         }
     }
@@ -190,14 +204,14 @@ class TeamCalendarFragment : BaseTeamFragment() {
     private fun setDatePickerListener(view: TextView, date: Calendar?, endDate: Calendar?) {
         val initCal = date ?: Calendar.getInstance()
         if (date != null && endDate != null) {
-            view.text = date.timeInMillis.let { it1 -> TimeUtils.formatDate(it1, "yyyy-MM-dd") }
+            view.text = date.timeInMillis.let { it1 -> TimeUtils.formatDate(it1) }
         }
         view.setOnClickListener {
             DatePickerDialog(requireActivity(), { _, year, monthOfYear, dayOfMonth ->
                 date?.set(Calendar.YEAR, year)
                 date?.set(Calendar.MONTH, monthOfYear)
                 date?.set(Calendar.DAY_OF_MONTH, dayOfMonth)
-                view.text = date?.timeInMillis?.let { it1 -> TimeUtils.formatDate(it1, "yyyy-MM-dd") }
+                view.text = date?.timeInMillis?.let { it1 -> TimeUtils.formatDate(it1) }
             }, initCal.get(Calendar.YEAR),
                 initCal.get(Calendar.MONTH),
                 initCal.get(Calendar.DAY_OF_MONTH)).show()
@@ -285,8 +299,8 @@ class TeamCalendarFragment : BaseTeamFragment() {
         val editStart = Calendar.getInstance().apply { timeInMillis = meetup.startDate }
         val editEnd = Calendar.getInstance().apply { timeInMillis = meetup.endDate }
 
-        dialogBinding.tvStartDate.text = TimeUtils.formatDate(meetup.startDate, "yyyy-MM-dd")
-        dialogBinding.tvEndDate.text = TimeUtils.formatDate(meetup.endDate, "yyyy-MM-dd")
+        dialogBinding.tvStartDate.text = TimeUtils.formatDate(meetup.startDate)
+        dialogBinding.tvEndDate.text = TimeUtils.formatDate(meetup.endDate)
         dialogBinding.tvStartTime.text = meetup.startTime?.ifEmpty { getString(R.string.click_here_to_pick_time) } ?: getString(R.string.click_here_to_pick_time)
         dialogBinding.tvEndTime.text = meetup.endTime?.ifEmpty { getString(R.string.click_here_to_pick_time) } ?: getString(R.string.click_here_to_pick_time)
 
@@ -299,13 +313,13 @@ class TeamCalendarFragment : BaseTeamFragment() {
         dialogBinding.tvStartDate.setOnClickListener {
             DatePickerDialog(requireActivity(), { _, year, month, day ->
                 editStart.set(year, month, day)
-                dialogBinding.tvStartDate.text = TimeUtils.formatDate(editStart.timeInMillis, "yyyy-MM-dd")
+                dialogBinding.tvStartDate.text = TimeUtils.formatDate(editStart.timeInMillis)
             }, editStart.get(Calendar.YEAR), editStart.get(Calendar.MONTH), editStart.get(Calendar.DAY_OF_MONTH)).show()
         }
         dialogBinding.tvEndDate.setOnClickListener {
             DatePickerDialog(requireActivity(), { _, year, month, day ->
                 editEnd.set(year, month, day)
-                dialogBinding.tvEndDate.text = TimeUtils.formatDate(editEnd.timeInMillis, "yyyy-MM-dd")
+                dialogBinding.tvEndDate.text = TimeUtils.formatDate(editEnd.timeInMillis)
             }, editEnd.get(Calendar.YEAR), editEnd.get(Calendar.MONTH), editEnd.get(Calendar.DAY_OF_MONTH)).show()
         }
         setTimePicker(dialogBinding.tvStartTime)
@@ -320,6 +334,19 @@ class TeamCalendarFragment : BaseTeamFragment() {
             val newTitle = dialogBinding.etTitle.text.toString().trim()
             if (newTitle.isEmpty()) {
                 Utilities.toast(activity, getString(R.string.title_is_required))
+                return@setOnClickListener
+            }
+            if (pickedTimeOrEmpty(dialogBinding.tvStartTime.text).isEmpty()) {
+                Utilities.toast(activity, getString(R.string.meetup_start_time_required))
+                return@setOnClickListener
+            }
+            if (endsBeforeStart(
+                    editStart.timeInMillis, editEnd.timeInMillis,
+                    pickedTimeOrEmpty(dialogBinding.tvStartTime.text),
+                    pickedTimeOrEmpty(dialogBinding.tvEndTime.text)
+                )
+            ) {
+                Utilities.toast(activity, getString(R.string.meetup_end_before_start))
                 return@setOnClickListener
             }
 
@@ -409,20 +436,6 @@ class TeamCalendarFragment : BaseTeamFragment() {
         llImage?.removeAllViews()
     }
 
-    private var dateFormatter: DateTimeFormatter? = null
-    private var lastLocale: Locale? = null
-
-    private fun getDateFormatter(): DateTimeFormatter {
-        val currentLocale = Locale.getDefault()
-        val cached = dateFormatter
-        if (cached != null && lastLocale == currentLocale) {
-            return cached
-        }
-        return DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", currentLocale).withZone(ZoneId.systemDefault()).also {
-            dateFormatter = it
-            lastLocale = currentLocale
-        }
-    }
 
     private fun getCardViewHeight(context: Context): Int {
         val currentWidth = Resources.getSystem().displayMetrics.widthPixels
@@ -446,7 +459,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
         val recyclerView = dialogView.findViewById<RecyclerView>(R.id.rvMeetups)
         recyclerView.setHasFixedSize(true)
         val dialogTitle = dialogView.findViewById< TextView>(R.id.tvTitle)
-        dialogTitle.text = getDateFormatter().format(clickedCalendar.toInstant())
+        dialogTitle.text = TimeUtils.formatDate(clickedCalendar.timeInMillis)
         val extraHeight = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_DIP, 12f, resources.displayMetrics
         ).toInt()
@@ -496,4 +509,19 @@ class TeamCalendarFragment : BaseTeamFragment() {
         meetupDialog?.show()
     }
 
+}
+
+internal fun endsBeforeStart(
+    startMillis: Long,
+    endMillis: Long,
+    startTime: String,
+    endTime: String,
+    zone: ZoneId = ZoneId.systemDefault()
+): Boolean {
+    val startDay = Instant.ofEpochMilli(startMillis).atZone(zone).toLocalDate()
+    val endDay = Instant.ofEpochMilli(endMillis).atZone(zone).toLocalDate()
+    if (endDay != startDay) return endDay.isBefore(startDay)
+    val start = runCatching { LocalTime.parse(startTime) }.getOrNull() ?: return false
+    val end = runCatching { LocalTime.parse(endTime) }.getOrNull() ?: return false
+    return end.isBefore(start)
 }
