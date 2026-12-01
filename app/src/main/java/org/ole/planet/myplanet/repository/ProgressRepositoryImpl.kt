@@ -73,7 +73,7 @@ class ProgressRepositoryImpl @Inject constructor(
             examDao.getByCourseIds(courseIds)
         }
         val examsByCourseId = allExams.groupBy { it.courseId }
-        // Same row order the course step screen numbers its steps by.
+        
         val stepsByCourseId = courseStepDao.getByCourseIds(courseIds).groupBy { it.courseId }
         val courseIdsSet = courseIds.toHashSet()
         val submissionsByCourseId = submissionsRepositoryLazy.get().getExamSubmissionsByUser(userId)
@@ -285,8 +285,6 @@ class ProgressRepositoryImpl @Inject constructor(
         return i - 1
     }
 
-    // stepMistake is keyed by the 0-based position of the exam's step in the course, so the
-    // progress screen can label each row with the step the learner actually saw.
     private fun submissionMap(
         submissions: List<Submission>,
         examIds: Set<String>,
