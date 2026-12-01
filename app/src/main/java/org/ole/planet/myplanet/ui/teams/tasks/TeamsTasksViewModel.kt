@@ -64,11 +64,6 @@ class TeamsTasksViewModel @Inject constructor(
         _deadline.value = newDeadline
     }
 
-    fun getFormattedDeadlineDate(): String {
-        val currentDeadline = _deadline.value ?: Calendar.getInstance()
-        return TimeUtils.formatDate(currentDeadline.timeInMillis)
-    }
-
     fun getFormattedDeadlineWithTime(): String {
         val currentDeadline = _deadline.value ?: Calendar.getInstance()
         return TimeUtils.getFormattedDateWithTime(currentDeadline.timeInMillis)
