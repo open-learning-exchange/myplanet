@@ -39,7 +39,10 @@ import java.util.LinkedHashMap
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.R
@@ -200,6 +203,18 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
         ) { _, _, _, _, _ -> }
 
         collectWhenStarted(combinedFlow) {
+            if (isAdded) {
+                setupStatsRecycler()
+            }
+        }
+
+        val statsRefreshTicker = flow {
+            while (true) {
+                delay(10.seconds)
+                emit(Unit)
+            }
+        }
+        collectWhenStarted(statsRefreshTicker) {
             if (isAdded) {
                 setupStatsRecycler()
             }
