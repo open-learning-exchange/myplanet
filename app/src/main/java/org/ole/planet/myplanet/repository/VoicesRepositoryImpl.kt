@@ -361,7 +361,8 @@ class VoicesRepositoryImpl @Inject constructor(
     override suspend fun editPost(newsId: String, message: String, imagesToRemove: Set<String>, newImages: List<String>?): News? {
         if (message.isEmpty()) return null
         val news = newsDao.getById(newsId) ?: return null
-        val urls = (news.imageUrls ?: emptyList()).toMutableList()
+        val originalUrls = news.imageUrls ?: emptyList()
+        val urls = originalUrls.toMutableList()
         if (imagesToRemove.isNotEmpty()) {
             val updatedUrls = urls.filter { imageUrlJson ->
                 try {
@@ -376,6 +377,7 @@ class VoicesRepositoryImpl @Inject constructor(
             urls.addAll(updatedUrls)
         }
         newImages?.let { urls.addAll(it) }
+        if (message == news.message?.trim() && urls == originalUrls) return news
         news.imageUrls = urls
         news.updateMessage(message)
         news.isUpdated = true

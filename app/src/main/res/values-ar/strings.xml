@@ -87,6 +87,7 @@
     <string name="author">المؤلف:</string>
     <string name="language_with_colon">اللغة:</string>
     <string name="subject">الموضوع/الموضوعات*:</string>
+    <string name="subjects_colon">الموضوع/الموضوعات:</string>
     <string name="license">الترخيص:</string>
     <string name="type">النوع:</string>
     <string name="resource_colon">المصدر:</string>
@@ -623,6 +624,8 @@
     <string name="description_is_required">الوصف مطلوب</string>
     <string name="meetup_added">تمت إضافة اللقاء</string>
     <string name="meetup_not_added">ميكوشي ب نو ت د</string>
+    <string name="meetup_end_before_start">لا يمكن أن ينتهي الاجتماع قبل أن يبدأ</string>
+    <string name="meetup_start_time_required">وقت البدء مطلوب</string>
     <string name="add_transaction">إضافة المعاملة</string>
     <string name="from_date">من تاريخ</string>
     <string name="to_date">إلى تاريخ</string>
@@ -798,6 +801,10 @@
     <string name="audio_file_saved_in_database">تم حفظ ملف الصوت في قاعدة البيانات</string>
     <string name="connection_failed_reason">فشل الاتصال: السبب </string>
     <string name="are_you_sure">هل أنت متأكد؟</string>
+    <string name="discard_changes_title">تجاهل التغييرات؟</string>
+    <string name="discard_changes_message">ستفقد التغييرات غير المحفوظة.</string>
+    <string name="discard">تجاهل</string>
+    <string name="keep_editing">متابعة التعديل</string>
     <string name="data_cleared">تم مسح البيانات</string>
     <string name="are_you_sure_want_to_delete_all_the_files">هل أنت متأكد أنك ترغب في حذف جميع الملفات؟</string>
     <string name="unable_to_clear_files">غير قادر على مسح الملفات</string>
@@ -1032,6 +1039,7 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d الإجمالي</string>
+    <string name="no_ratings_yet">لا توجد تقييمات بعد</string>
     <string name="step_progress">الخطوة الحالية: %1$d من %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">هذا الاختبار يحتوي على %d أسئلة</string>
@@ -1282,7 +1290,7 @@
     <string name="image_already_added">تمت إضافة هذه الصورة بالفعل</string>
     <string name="voice_image_gif_too_large">لا يمكن إرفاق صور GIF أكبر من 2 ميغابايت</string>
     <string name="voice_image_unreadable">تعذرت قراءة هذه الصورة</string>
-    <string name="debug_retry_queue">قائمة إعادة المحاولة (تصحيح)</string>
+    <string name="debug_retry_queue">قائمة إعادة المحاولة</string>
     <string name="debug_retry_queue_summary">عرض وإدارة محاولات الرفع الفاشلة</string>
     <string name="retry_queue_status">حالة قائمة إعادة المحاولة</string>
     <string name="pending_retries">محاولات معلّقة: %d</string>
@@ -1428,6 +1436,7 @@
     <string name="view_list">عرض قائمة</string>
     <string name="steps_done_of_total">%1$d من %2$d مكتملة</string>
     <string name="course_steps_count">%d خطوات</string>
+    <string name="course_grade_number">الصف %s</string>
     <string name="subject_label_mathematics">الرياضيات</string>
     <string name="subject_label_literacy">القراءة والكتابة</string>
     <string name="subject_label_health">الصحة</string>

@@ -917,7 +917,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
 
     override fun saveCourseProgress(courseId: String?, stepNum: Int, isGraded: Boolean, userId: String?) {
         viewLifecycleOwner.lifecycleScope.launch {
-            coursesRepository.updateCourseProgress(courseId, stepNum, isGraded, userId)
+            coursesRepository.updateCourseProgress(courseId, stepNum, isGraded || type == "survey", userId)
         }
     }
 

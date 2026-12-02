@@ -262,4 +262,20 @@ class SubmissionDaoTest {
         val failed = submissionDao.markUploadedBatch(emptyList())
         assertTrue(failed.isEmpty())
     }
+
+    @Test
+    fun getFinishedParentIdsByUser_returnsFinishedExamsAndSurveysOnly() = runBlocking {
+        submissionDao.upsertAll(
+            listOf(
+                Submission(id = "1", parentId = "exam@c1", userId = "user1", type = "exam", status = "requires grading"),
+                Submission(id = "2", parentId = "survey@c1", userId = "user1", type = "survey", status = "complete"),
+                Submission(id = "3", parentId = "survey2@c1", userId = "user1", type = "survey", status = "pending"),
+                Submission(id = "4", parentId = "exam@c1", userId = "user2", type = "exam", status = "complete")
+            )
+        )
+
+        val ids = submissionDao.getFinishedParentIdsByUser("user1").toSet()
+
+        assertEquals(setOf("exam@c1", "survey@c1"), ids)
+    }
 }

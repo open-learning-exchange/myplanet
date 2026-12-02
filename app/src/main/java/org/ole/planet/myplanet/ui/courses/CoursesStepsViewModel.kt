@@ -151,7 +151,7 @@ class CoursesStepsViewModel @Inject constructor(
                 parentCode,
                 step.courseId,
                 stepNumber,
-                if (state.stepExams.isEmpty()) true else null
+                if (state.stepExams.isEmpty() && (state.stepSurvey.isEmpty() || state.hasSurvey)) true else null
             )
         }
         saveInProgressJob?.invokeOnCompletion { saveInProgressJob = null }
