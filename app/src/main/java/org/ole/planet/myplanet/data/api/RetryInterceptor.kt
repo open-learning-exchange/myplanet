@@ -1,7 +1,10 @@
 package org.ole.planet.myplanet.data.api
 
 import java.io.IOException
+import java.security.cert.CertificateException
 import javax.inject.Inject
+import javax.net.ssl.SSLHandshakeException
+import javax.net.ssl.SSLPeerUnverifiedException
 import kotlin.math.pow
 import okhttp3.Interceptor
 import okhttp3.Request
@@ -49,7 +52,7 @@ class RetryInterceptor @Inject constructor(
                     return response
                 }
             } catch (e: IOException) {
-                if (!retryNetworkErrors) throw e
+                if (!retryNetworkErrors || isCertificateError(e)) throw e
                 lastError = e
             }
 
@@ -68,6 +71,9 @@ class RetryInterceptor @Inject constructor(
         // Retries exhausted: return the last 5xx response, or rethrow the last network error.
         return response ?: throw (lastError ?: IOException("Request failed without a response"))
     }
+
+    private fun isCertificateError(e: IOException): Boolean =
+        e is SSLPeerUnverifiedException || (e is SSLHandshakeException && e.cause is CertificateException)
 
     private fun backoff(chain: Interceptor.Chain, delayMillis: Long) {
         val deadline = timeProvider.now() + delayMillis
