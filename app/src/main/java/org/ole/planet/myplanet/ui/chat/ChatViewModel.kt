@@ -292,17 +292,17 @@ class ChatViewModel @Inject constructor(
     val chatRequest: StateFlow<ChatRequestState> = _chatRequest.asStateFlow()
     private var nextRequestId = 0L
 
-    fun sendChat(query: String, displayQuery: String, userName: String?, aiProvider: AiProvider,
+    fun sendChat(query: String, context: String?, userName: String?, aiProvider: AiProvider,
         conversationId: String, rev: String, refreshRev: Boolean, beforeSend: suspend () -> Unit = {}
     ): Boolean {
         if (_chatRequest.value is ChatRequestState.Sending) return false
         val requestId = ++nextRequestId
-        _chatRequest.value = ChatRequestState.Sending(requestId, displayQuery)
+        _chatRequest.value = ChatRequestState.Sending(requestId, query)
         viewModelScope.launch {
             val result = try {
                 beforeSend()
                 if (conversationId.isEmpty()) {
-                    chatRepository.sendNewChatRequest(query, userName, aiProvider)
+                    chatRepository.sendNewChatRequest(query, userName, aiProvider, context)
                 } else {
                     val latestRev = if (refreshRev) {
                         try {
@@ -322,7 +322,7 @@ class ChatViewModel @Inject constructor(
             } catch (e: Exception) {
                 ChatResult.Error(e.message ?: "")
             }
-            _chatRequest.value = ChatRequestState.Done(requestId, displayQuery, result)
+            _chatRequest.value = ChatRequestState.Done(requestId, query, result)
         }
         return true
     }

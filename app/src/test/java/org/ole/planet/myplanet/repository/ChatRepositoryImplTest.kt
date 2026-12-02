@@ -221,6 +221,38 @@ class ChatRepositoryImplTest {
     }
 
     @Test
+    fun sendNewChatRequest_sendsCourseContextSeparatelyFromTheTitledContent() = runTest {
+        val body = slot<okhttp3.RequestBody>()
+        val couchDb = CouchDBResponse(ok = true, id = "chat-1", rev = "1-a")
+        coEvery { chatApiService.sendChatRequest(capture(body)) } returns
+            retrofit2.Response.success(ChatResponse(status = "Success", chat = "answer", couchDBResponse = couchDb))
+        val saved = slot<List<ChatHistory>>()
+        coEvery { chatDao.upsertAll(capture(saved)) } returns Unit
+
+        chatRepository.sendNewChatRequest("What is this step about?", "asake", AiProvider("openai", "gpt"), "Course \"Intro\", Step 2")
+
+        val buffer = okio.Buffer().also { body.captured.writeTo(it) }
+        val data = Gson().fromJson(buffer.readUtf8(), JsonObject::class.java).getAsJsonObject("data")
+        assertEquals("What is this step about?", data.get("content").asString)
+        assertEquals("Course \"Intro\", Step 2", data.getAsJsonObject("context").get("data").asString)
+        assertEquals("What is this step about?", saved.captured.first().title)
+    }
+
+    @Test
+    fun sendNewChatRequest_withoutContext_omitsTheContextField() = runTest {
+        val body = slot<okhttp3.RequestBody>()
+        val couchDb = CouchDBResponse(ok = true, id = "chat-1", rev = "1-a")
+        coEvery { chatApiService.sendChatRequest(capture(body)) } returns
+            retrofit2.Response.success(ChatResponse(status = "Success", chat = "answer", couchDBResponse = couchDb))
+
+        chatRepository.sendNewChatRequest("hello", "asake", AiProvider("openai", "gpt"))
+
+        val buffer = okio.Buffer().also { body.captured.writeTo(it) }
+        val data = Gson().fromJson(buffer.readUtf8(), JsonObject::class.java).getAsJsonObject("data")
+        assertTrue(!data.has("context"))
+    }
+
+    @Test
     fun sendContinueChatRequest_callsChatApiService() = runTest {
         val message = "test message"
         val user = "testUser"
