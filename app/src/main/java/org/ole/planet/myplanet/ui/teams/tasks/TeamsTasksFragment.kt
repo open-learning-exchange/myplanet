@@ -66,7 +66,7 @@ class TeamsTasksFragment : BaseTeamFragment(), OnTaskCompletedListener {
     var listener = DatePickerDialog.OnDateSetListener { _: DatePicker?, year: Int, monthOfYear: Int, dayOfMonth: Int ->
             teamsTasksViewModel.setDeadlineDate(year, monthOfYear, dayOfMonth)
             if (datePicker != null) {
-                datePicker?.text = teamsTasksViewModel.getFormattedDeadlineDate()
+                datePicker?.text = teamsTasksViewModel.getFormattedDeadlineWithTime()
             }
             timePicker()
         }

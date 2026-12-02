@@ -48,18 +48,16 @@ class TeamsTasksViewModelTest {
     }
 
     @Test
-    fun `initial state is null and getFormatted methods use current time fallback`() {
+    fun `initial state is null and getFormattedDeadlineWithTime uses current time fallback`() {
         assertNull(viewModel.deadline.value)
 
         val beforeMillis = Calendar.getInstance().timeInMillis
-        val formattedDate = viewModel.getFormattedDeadlineDate()
         val formattedTime = viewModel.getFormattedDeadlineWithTime()
 
         val deadlineMillis = viewModel.getDeadlineMillis()
         val afterMillis = Calendar.getInstance().timeInMillis
         assertTrue(deadlineMillis in beforeMillis..afterMillis)
 
-        assertNotNull(formattedDate)
         assertNotNull(formattedTime)
     }
 

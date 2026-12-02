@@ -187,6 +187,35 @@
                 android:text="@string/diagnosis"
                 android:textColor="@color/colorPrimaryWhite"
                 android:textSize="@dimen/text_size_small" />
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="@dimen/padding_small"
+                android:textColorHint="@color/hint_color">
+
+                <EditText
+                    android:id="@+id/et_search_diagnosis"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:drawableStart="@android:drawable/ic_menu_search"
+                    android:drawablePadding="@dimen/padding_small"
+                    android:hint="@string/search_diagnoses"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:textColor="@color/daynight_textColor"
+                    android:backgroundTint="@color/daynight_textColor" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <TextView
+                android:id="@+id/tv_no_diagnosis_match"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="@dimen/padding_normal"
+                android:paddingEnd="@dimen/padding_normal"
+                android:paddingBottom="@dimen/padding_small"
+                android:text="@string/no_diagnosis_matches"
+                android:textColor="@color/daynight_textColor"
+                android:visibility="gone" />
             <com.google.android.flexbox.FlexboxLayout
                 android:id="@+id/container_checkbox"
                 android:layout_width="match_parent"
