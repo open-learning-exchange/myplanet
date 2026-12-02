@@ -496,7 +496,7 @@
     <string name="submit">पेश गर्नुहोस्</string>
     <string name="our_courses">हाम्रा कोर्सहरू</string>
     <string name="file">फाइल: %s</string>
-    <string name="recording_audio">आवाज रेकर्ड गर्दै......</string>
+    <string name="recording_audio_elapsed">आवाज रेकर्ड गर्दै… %1$s</string>
     <string name="selected">"छानिएको: "</string>
     <string name="last_sync">सर्भरसँग अन्तिम समिकरण: %s</string>
     <string name="last_syncs">अन्तिमसर्वरसिङ्क</string>
@@ -623,6 +623,8 @@
     <string name="description_is_required">विवरण आवश्यक छ</string>
     <string name="meetup_added">मिलन सम्मेलन थपियो</string>
     <string name="meetup_not_added">मिलन सम्मेलन होइन थपियो</string>
+    <string name="meetup_end_before_start">भेटघाट सुरु हुनुअघि नै सकिन सक्दैन</string>
+    <string name="meetup_start_time_required">सुरु हुने समय आवश्यक छ</string>
     <string name="add_transaction">लेखा थप्नुहोस्</string>
     <string name="from_date">मिति देखि</string>
     <string name="to_date">मिति सम्म</string>
@@ -661,7 +663,10 @@
     <string name="self_examination">%s\nस्व-परिक्षण</string>
     <string name="pending_survey_notification">तपाईंको एउटा पेंडिङ सर्वेक्षण छ:</string>
     <string name="task_notification">%1$s %2$s मा समाप्त हुन्छ</string>
-    <string name="resource_notification">तपाईंसँग %1$d स्रोतहरू डाउनलोड गरिएको छैन</string>
+    <plurals name="resource_notification">
+        <item quantity="one">तपाईंसँग %d स्रोत डाउनलोड गरिएको छैन</item>
+        <item quantity="other">तपाईंसँग %d स्रोतहरू डाउनलोड गरिएको छैन</item>
+    </plurals>
 
     <string name="vitals_format">
         तापमान: %1$s\n
@@ -791,6 +796,10 @@
     <string name="audio_file_saved_in_database">अडियो फाईल डाटाबेसमा सुरक्षित गरियो।</string>
     <string name="connection_failed_reason">"सम्पर्क विफल भयो: कारण "</string>
     <string name="are_you_sure">के तपाईं निश्चित हुनुहुन्छ?</string>
+    <string name="discard_changes_title">परिवर्तनहरू खारेज गर्ने?</string>
+    <string name="discard_changes_message">तपाईंका सुरक्षित नगरिएका परिवर्तनहरू हराउनेछन्।</string>
+    <string name="discard">खारेज गर्नुहोस्</string>
+    <string name="keep_editing">सम्पादन जारी राख्नुहोस्</string>
     <string name="data_cleared">डाटा हटाइयो</string>
     <string name="are_you_sure_want_to_delete_all_the_files">के तपाईं सबै फाइलहरू हटाउन चाहनुहुन्छ?</string>
     <string name="unable_to_clear_files">फाइलहरू हटाउन सकिएन</string>
@@ -979,7 +988,7 @@
     <string name="social_and_web">सामाजिक र वेब</string>
     <string name="user_requested_to_join_team">%1$s ले %2$s मा सामेल हुन अनुरोध गरेको छ</string>
     <string name="join_request_prefix">सामेल हुने अनुरोध:</string>
-    <string name="no_news">समाचार उपलब्ध छैन</string>
+    <string name="no_news">अहिलेसम्म कुनै सन्देश छैन</string>
     <string name="no_surveys">सर्वेक्षण उपलब्ध छैन</string>
     <string name="edit_image">प्रोफाइल तस्वीर सम्पादन गर्नुहोस्</string>
     <string name="compulsory_first_name">पहिलो नाम आवश्यक छ</string>
@@ -1028,7 +1037,6 @@
     <string name="course_progress">%1$s को %2$s प्रगति</string>
     <string name="tag_selected">%s छनोट गरिएको</string>
     <string name="resources_size">स्रोतहरू [%d]</string>
-    <string name="user_role">- %s</string>
     <string name="user_name">%1$s (%2$s)</string>
     <string name="two_strings">%1$s %2$s</string>
     <string name="three_strings">%1$s %2$s %3$s</string>
@@ -1261,7 +1269,7 @@
     <string name="image_already_added">यो तस्बिर पहिले नै थपिएको छ</string>
     <string name="voice_image_gif_too_large">२ MB भन्दा ठूला GIF संलग्न गर्न सकिँदैन</string>
     <string name="voice_image_unreadable">यो तस्बिर पढ्न सकिएन</string>
-    <string name="debug_retry_queue">पुनः प्रयास सूची (डिबग)</string>
+    <string name="debug_retry_queue">पुनः प्रयास सूची</string>
     <string name="debug_retry_queue_summary">असफल अपलोड पुनः प्रयासहरू हेर्नुहोस् र व्यवस्थापन गर्नुहोस्</string>
     <string name="retry_queue_status">पुनः प्रयास सूचीको स्थिति</string>
     <string name="pending_retries">बाँकी पुनः प्रयासहरू: %d</string>
@@ -1407,6 +1415,7 @@
     <string name="view_list">सूची दृश्य</string>
     <string name="steps_done_of_total">%2$d मध्ये %1$d सम्पन्न</string>
     <string name="course_steps_count">%d चरणहरू</string>
+    <string name="course_grade_number">कक्षा %s</string>
     <string name="subject_label_mathematics">गणित</string>
     <string name="subject_label_literacy">साक्षरता</string>
     <string name="subject_label_health">स्वास्थ्य</string>
@@ -1431,4 +1440,13 @@
     <string name="add_cover_image">कभर तस्बिर थप्नुहोस्</string>
     <string name="change_cover_image">कभर तस्बिर परिवर्तन गर्नुहोस्</string>
     <string name="team_cover_image">टोलीको कभर तस्बिर</string>
+    <plurals name="reply_count">
+        <item quantity="one">%d जवाफ</item>
+        <item quantity="other">%d जवाफहरू</item>
+    </plurals>
+    <plurals name="most_opened_resource_value">
+        <item quantity="one">%1$s (%2$d पटक खोलिएको)</item>
+        <item quantity="other">%1$s (%2$d पटक खोलिएको)</item>
+    </plurals>
+
 </resources>
