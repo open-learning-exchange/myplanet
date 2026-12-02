@@ -320,6 +320,8 @@
     <string name="condition_and_treatment">अवस्था र उपचार</string>
     <string name="observation">अवलोकन र नोटहरू</string>
     <string name="diagnosis">निदान</string>
+    <string name="search_diagnoses">निदान खोज्नुहोस्</string>
+    <string name="no_diagnosis_matches">कुनै निदान मेल खाएन। तल अन्य निदानहरूमा थप्नुहोस्।</string>
     <string name="treatments">उपचारहरू</string>
     <string name="medications">औषधि</string>
     <string name="immunization">टिका लिने मितिहरू</string>

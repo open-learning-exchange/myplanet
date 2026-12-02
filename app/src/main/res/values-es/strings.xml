@@ -320,6 +320,8 @@
     <string name="condition_and_treatment">Condición y tratamiento</string>
     <string name="observation">Observación y notas</string>
     <string name="diagnosis">Diagnóstico</string>
+    <string name="search_diagnoses">Buscar diagnósticos</string>
+    <string name="no_diagnosis_matches">Ningún diagnóstico coincide. Agrégalo en Otros diagnósticos más abajo.</string>
     <string name="treatments">Tratamientos</string>
     <string name="medications">Medicamentos</string>
     <string name="immunization">Fechas de Inmunización</string>
