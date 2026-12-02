@@ -105,7 +105,7 @@ import org.ole.planet.myplanet.utils.collectWhenStarted
 class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, NavigationBarView.OnItemSelectedListener, OnNotificationsListener {
 
     private var isReady = false
-    var feedbackSourceState: String? = null
+    var feedbackState: String? = null
         private set
     private var isFirstLaunch = false
     private lateinit var binding: ActivityDashboardBinding
@@ -148,7 +148,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        feedbackSourceState = savedInstanceState?.getString(KEY_FEEDBACK_SOURCE_STATE)
+        feedbackState = savedInstanceState?.getString(KEY_FEEDBACK_STATE)
         postponeEnterTransition()
         initViews()
 
@@ -445,7 +445,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
                 if (user?.id?.startsWith("guest") == false) {
                     val current = supportFragmentManager.findFragmentById(R.id.fragment_container)
                     if (current !is FeedbackListFragment) {
-                        feedbackSourceState = FeedbackStateResolver.stateFor(current)
+                        feedbackState = FeedbackStateResolver.stateFor(current)
                     }
                     openCallFragment(
                         FeedbackListFragment(),
@@ -1151,12 +1151,12 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_FEEDBACK_SOURCE_STATE, feedbackSourceState)
+        outState.putString(KEY_FEEDBACK_STATE, feedbackState)
     }
 
     companion object {
         private const val TAG = "DashboardActivity"
-        private const val KEY_FEEDBACK_SOURCE_STATE = "feedback_source_state"
+        private const val KEY_FEEDBACK_STATE = "feedback_state"
         const val MESSAGE_PROGRESS = "message_progress"
         var isFromNotificationAction = false
         private const val LAST_SYNC_STATUS_REFRESH_INTERVAL_MS = 60_000L

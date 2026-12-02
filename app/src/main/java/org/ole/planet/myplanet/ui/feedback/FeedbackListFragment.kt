@@ -31,7 +31,7 @@ class FeedbackListFragment : BaseBindingFragment<FragmentFeedbackListBinding>(Fr
         val view = super.onCreateView(inflater, container, savedInstanceState)
         binding.fab.setOnClickListener {
             val feedbackFragment = FeedbackFragment()
-            (activity as? DashboardActivity)?.feedbackSourceState?.let { state ->
+            (activity as? DashboardActivity)?.feedbackState?.let { state ->
                 feedbackFragment.arguments = bundleOf("state" to state)
             }
             feedbackFragment.setOnFeedbackSubmittedListener(this)
