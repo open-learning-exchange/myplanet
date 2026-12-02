@@ -73,6 +73,8 @@ class ProgressRepositoryImpl @Inject constructor(
             examDao.getByCourseIds(courseIds)
         }
         val examsByCourseId = allExams.groupBy { it.courseId }
+        
+        val stepsByCourseId = courseStepDao.getByCourseIds(courseIds).groupBy { it.courseId }
         val courseIdsSet = courseIds.toHashSet()
         val submissionsByCourseId = submissionsRepositoryLazy.get().getExamSubmissionsByUser(userId)
             .groupBy { submission ->
@@ -109,10 +111,14 @@ class ProgressRepositoryImpl @Inject constructor(
             val submissions = submissionsByCourseId[course.courseId].orEmpty()
 
             val exams = examsByCourseId[course.courseId] ?: emptyList()
-            val examIds: List<String> = exams.map { it.id }
 
             if (submissions.isNotEmpty()) {
-                submissionMap(submissions, examIds, answersBySubmissionId, questionsMap, obj)
+                val stepIndexById = stepsByCourseId[course.courseId].orEmpty()
+                    .withIndex().associate { (index, step) -> step.id to index }
+                val stepIndexByExamId = exams.mapNotNull { exam ->
+                    stepIndexById[exam.stepId]?.let { exam.id to it }
+                }.toMap()
+                submissionMap(submissions, exams.mapTo(HashSet()) { it.id }, stepIndexByExamId, answersBySubmissionId, questionsMap, obj)
             }
             arr.add(obj)
         }
@@ -281,37 +287,28 @@ class ProgressRepositoryImpl @Inject constructor(
 
     private fun submissionMap(
         submissions: List<Submission>,
-        examIds: List<String>,
+        examIds: Set<String>,
+        stepIndexByExamId: Map<String, Int>,
         answersBySubmissionId: Map<String?, List<Answer>>,
         questionsMap: Map<String, ExamQuestion>,
         obj: JsonObject
     ) {
-        val examIndexMap = HashMap<String, String>()
-        examIds.forEachIndexed { index, id ->
-            if (!examIndexMap.containsKey(id)) {
-                examIndexMap[id] = index.toString()
-            }
-        }
-
         var totalMistakes = 0
-        val mistakesMap = HashMap<String, Int>()
+        val mistakesByStep = sortedMapOf<Int, Int>()
         submissions.forEach { submission ->
-            val answers = answersBySubmissionId[submission.id] ?: emptyList()
-            answers.forEach { r ->
-                r.questionId?.let { questionId ->
-                    val question = questionsMap[questionId]
-                    if (question != null) {
-                        val examIndexKey = examIndexMap[question.examId]
-                        if (examIndexKey != null) {
-                            totalMistakes += r.mistakes
-                            mistakesMap[examIndexKey] = (mistakesMap[examIndexKey] ?: 0) + r.mistakes
-                        }
+            answersBySubmissionId[submission.id].orEmpty().forEach { answer ->
+                val examId = answer.questionId?.let { questionsMap[it] }?.examId
+                if (examId != null && examId in examIds) {
+                    totalMistakes += answer.mistakes
+                    stepIndexByExamId[examId]?.let { stepIndex ->
+                        mistakesByStep[stepIndex] = (mistakesByStep[stepIndex] ?: 0) + answer.mistakes
                     }
                 }
             }
         }
         if (submissions.isNotEmpty()) {
-            obj.add("stepMistake", GsonUtils.gson.toJsonTree(mistakesMap).asJsonObject)
+            val stepMistake = mistakesByStep.mapKeys { (stepIndex, _) -> stepIndex.toString() }
+            obj.add("stepMistake", GsonUtils.gson.toJsonTree(stepMistake).asJsonObject)
             obj.addProperty("mistakes", totalMistakes)
         }
     }
