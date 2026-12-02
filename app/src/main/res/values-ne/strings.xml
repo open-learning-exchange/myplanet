@@ -1030,6 +1030,7 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d कुल</string>
+    <string name="no_ratings_yet">अहिलेसम्म कुनै मूल्याङ्कन छैन</string>
     <string name="step_progress">वर्तमान कदम: %1$d को %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">यो परिक्षामा %d प्रश्नहरू छन्</string>
