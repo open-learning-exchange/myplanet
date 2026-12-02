@@ -16,6 +16,7 @@ import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import dagger.hilt.android.AndroidEntryPoint
+import java.text.Normalizer
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.flow.first
@@ -68,6 +69,7 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
                 showOtherDiagnosis()
             }
         }
+        binding.etSearchDiagnosis.doOnTextChanged { _, _, _, _ -> filterDiagnoses() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -266,6 +268,21 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
             c.setOnCheckedChangeListener(this)
             binding.containerCheckbox.addView(c)
         }
+        filterDiagnoses()
+    }
+    
+    private fun filterDiagnoses() {
+        val query = binding.etSearchDiagnosis.text?.toString().orEmpty()
+        var matches = 0
+        for (i in 0 until binding.containerCheckbox.childCount) {
+            val checkBox = binding.containerCheckbox.getChildAt(i) as? CheckBox ?: continue
+            val matched = diagnosisMatches(checkBox.text?.toString(), query) ||
+                diagnosisMatches(checkBox.tag as? String, query)
+            checkBox.visibility = if (matched || checkBox.isChecked) View.VISIBLE else View.GONE
+            if (matched) matches++
+        }
+        binding.tvNoDiagnosisMatch.visibility =
+            if (matches == 0 && query.isNotBlank()) View.VISIBLE else View.GONE
     }
 
     private val otherConditions: Unit
@@ -438,6 +455,17 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
         private const val STATE_CONDITION_KEYS = "conditionKeys"
         private const val STATE_CONDITION_VALUES = "conditionValues"
         private const val STATE_CUSTOM_DIAGNOSES = "customDiagnoses"
+        private val DIACRITICS = "\\p{Mn}+".toRegex()
+
+        /** Case- and accent-insensitive "contains", so "diarrea" finds "Diarrea" and "fievre" finds "Fièvre". */
+        internal fun diagnosisMatches(label: String?, query: String): Boolean {
+            val needle = normalizeForSearch(query)
+            if (needle.isEmpty()) return true
+            return label != null && normalizeForSearch(label).contains(needle)
+        }
+
+        private fun normalizeForSearch(text: String): String =
+            Normalizer.normalize(text.trim(), Normalizer.Form.NFD).replace(DIACRITICS, "").lowercase(Locale.ROOT)
 
         fun diagnosisKeys(context: Context): Array<String> {
             val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }

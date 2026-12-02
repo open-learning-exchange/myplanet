@@ -87,6 +87,7 @@
     <string name="author">المؤلف:</string>
     <string name="language_with_colon">اللغة:</string>
     <string name="subject">الموضوع/الموضوعات*:</string>
+    <string name="subjects_colon">الموضوع/الموضوعات:</string>
     <string name="license">الترخيص:</string>
     <string name="type">النوع:</string>
     <string name="resource_colon">المصدر:</string>
@@ -320,6 +321,8 @@
     <string name="condition_and_treatment">الحالة والعلاج</string>
     <string name="observation">الملاحظات والملاحظات</string>
     <string name="diagnosis">التشخيص</string>
+    <string name="search_diagnoses">البحث في التشخيصات</string>
+    <string name="no_diagnosis_matches">لا يوجد تشخيص مطابق. أضفه في تشخيصات أخرى أدناه.</string>
     <string name="treatments">العلاجات</string>
     <string name="medications">الأدوية</string>
     <string name="immunization">تواريخ التطعيم</string>
@@ -497,7 +500,7 @@
     <string name="submit">إرسال</string>
     <string name="our_courses">دوراتنا</string>
     <string name="file">%s :الملف</string>
-    <string name="recording_audio">جارٍ تسجيل الصوت…</string>
+    <string name="recording_audio_elapsed">جارٍ تسجيل الصوت… %1$s</string>
     <string name="selected">"المحدد: "</string>
     <string name="last_sync">%s :آخر مزامنة مع الخادم</string>
     <string name="last_syncs">آخر مزامنة</string>
@@ -625,6 +628,8 @@
     <string name="description_is_required">الوصف مطلوب</string>
     <string name="meetup_added">تمت إضافة اللقاء</string>
     <string name="meetup_not_added">ميكوشي ب نو ت د</string>
+    <string name="meetup_end_before_start">لا يمكن أن ينتهي الاجتماع قبل أن يبدأ</string>
+    <string name="meetup_start_time_required">وقت البدء مطلوب</string>
     <string name="add_transaction">إضافة المعاملة</string>
     <string name="from_date">من تاريخ</string>
     <string name="to_date">إلى تاريخ</string>
@@ -663,7 +668,14 @@
     <string name="self_examination">%s\nالفحص الذاتي</string>
     <string name="pending_survey_notification">لديك استطلاع قيد الانتظار:</string>
     <string name="task_notification">%1$s مستحق في %2$s</string>
-    <string name="resource_notification">لديك %1$d موارد لم يتم تنزيلها</string>
+    <plurals name="resource_notification">
+        <item quantity="zero">موارد لم يتم تنزيلها: %d</item>
+        <item quantity="one">موارد لم يتم تنزيلها: %d</item>
+        <item quantity="two">موارد لم يتم تنزيلها: %d</item>
+        <item quantity="few">موارد لم يتم تنزيلها: %d</item>
+        <item quantity="many">موارد لم يتم تنزيلها: %d</item>
+        <item quantity="other">موارد لم يتم تنزيلها: %d</item>
+    </plurals>
 
     <string name="vitals_format">
         درجة الحرارة: %1$s\n
@@ -793,6 +805,10 @@
     <string name="audio_file_saved_in_database">تم حفظ ملف الصوت في قاعدة البيانات</string>
     <string name="connection_failed_reason">فشل الاتصال: السبب </string>
     <string name="are_you_sure">هل أنت متأكد؟</string>
+    <string name="discard_changes_title">تجاهل التغييرات؟</string>
+    <string name="discard_changes_message">ستفقد التغييرات غير المحفوظة.</string>
+    <string name="discard">تجاهل</string>
+    <string name="keep_editing">متابعة التعديل</string>
     <string name="data_cleared">تم مسح البيانات</string>
     <string name="are_you_sure_want_to_delete_all_the_files">هل أنت متأكد أنك ترغب في حذف جميع الملفات؟</string>
     <string name="unable_to_clear_files">غير قادر على مسح الملفات</string>
@@ -985,7 +1001,7 @@
     <string name="social_and_web">التواصل الاجتماعي والويب</string>
     <string name="user_requested_to_join_team">%1$s قد طلب الانضمام إلى %2$s</string>
     <string name="join_request_prefix">طلب الانضمام:</string>
-    <string name="no_news">لا تتوفر أخبار</string>
+    <string name="no_news">لا توجد رسائل بعد</string>
     <string name="no_surveys">لا تتوفر استطلاعات</string>
     <string name="edit_image">تحرير صورة الملف الشخصي</string>
     <string name="compulsory_first_name">الاسم الأول مطلوب</string>
@@ -1027,13 +1043,13 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d الإجمالي</string>
+    <string name="no_ratings_yet">لا توجد تقييمات بعد</string>
     <string name="step_progress">الخطوة الحالية: %1$d من %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">هذا الاختبار يحتوي على %d أسئلة</string>
     <string name="course_progress">التقدم %1$s من %2$s</string>
     <string name="tag_selected">تم اختيار: %s</string>
     <string name="resources_size">الموارد [%d]</string>
-    <string name="user_role">- %s</string>
     <string name="user_name">%1$s (%2$s)</string>
     <string name="two_strings">%1$s %2$s</string>
     <string name="three_strings">%1$s %2$s %3$s</string>
@@ -1278,7 +1294,7 @@
     <string name="image_already_added">تمت إضافة هذه الصورة بالفعل</string>
     <string name="voice_image_gif_too_large">لا يمكن إرفاق صور GIF أكبر من 2 ميغابايت</string>
     <string name="voice_image_unreadable">تعذرت قراءة هذه الصورة</string>
-    <string name="debug_retry_queue">قائمة إعادة المحاولة (تصحيح)</string>
+    <string name="debug_retry_queue">قائمة إعادة المحاولة</string>
     <string name="debug_retry_queue_summary">عرض وإدارة محاولات الرفع الفاشلة</string>
     <string name="retry_queue_status">حالة قائمة إعادة المحاولة</string>
     <string name="pending_retries">محاولات معلّقة: %d</string>
@@ -1424,6 +1440,7 @@
     <string name="view_list">عرض قائمة</string>
     <string name="steps_done_of_total">%1$d من %2$d مكتملة</string>
     <string name="course_steps_count">%d خطوات</string>
+    <string name="course_grade_number">الصف %s</string>
     <string name="subject_label_mathematics">الرياضيات</string>
     <string name="subject_label_literacy">القراءة والكتابة</string>
     <string name="subject_label_health">الصحة</string>
@@ -1449,4 +1466,21 @@
     <string name="change_cover_image">تغيير صورة الغلاف</string>
     <string name="team_cover_image">صورة غلاف الفريق</string>
     <string name="course_details">تفاصيل الدورة</string>
+    <plurals name="reply_count">
+        <item quantity="zero">الردود: %d</item>
+        <item quantity="one">الردود: %d</item>
+        <item quantity="two">الردود: %d</item>
+        <item quantity="few">الردود: %d</item>
+        <item quantity="many">الردود: %d</item>
+        <item quantity="other">الردود: %d</item>
+    </plurals>
+    <plurals name="most_opened_resource_value">
+        <item quantity="zero">%1$s (عدد مرات الفتح: %2$d)</item>
+        <item quantity="one">%1$s (عدد مرات الفتح: %2$d)</item>
+        <item quantity="two">%1$s (عدد مرات الفتح: %2$d)</item>
+        <item quantity="few">%1$s (عدد مرات الفتح: %2$d)</item>
+        <item quantity="many">%1$s (عدد مرات الفتح: %2$d)</item>
+        <item quantity="other">%1$s (عدد مرات الفتح: %2$d)</item>
+    </plurals>
+
 </resources>

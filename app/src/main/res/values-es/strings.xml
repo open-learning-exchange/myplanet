@@ -87,6 +87,7 @@
     <string name="author">Autor:</string>
     <string name="language_with_colon">Idioma:</string>
     <string name="subject">Asunto(s)*:</string>
+    <string name="subjects_colon">Asunto(s):</string>
     <string name="license">Licencia:</string>
     <string name="type">Tipo:</string>
     <string name="resource_colon">Recurso:</string>
@@ -143,7 +144,7 @@
     <string name="edit_post">Editar publicación</string>
     <string name="delete_post">Eliminar publicación</string>
     <string name="notifications">Notificaciones</string>
-    <string name="get_started">EMPEZAR</string>
+    <string name="get_started">Empezar</string>
     <string name="year">Año</string>
     <string name="publisher">Editor</string>
     <string name="link_to_license">Enlace a la licencia</string>
@@ -319,6 +320,8 @@
     <string name="condition_and_treatment">Condición y tratamiento</string>
     <string name="observation">Observación y notas</string>
     <string name="diagnosis">Diagnóstico</string>
+    <string name="search_diagnoses">Buscar diagnósticos</string>
+    <string name="no_diagnosis_matches">Ningún diagnóstico coincide. Agrégalo en Otros diagnósticos más abajo.</string>
     <string name="treatments">Tratamientos</string>
     <string name="medications">Medicamentos</string>
     <string name="immunization">Fechas de Inmunización</string>
@@ -497,7 +500,7 @@
     <string name="submit">Enviar</string>
     <string name="our_courses">Nuestros cursos</string>
     <string name="file">Archivo: %s</string>
-    <string name="recording_audio">Grabando audio…</string>
+    <string name="recording_audio_elapsed">Grabando audio… %1$s</string>
     <string name="selected">"Seleccionado: "</string>
     <string name="last_sync">Última sincronización con el servidor: %s</string>
     <string name="last_syncs">Última sincronización</string>
@@ -625,6 +628,8 @@
     <string name="description_is_required">Se requiere una descripción</string>
     <string name="meetup_added">Encuentro agregado</string>
     <string name="meetup_not_added">Encuentro no agregado</string>
+    <string name="meetup_end_before_start">La reunión no puede terminar antes de empezar</string>
+    <string name="meetup_start_time_required">Se requiere la hora de inicio</string>
     <string name="add_transaction">Agregar transacción</string>
     <string name="from_date">Desde fecha</string>
     <string name="to_date">Hasta fecha</string>
@@ -663,7 +668,10 @@
     <string name="self_examination">%s\nAutoexamen</string>
     <string name="pending_survey_notification">tienes una encuesta pendiente:</string>
     <string name="task_notification">%1$s vence en %2$s</string>
-    <string name="resource_notification">Tienes %1$d recursos no descargados</string>
+    <plurals name="resource_notification">
+        <item quantity="one">Tienes %d recurso no descargado</item>
+        <item quantity="other">Tienes %d recursos no descargados</item>
+    </plurals>
 
     <string name="vitals_format">
         Temperatura: %1$s\n
@@ -793,6 +801,10 @@
     <string name="audio_file_saved_in_database">Archivo de audio guardado en la base de datos.</string>
     <string name="connection_failed_reason">"Error en la conexión: motivo "</string>
     <string name="are_you_sure">¿Estás seguro?</string>
+    <string name="discard_changes_title">¿Descartar cambios?</string>
+    <string name="discard_changes_message">Se perderán los cambios no guardados.</string>
+    <string name="discard">Descartar</string>
+    <string name="keep_editing">Seguir editando</string>
     <string name="data_cleared">Datos eliminados</string>
     <string name="are_you_sure_want_to_delete_all_the_files">¿Estás seguro de que quieres eliminar todos los archivos?</string>
     <string name="unable_to_clear_files">No se pueden eliminar los archivos</string>
@@ -981,7 +993,7 @@
     <string name="social_and_web">Redes sociales y web</string>
     <string name="user_requested_to_join_team">%1$s ha solicitado unirse a %2$s</string>
     <string name="join_request_prefix">Solicitud de Unión:</string>
-    <string name="no_news">noticias no disponibles</string>
+    <string name="no_news">Aún no hay mensajes</string>
     <string name="no_surveys">encuestas no disponibles</string>
     <string name="edit_image">editar imagen de perfil</string>
     <string name="compulsory_first_name">nombre requerido</string>
@@ -1023,13 +1035,13 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d total</string>
+    <string name="no_ratings_yet">Aún sin calificaciones</string>
     <string name="step_progress">Paso actual: %1$d de %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">Este examen tiene %d preguntas</string>
     <string name="course_progress">Progreso %1$s de %2$s</string>
     <string name="tag_selected">Seleccionado: %s</string>
     <string name="resources_size">Recursos [%d]</string>
-    <string name="user_role">- %s</string>
     <string name="user_name">%1$s (%2$s)</string>
     <string name="two_strings">%1$s %2$s</string>
     <string name="three_strings">%1$s %2$s %3$s</string>
@@ -1120,7 +1132,7 @@
     <string name="most_opened_resource">Recurso más abierto : </string>
     <string name="number_of_resources_opened">Número de recursos abiertos : </string>
     <string name="kindly_enter_reply_message">Por favor, ingrese el mensaje de respuesta</string>
-    <string name="start">iniciar</string>
+    <string name="start">Iniciar</string>
     <string name="continuation">continuar</string>
     <string name="please_complete_survey">por favor completa la encuesta para terminar el curso</string>
     <string name="export_cancelled">exportación cancelada.</string>
@@ -1265,7 +1277,7 @@
     <string name="image_already_added">Esta imagen ya ha sido añadida</string>
     <string name="voice_image_gif_too_large">No se pueden adjuntar GIF de más de 2 MB</string>
     <string name="voice_image_unreadable">No se pudo leer esta imagen</string>
-    <string name="debug_retry_queue">Cola de reintentos (Depuración)</string>
+    <string name="debug_retry_queue">Cola de reintentos</string>
     <string name="debug_retry_queue_summary">Ver y gestionar reintentos de carga fallidos</string>
     <string name="retry_queue_status">Estado de la cola de reintentos</string>
     <string name="pending_retries">Reintentos pendientes: %d</string>
@@ -1411,6 +1423,7 @@
     <string name="view_list">Vista de lista</string>
     <string name="steps_done_of_total">%1$d de %2$d completados</string>
     <string name="course_steps_count">%d pasos</string>
+    <string name="course_grade_number">Grado %s</string>
     <string name="subject_label_mathematics">Matemáticas</string>
     <string name="subject_label_literacy">Alfabetización</string>
     <string name="subject_label_health">Salud</string>
@@ -1436,4 +1449,13 @@
     <string name="change_cover_image">Cambiar imagen de portada</string>
     <string name="team_cover_image">Imagen de portada del equipo</string>
     <string name="course_details">Detalles del curso</string>
+    <plurals name="reply_count">
+        <item quantity="one">%d respuesta</item>
+        <item quantity="other">%d respuestas</item>
+    </plurals>
+    <plurals name="most_opened_resource_value">
+        <item quantity="one">%1$s (abierto %2$d vez)</item>
+        <item quantity="other">%1$s (abierto %2$d veces)</item>
+    </plurals>
+
 </resources>

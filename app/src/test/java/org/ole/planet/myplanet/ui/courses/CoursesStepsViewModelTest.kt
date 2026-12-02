@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -284,6 +285,42 @@ class CoursesStepsViewModelTest {
                 true
             )
         }
+    }
+
+    private fun TestScope.saveProgressForSurveyStep(hasSurvey: Boolean) {
+        val stepId = "step_1"
+        val step = CourseStep().apply { id = stepId; courseId = "course_1" }
+        val user = UserEntity().apply { id = "user_1"; planetCode = "planet_1"; parentCode = "parent_1" }
+        val stepData = CourseStepData(
+            step = step,
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = listOf(StepExam(id = "survey_1")),
+            userHasCourse = true,
+            hasExam = false,
+            hasSurvey = hasSurvey
+        )
+        coEvery { userRepository.getUserModel() } returns user
+        coEvery { coursesRepository.getCourseStepData(stepId, user.id) } returns stepData
+
+        viewModel.loadStep(stepId, null)
+        advanceUntilIdle()
+        viewModel.saveCourseProgress(2)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun saveCourseProgress_surveyStepNotSubmitted_doesNotMarkPassed() = runTest {
+        saveProgressForSurveyStep(hasSurvey = false)
+
+        coVerify { progressRepository.saveCourseProgress("user_1", "planet_1", "parent_1", "course_1", 2, null) }
+    }
+
+    @Test
+    fun saveCourseProgress_surveyStepSubmitted_marksPassed() = runTest {
+        saveProgressForSurveyStep(hasSurvey = true)
+
+        coVerify { progressRepository.saveCourseProgress("user_1", "planet_1", "parent_1", "course_1", 2, true) }
     }
 
     @Test

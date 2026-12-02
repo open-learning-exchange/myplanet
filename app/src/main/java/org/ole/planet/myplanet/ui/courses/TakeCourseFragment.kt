@@ -37,6 +37,7 @@ import org.ole.planet.myplanet.utils.collectLatestWhenStarted
 class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(FragmentTakeCourseBinding::inflate), ViewPager.OnPageChangeListener, View.OnClickListener {
     private var isNextStepLocked = false
     private var lockedStepMessage = ""
+    private var lockedStepIsExam = false
     private var blockingStepIndex = -1
     @Inject
     lateinit var userSessionManager: UserSessionManager
@@ -346,6 +347,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
                     isNextStepLocked = false
                 } else if (hasExam || hasSurvey) {
                     isNextStepLocked = true
+                    lockedStepIsExam = hasExam
                     lockedStepMessage = when {
                         hasExam -> getString(R.string.please_complete_test)
                         else -> getString(R.string.please_complete_survey)
@@ -399,7 +401,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         when (view.id) {
             R.id.next_step -> {
                 if (isNextStepLocked) {
-                    Snackbar.make(binding.root, lockedStepMessage, Snackbar.LENGTH_SHORT).show()
+                    showLockedStepMessage()
                     return
                 }
                 if (CoursesStepsGate.isPageLocked(binding.viewPager2.currentItem + 1, blockingStepIndex)) {
@@ -443,6 +445,19 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         } else if (isAdded) {
             FragmentNavigator.popBackStack(requireActivity().supportFragmentManager)
         }
+    }
+
+    private fun showLockedStepMessage() {
+        val snackbar = Snackbar.make(binding.root, lockedStepMessage, Snackbar.LENGTH_LONG)
+        currentStepFragment()?.stepActivityButton(lockedStepIsExam)?.let { button ->
+            snackbar.setAction(button.text) { button.performClick() }
+        }
+        snackbar.show()
+    }
+
+    private fun currentStepFragment(): CourseStepFragment? {
+        val itemId = coursesPagerAdapter?.getItemId(binding.viewPager2.currentItem) ?: return null
+        return childFragmentManager.findFragmentByTag("f$itemId") as? CourseStepFragment
     }
 
     private fun onFinishStep() {
