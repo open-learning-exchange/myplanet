@@ -25,7 +25,7 @@ import org.ole.planet.myplanet.services.UserSessionManager
  * [ReplyActivity]), which is recreated alongside it.
  */
 @AndroidEntryPoint
-class VoicesEditDialogFragment : DialogFragment() {
+class VoicesComposeFragment : DialogFragment() {
     @Inject lateinit var voicesEditor: VoicesEditor
     @Inject lateinit var userSessionManager: UserSessionManager
 
@@ -108,7 +108,7 @@ class VoicesEditDialogFragment : DialogFragment() {
     }
 
     companion object {
-        const val TAG = "VoicesEditDialog"
+        const val TAG = "VoicesCompose"
         private const val ARG_NEWS_ID = "news_id"
         private const val ARG_IS_EDIT = "is_edit"
         private const val KEY_IMAGES_BEFORE = "images_before"
@@ -125,7 +125,7 @@ class VoicesEditDialogFragment : DialogFragment() {
                 else -> return
             }
             if (manager.isStateSaved || manager.findFragmentByTag(TAG) != null) return
-            VoicesEditDialogFragment().apply {
+            VoicesComposeFragment().apply {
                 arguments = Bundle().apply {
                     putString(ARG_NEWS_ID, newsId)
                     putBoolean(ARG_IS_EDIT, isEdit)

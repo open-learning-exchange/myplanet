@@ -595,7 +595,7 @@ class VoicesAdapter(
 
         if (canEdit(news)) {
             holder.binding.imgEdit.setOnClickListener {
-                VoicesEditDialogFragment.show(listener, news.id, isEdit = true) { updatedNews ->
+                VoicesComposeFragment.show(listener, news.id, isEdit = true) { updatedNews ->
                     val targetNews = updatedNews ?: news
                     val pos = holder.bindingAdapterPosition
                     preParseNews(targetNews)
@@ -790,7 +790,7 @@ class VoicesAdapter(
         if (shouldShowReplyButton()) {
             viewHolder.binding.btnReply.visibility = if (nonTeamMember) View.GONE else View.VISIBLE
             viewHolder.binding.btnReply.setOnClickListener {
-                VoicesEditDialogFragment.show(listener, finalNews?.id, isEdit = false)
+                VoicesComposeFragment.show(listener, finalNews?.id, isEdit = false)
             }
         } else {
             viewHolder.binding.btnReply.visibility = View.GONE
