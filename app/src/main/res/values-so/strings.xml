@@ -87,6 +87,7 @@
     <string name="author">Qoraaga:</string>
     <string name="language_with_colon">Luuqad:</string>
     <string name="subject">Mawduuc(s)*:</string>
+    <string name="subjects_colon">Mawduuc(s):</string>
     <string name="license">Shatiga:</string>
     <string name="type">Nooca:</string>
     <string name="resource_colon">Ilaha:</string>
@@ -319,6 +320,8 @@
     <string name="condition_and_treatment">Caddaaladda iyo Dib u dhiska</string>
     <string name="observation">La xiriira iyo falanqeynta</string>
     <string name="diagnosis">Baaris</string>
+    <string name="search_diagnoses">Raadi baaris</string>
+    <string name="no_diagnosis_matches">Baaris la mid ah lama helin. Hoos ku dar Xeerka Kale.</string>
     <string name="treatments">Dib u dhiska</string>
     <string name="medications">Daaweynaha</string>
     <string name="immunization">Taariikhda xoojinta</string>
@@ -623,6 +626,8 @@
     <string name="description_is_required">Sharraxaad waa loo baahan yahay</string>
     <string name="meetup_added">Ku daray la isku day</string>
     <string name="meetup_not_added">Meetup lama darin</string>
+    <string name="meetup_end_before_start">Kulanku ma dhammaan karo ka hor inta uusan bilaabmin</string>
+    <string name="meetup_start_time_required">Waqtiga bilowga waa loo baahan yahay</string>
     <string name="add_transaction">Ku daray Hawlaha</string>
     <string name="from_date">Ka bilaabata taariikhda</string>
     <string name="to_date">Ku egtahay taariikhda</string>
@@ -794,6 +799,10 @@
     <string name="audio_file_saved_in_database">Faylka audio-ka laga keydiyay data base-ka</string>
     <string name="connection_failed_reason">"Kooban oo aan la safri karin: sababta "</string>
     <string name="are_you_sure">Ma hubtaa?</string>
+    <string name="discard_changes_title">Ma tuurtaa isbeddellada?</string>
+    <string name="discard_changes_message">Isbeddelladaada aan la kaydin waa lumi doonaan.</string>
+    <string name="discard">Tuur</string>
+    <string name="keep_editing">Sii wad tafatirka</string>
     <string name="data_cleared">Macluumaadka waa la la abuuray</string>
     <string name="are_you_sure_want_to_delete_all_the_files">Ma hubtaa inaad tirtirto faylasha oo dhan?</string>
     <string name="unable_to_clear_files">Lama xarigo faylasha</string>
@@ -1024,6 +1033,7 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d guud</string>
+    <string name="no_ratings_yet">Weli qiimeyn ma jiro</string>
     <string name="step_progress">Gaadhi hadda: %1$d ka %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">Imtihan kan waxa uu ku jira %d su\'aalood</string>
@@ -1262,7 +1272,7 @@
     <string name="image_already_added">Sawirkan horay ayaa loo daray</string>
     <string name="voice_image_gif_too_large">GIF ka weyn 2 MB lama lifaaqi karo</string>
     <string name="voice_image_unreadable">Sawirkan lama akhrin karo</string>
-    <string name="debug_retry_queue">Safka Dib-u-Isku-Dayga (Debug)</string>
+    <string name="debug_retry_queue">Safka Dib-u-Isku-Dayga</string>
     <string name="debug_retry_queue_summary">Eeg oo maamul isku-dayada gelinta ee fashilmay</string>
     <string name="retry_queue_status">Xaaladda Safka Dib-u-Isku-Dayga</string>
     <string name="pending_retries">Isku-dayo sugaya: %d</string>

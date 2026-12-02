@@ -87,6 +87,7 @@
     <string name="author">लेखक:</string>
     <string name="language_with_colon">भाषा:</string>
     <string name="subject">विषय/विषयहरू*:</string>
+    <string name="subjects_colon">विषय/विषयहरू:</string>
     <string name="license">लाइसेन्स:</string>
     <string name="type">प्रकार:</string>
     <string name="resource_colon">स्रोत:</string>
@@ -319,6 +320,8 @@
     <string name="condition_and_treatment">अवस्था र उपचार</string>
     <string name="observation">अवलोकन र नोटहरू</string>
     <string name="diagnosis">निदान</string>
+    <string name="search_diagnoses">निदान खोज्नुहोस्</string>
+    <string name="no_diagnosis_matches">कुनै निदान मेल खाएन। तल अन्य निदानहरूमा थप्नुहोस्।</string>
     <string name="treatments">उपचारहरू</string>
     <string name="medications">औषधि</string>
     <string name="immunization">टिका लिने मितिहरू</string>
@@ -623,6 +626,8 @@
     <string name="description_is_required">विवरण आवश्यक छ</string>
     <string name="meetup_added">मिलन सम्मेलन थपियो</string>
     <string name="meetup_not_added">मिलन सम्मेलन होइन थपियो</string>
+    <string name="meetup_end_before_start">भेटघाट सुरु हुनुअघि नै सकिन सक्दैन</string>
+    <string name="meetup_start_time_required">सुरु हुने समय आवश्यक छ</string>
     <string name="add_transaction">लेखा थप्नुहोस्</string>
     <string name="from_date">मिति देखि</string>
     <string name="to_date">मिति सम्म</string>
@@ -794,6 +799,10 @@
     <string name="audio_file_saved_in_database">अडियो फाईल डाटाबेसमा सुरक्षित गरियो।</string>
     <string name="connection_failed_reason">"सम्पर्क विफल भयो: कारण "</string>
     <string name="are_you_sure">के तपाईं निश्चित हुनुहुन्छ?</string>
+    <string name="discard_changes_title">परिवर्तनहरू खारेज गर्ने?</string>
+    <string name="discard_changes_message">तपाईंका सुरक्षित नगरिएका परिवर्तनहरू हराउनेछन्।</string>
+    <string name="discard">खारेज गर्नुहोस्</string>
+    <string name="keep_editing">सम्पादन जारी राख्नुहोस्</string>
     <string name="data_cleared">डाटा हटाइयो</string>
     <string name="are_you_sure_want_to_delete_all_the_files">के तपाईं सबै फाइलहरू हटाउन चाहनुहुन्छ?</string>
     <string name="unable_to_clear_files">फाइलहरू हटाउन सकिएन</string>
@@ -1024,6 +1033,7 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d कुल</string>
+    <string name="no_ratings_yet">अहिलेसम्म कुनै मूल्याङ्कन छैन</string>
     <string name="step_progress">वर्तमान कदम: %1$d को %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">यो परिक्षामा %d प्रश्नहरू छन्</string>
@@ -1262,7 +1272,7 @@
     <string name="image_already_added">यो तस्बिर पहिले नै थपिएको छ</string>
     <string name="voice_image_gif_too_large">२ MB भन्दा ठूला GIF संलग्न गर्न सकिँदैन</string>
     <string name="voice_image_unreadable">यो तस्बिर पढ्न सकिएन</string>
-    <string name="debug_retry_queue">पुनः प्रयास सूची (डिबग)</string>
+    <string name="debug_retry_queue">पुनः प्रयास सूची</string>
     <string name="debug_retry_queue_summary">असफल अपलोड पुनः प्रयासहरू हेर्नुहोस् र व्यवस्थापन गर्नुहोस्</string>
     <string name="retry_queue_status">पुनः प्रयास सूचीको स्थिति</string>
     <string name="pending_retries">बाँकी पुनः प्रयासहरू: %d</string>
