@@ -119,6 +119,7 @@ class ConfigurationsRepositoryImplTest {
             storagePathResolver,
             Gson()
         )
+        repository.hasActiveNetwork = { true }
     }
 
     @Test
@@ -812,6 +813,24 @@ class ConfigurationsRepositoryImplTest {
 
         assertTrue(result is ConfigurationsRepository.ConfigurationResult.Failure)
 
+        io.mockk.unmockkObject(org.ole.planet.myplanet.utils.NetworkUtils)
+    }
+
+    @Test
+    fun `getMinApk fails at once without trying the server when the device has no network`() = runTest(testDispatcher) {
+        val url = "https://planet.example.org"
+        repository.hasActiveNetwork = { false }
+        every { context.getString(R.string.http_protocol) } returns "http"
+        every { context.getString(R.string.https_protocol) } returns "https"
+        every { context.getString(R.string.device_couldn_t_reach_nation_server) } returns "Nation server unreachable"
+        io.mockk.mockkObject(org.ole.planet.myplanet.utils.NetworkUtils)
+        every { org.ole.planet.myplanet.utils.NetworkUtils.extractProtocol(url) } returns "https"
+
+        val result = repository.getMinApk(url, "1234")
+
+        assertTrue(result is ConfigurationsRepository.ConfigurationResult.Failure)
+        assertEquals("Nation server unreachable", (result as ConfigurationsRepository.ConfigurationResult.Failure).errorMessage)
+        coVerify(exactly = 0) { apiInterface.getConfiguration(any()) }
         io.mockk.unmockkObject(org.ole.planet.myplanet.utils.NetworkUtils)
     }
 
