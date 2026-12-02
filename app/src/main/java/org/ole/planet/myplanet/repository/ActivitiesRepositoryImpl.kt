@@ -430,6 +430,10 @@ class ActivitiesRepositoryImpl @Inject constructor(
         offlineActivityDao.upsertAll(activities)
     }
 
+    override suspend fun deleteLoginActivitiesFromSync(remoteIds: List<String>) {
+        offlineActivityDao.deleteSyncedByRemoteIds(remoteIds)
+    }
+
     override suspend fun getPendingCourseActivityUploads(): List<CourseActivity> {
         return courseActivityDao.getPendingUploads()
     }

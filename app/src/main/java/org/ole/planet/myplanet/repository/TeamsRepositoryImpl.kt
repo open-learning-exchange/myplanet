@@ -1377,6 +1377,10 @@ class TeamsRepositoryImpl @Inject constructor(
         insertTeamLogs(documentList)
     }
 
+    override suspend fun deleteTeamActivitiesFromSync(remoteIds: List<String>) {
+        teamLogDao.deleteByRemoteIds(remoteIds)
+    }
+
     private suspend fun getCoursesForSerialization(courseIds: List<String>): List<org.ole.planet.myplanet.model.MyCourse> {
         if (courseIds.isEmpty()) return emptyList()
         val stepsByCourseId = courseStepDao.getByCourseIds(courseIds)

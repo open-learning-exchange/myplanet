@@ -40,6 +40,7 @@ interface ActivitiesRepository {
     suspend fun hasUserSyncAction(userId: String?): Boolean
     suspend fun hasUserCompletedSync(userId: String): Boolean
     suspend fun insertLoginActivitiesFromSync(docs: List<JsonObject>)
+    suspend fun deleteLoginActivitiesFromSync(remoteIds: List<String>)
     suspend fun uploadActivities()
     suspend fun uploadMyPlanetActivities(userModel: UserEntity)
     suspend fun getPendingCourseActivityUploads(): List<CourseActivity>

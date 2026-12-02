@@ -65,4 +65,7 @@ interface CourseProgressDao {
 
     @Upsert
     suspend fun upsertAll(progress: List<CourseProgress>)
+
+    @Query("DELETE FROM course_progress WHERE _id IN (:remoteIds) AND isUpdated = 0")
+    suspend fun deleteSyncedByRemoteIds(remoteIds: List<String>)
 }

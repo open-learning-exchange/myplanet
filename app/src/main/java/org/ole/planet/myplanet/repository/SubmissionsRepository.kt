@@ -68,6 +68,7 @@ interface SubmissionsRepository {
     suspend fun getOrCreateSubmission(userId: String?, parentId: String): Submission
     suspend fun getPhotosByIds(ids: Array<String>): List<SubmitPhotos>
     suspend fun bulkInsertFromSync(jsonArray: JsonArray)
+    suspend fun deleteFromSync(remoteIds: List<String>)
     suspend fun insertSubmission(submission: JsonObject)
     suspend fun getExamUploadPayload(submission: Submission, user: UserEntity?): JsonObject
     suspend fun markSubmissionsUploaded(results: List<UploadedItemResult>): List<UploadedItemResult>

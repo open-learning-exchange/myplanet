@@ -893,4 +893,9 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
         answerDao.deleteBySubmissionIds(ids)
         submissionDao.deleteByIds(ids)
     }
+
+    override suspend fun deleteFromSync(remoteIds: List<String>) {
+        val ids = submissionDao.getByRemoteIds(remoteIds).filterNot { it.isUpdated }.map { it.id }
+        if (ids.isNotEmpty()) deleteSubmissionsWithAnswers(ids)
+    }
 }

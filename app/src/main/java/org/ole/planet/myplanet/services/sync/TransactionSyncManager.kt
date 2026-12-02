@@ -24,6 +24,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
@@ -54,6 +55,7 @@ import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.services.UserSessionManager
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.FileUtils
+import org.ole.planet.myplanet.utils.GsonUtils.getBoolean
 import org.ole.planet.myplanet.utils.GsonUtils.getJsonArray
 import org.ole.planet.myplanet.utils.GsonUtils.getJsonObject
 import org.ole.planet.myplanet.utils.GsonUtils.getString
@@ -104,6 +106,12 @@ class TransactionSyncManager @Inject constructor(
         private const val MAX_CONCURRENT_ATTACHMENT_DOWNLOADS = 6
         private const val MAX_FAILURE_TRACE_CHARS = 4000
         const val SYNC_FAILED = -1
+
+        // HeavyTableSyncWorker takes this key's presence to mean a pull was cut off and must resume
+        fun lastIdKey(table: String) = "${DatabaseResetSyncCheckpointCallback.CHECKPOINT_KEY_PREFIX}last_id_$table"
+        private fun snapshotKey(table: String) = "${DatabaseResetSyncCheckpointCallback.CHECKPOINT_KEY_PREFIX}snapshot_$table"
+        private fun sinceKey(table: String) = "${DatabaseResetSyncCheckpointCallback.CHECKPOINT_KEY_PREFIX}since_$table"
+        private fun sourceKey(table: String) = "${DatabaseResetSyncCheckpointCallback.CHECKPOINT_KEY_PREFIX}source_$table"
     }
     
     private val tableSyncHandlers: Map<String, suspend (JsonArray) -> Unit> = mapOf(
@@ -131,6 +139,14 @@ class TransactionSyncManager @Inject constructor(
         "exams" to { arr -> surveysRepository.bulkInsertExamsFromSync(arr) },
         "submissions" to { arr -> submissionsRepository.bulkInsertFromSync(arr) },
         "teams" to { arr -> teamsSyncRepository.get().bulkInsertFromSync(arr) }
+    )
+
+    private val tableSyncDeleters: Map<String, suspend (List<String>) -> Unit> = mapOf(
+        "courses_progress" to { ids -> progressRepository.deleteCourseProgressFromSync(ids) },
+        "ratings" to { ids -> ratingsRepository.deleteRatingsFromSync(ids) },
+        "submissions" to { ids -> submissionsRepository.deleteFromSync(ids) },
+        "login_activities" to { ids -> activitiesRepository.deleteLoginActivitiesFromSync(ids) },
+        "team_activities" to { ids -> teamsSyncRepository.get().deleteTeamActivitiesFromSync(ids) }
     )
 
     suspend fun authenticate(): Boolean {
@@ -217,7 +233,19 @@ class TransactionSyncManager @Inject constructor(
 
     suspend fun syncDb(table: String, useCheckpoint: Boolean = false): Int = withContext(dispatcherProvider.io) {
         val syncStartTime = SystemClock.elapsedRealtime()
-        val checkpointKey = "heavy_sync_skip_$table"
+        val prefs = sharedPrefManager.rawPreferences
+        val url = UrlUtils.getUrl()
+        val pullsChanges = useCheckpoint && table in HeavyTableSyncWorker.ALL_HEAVY_TABLES
+        // A Pi and its cloud clone are separate databases that the worker can switch between from
+        // one run to the next: a seq means nothing on the other, and a lagging clone may lack rows
+        // the saved positions already count as pulled
+        if (pullsChanges && prefs.getString(sourceKey(table), null) != url) {
+            prefs.edit().remove(lastIdKey(table)).remove(snapshotKey(table)).remove(sinceKey(table))
+                .putString(sourceKey(table), url).apply()
+        }
+        var since = if (pullsChanges) prefs.getString(sinceKey(table), null) else null
+        val pullingChanges = since != null
+        var lastId = if (useCheckpoint && !pullingChanges) prefs.getString(lastIdKey(table), null) else null
         Log.d("SyncPerf", "  ▶ Starting $table sync")
         // Where the pull stood when it broke, kept outside the try so the catch can report it
         var position = "before the first batch"
@@ -231,40 +259,50 @@ class TransactionSyncManager @Inject constructor(
                 "courses_progress", "login_activities", "team_activities", "tablet_users", "notifications" -> 200
                 else -> 1000
             }
-            var skip = if (useCheckpoint) {
-                val saved = sharedPrefManager.rawPreferences.getInt(checkpointKey, 0)
-                if (saved > 0) Log.d("SyncPerf", "  ↻ Resuming $table from skip=$saved")
-                saved
-            } else 0
             var totalDocs = 0
-            var batchNumber = if (useCheckpoint) skip / pageSize else 0
+            var batchNumber = 0
             var syncCompletedFully = false
             var syncFailed = false
-            val url = UrlUtils.getUrl()
             val authHeader = UrlUtils.header
+            // Read before the first page, so whatever is written during the pull is still in the
+            // changes after it
+            val snapshot = if (pullsChanges && !pullingChanges) {
+                prefs.getString(snapshotKey(table), null) ?: run {
+                    // A seq read mid-pull would miss changes to the pages already passed, so start over
+                    lastId = null
+                    fetchUpdateSeq(url, authHeader, table)?.also { prefs.edit().putString(snapshotKey(table), it).apply() }
+                }
+            } else null
+            if (lastId != null) Log.d("SyncPerf", "  ↻ Resuming $table after $lastId")
+            val feed = if (pullingChanges) "_changes" else "_all_docs"
 
             while (true) {
                 // Bail out cleanly if the worker was stopped (e.g. network constraint lost)
                 // so we propagate cancellation instead of hammering the server mid-shutdown.
                 currentCoroutineContext().ensureActive()
                 batchNumber++
-                position = "batch $batchNumber (skip=$skip, pageSize=$pageSize)"
-                if (useCheckpoint) {
-                    sharedPrefManager.rawPreferences.edit().putInt(checkpointKey, skip).apply()
+                val cursor = if (pullingChanges) "since=$since" else "after=${lastId ?: "start"}"
+                position = "batch $batchNumber ($cursor, pageSize=$pageSize)"
+                val requestUrl = if (pullingChanges) {
+                    "$url/$table/_changes?include_docs=true&limit=$pageSize&since=${Uri.encode(since)}"
+                } else {
+                    "$url/$table/_all_docs?include_docs=true&limit=$pageSize" +
+                        (lastId?.let { "&startkey=${Uri.encode(JsonPrimitive(it).toString())}" } ?: "")
                 }
                 val batchStartTime = SystemClock.elapsedRealtime()
                 val batchApiStartTime = SystemClock.elapsedRealtime()
                 val response = apiInterface.postDoc(
                     authHeader,
                     "application/json",
-                    "$url/$table/_all_docs?include_docs=true&limit=$pageSize&skip=$skip",
+                    requestUrl,
                     JsonObject().toKotlinx().jsonObject // Empty body for GET-style query
                 )
                 val batchApiDuration = SystemClock.elapsedRealtime() - batchApiStartTime
                 if (response.body() == null || !response.isSuccessful) {
                     Log.d("SyncPerf", "  ✗ Failed $table batch $batchNumber: HTTP ${response.code()}")
-                    // Older servers may not have this table; nothing to pull is not a failure.
-                    if (response.code() == 404) {
+                    // Older servers may not have this table; nothing to pull is not a failure. A table
+                    // that had a snapshot did exist, so its pull can't be counted as finished.
+                    if (response.code() == 404 && snapshot == null) {
                         syncCompletedFully = true
                     } else {
                         syncFailed = true
@@ -272,58 +310,90 @@ class TransactionSyncManager @Inject constructor(
                     }
                     break
                 }
-                val arr = getJsonArray("rows", response.body()?.toGson())
-                if (arr.isEmpty()) {
+                val body = response.body()?.toGson()
+                val rows = getJsonArray(if (pullingChanges) "results" else "rows", body)
+                if (rows.isEmpty()) {
                     syncCompletedFully = true
                     break
                 }
                 syncTimeLogger.logApiCall(
-                    "$url/$table/_all_docs (batch $batchNumber)",
+                    "$url/$table/$feed (batch $batchNumber)",
                     batchApiDuration,
                     response.isSuccessful,
-                    arr.size()
+                    rows.size()
                 )
+                val docs = JsonArray()
+                val deletedIds = ArrayList<String>()
+                for (row in rows) {
+                    val rowObject = row.asJsonObject
+                    val id = getString("id", rowObject)
+                    when {
+                        // startkey is inclusive, so each page after the first repeats the row it starts from
+                        id == lastId -> Unit
+                        getBoolean("deleted", rowObject) -> deletedIds.add(id)
+                        else -> docs.add(rowObject)
+                    }
+                }
                 val handler = tableSyncHandlers[table]
                 if (handler != null) {
-                    timedBatchInsert(table, arr.size()) { handler(arr) }
+                    timedBatchInsert(table, docs.size()) {
+                        if (!docs.isEmpty()) handler(docs)
+                        if (deletedIds.isNotEmpty()) tableSyncDeleters[table]?.invoke(deletedIds)
+                    }
                 } else {
                     Log.e("SyncPerf", "Unknown table: $table")
                 }
 
                 if (table == "achievements") {
-                    downloadCvAttachmentsFromBatch(arr)
+                    downloadCvAttachmentsFromBatch(docs)
                 }
                 if (table == "teams") {
-                    downloadTeamAttachmentsFromBatch(arr)
+                    downloadTeamAttachmentsFromBatch(docs)
                 }
                 if (table == "courses") {
-                    downloadCourseCoversFromBatch(arr)
+                    downloadCourseCoversFromBatch(docs)
                     // Resources embedded in course steps were queued during course upserts;
                     // persist them to the Room library table now.
                     coursesRepository.flushPendingCourseResources()
                 }
-                totalDocs += arr.size()
+                totalDocs += docs.size()
                 docsSynced = totalDocs
-                skip += arr.size()
+                // clearAllData can wipe the rows and these positions while a page is in flight; saving
+                // them again would point the next pull past rows the tablet no longer has
+                val positionCleared = if (pullingChanges) {
+                    prefs.getString(sinceKey(table), null) != since
+                } else {
+                    snapshot != null && prefs.getString(snapshotKey(table), null) != snapshot
+                }
+                if (positionCleared) {
+                    Log.d("SyncPerf", "  ✗ Stopped $table sync: local data was cleared during the pull")
+                    break
+                }
                 // Persist progress immediately after a batch is committed so an interruption
                 // resumes past it rather than re-processing the just-inserted page.
-                if (useCheckpoint) {
-                    sharedPrefManager.rawPreferences.edit().putInt(checkpointKey, skip).apply()
+                if (pullingChanges) {
+                    since = body?.get("last_seq")?.asString
+                    prefs.edit().putString(sinceKey(table), since).apply()
+                } else {
+                    lastId = getString("id", rows.last().asJsonObject)
+                    if (useCheckpoint) prefs.edit().putString(lastIdKey(table), lastId).apply()
                 }
                 val batchDuration = SystemClock.elapsedRealtime() - batchStartTime
-                Log.d("SyncPerf", "    $table batch $batchNumber: ${arr.size()} docs in ${batchDuration}ms (total: $totalDocs)")
+                Log.d("SyncPerf", "    $table batch $batchNumber: ${docs.size()} docs, ${deletedIds.size} deleted in ${batchDuration}ms (total: $totalDocs)")
                 // Show progress for slow syncs
                 if (table in listOf("ratings", "submissions")) {
                     syncTimeLogger.logDetail(table, "Progress: $totalDocs documents synced so far...")
                 }
                 // If we got less than pageSize, we're done
-                if (arr.size() < pageSize) {
+                if (rows.size() < pageSize) {
                     syncCompletedFully = true
                     break
                 }
             }
-            if (useCheckpoint && syncCompletedFully) {
-                sharedPrefManager.rawPreferences.edit().remove(checkpointKey).apply()
+            if (useCheckpoint && syncCompletedFully && !pullingChanges) {
+                val handover = prefs.edit().remove(lastIdKey(table))
+                if (snapshot != null) handover.putString(sinceKey(table), snapshot).remove(snapshotKey(table))
+                handover.apply()
             }
             val totalDuration = SystemClock.elapsedRealtime() - syncStartTime
             if (syncFailed) return@withContext SYNC_FAILED
@@ -342,6 +412,11 @@ class TransactionSyncManager @Inject constructor(
             recordSyncFailure(table, useCheckpoint, syncStartTime, docsSynced, position, "${e.javaClass.simpleName}: ${e.message}", e)
             SYNC_FAILED
         }
+    }
+
+    private suspend fun fetchUpdateSeq(url: String, authHeader: String, table: String): String? {
+        val response = apiInterface.getJsonObject(authHeader, "$url/$table")
+        return response.body()?.toGson()?.get("update_seq")?.asString
     }
 
     // Persisted to apk_log (uploaded with crash/ANR logs) so a "Some data could not be downloaded"
@@ -369,7 +444,7 @@ class TransactionSyncManager @Inject constructor(
     }
 
     fun clearCheckpoint(table: String) {
-        sharedPrefManager.rawPreferences.edit().remove("heavy_sync_skip_$table").apply()
+        sharedPrefManager.rawPreferences.edit().remove(lastIdKey(table)).apply()
     }
 
     private suspend fun timedBatchInsert(table: String, batchSize: Int, insert: suspend () -> Unit) {

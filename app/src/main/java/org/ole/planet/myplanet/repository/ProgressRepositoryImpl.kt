@@ -467,6 +467,10 @@ class ProgressRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun deleteCourseProgressFromSync(remoteIds: List<String>) {
+        courseProgressDao.deleteSyncedByRemoteIds(remoteIds)
+    }
+
     override fun findProgressForCourse(courseData: JsonArray, courseId: String): JsonObject? {
         courseData.forEach { element ->
             val course = element.asJsonObject

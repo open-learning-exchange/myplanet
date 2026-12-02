@@ -38,7 +38,7 @@ class HeavyTableSyncWorker @AssistedInject constructor(
         if (result == TransactionSyncManager.SYNC_FAILED) {
             return Result.retry()
         }
-        val interrupted = sharedPrefManager.rawPreferences.getInt("heavy_sync_skip_$table", 0) > 0
+        val interrupted = sharedPrefManager.rawPreferences.contains(TransactionSyncManager.lastIdKey(table))
         return if (interrupted) Result.retry() else Result.success()
     }
 
@@ -68,7 +68,7 @@ class HeavyTableSyncWorker @AssistedInject constructor(
 
         fun scheduleIfPending(context: Context, sharedPrefManager: SharedPrefManager) {
             val pending = ALL_HEAVY_TABLES.filter { table ->
-                sharedPrefManager.rawPreferences.getInt("heavy_sync_skip_$table", 0) > 0
+                sharedPrefManager.rawPreferences.contains(TransactionSyncManager.lastIdKey(table))
             }
             if (pending.isNotEmpty()) schedule(context, pending)
         }

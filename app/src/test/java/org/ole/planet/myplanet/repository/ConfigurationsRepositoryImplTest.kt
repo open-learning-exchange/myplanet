@@ -211,6 +211,20 @@ class ConfigurationsRepositoryImplTest {
     }
 
     @Test
+    fun `clearAllData drops the sync cursors along with the rows`() = runTest(testDispatcher) {
+        val rawPrefs: SharedPreferences = mockk()
+        val editor: SharedPreferences.Editor = mockk(relaxed = true)
+        every { sharedPrefManager.rawPreferences } returns rawPrefs
+        every { rawPrefs.all } returns mapOf("heavy_sync_since_ratings" to "12-abc", "serverURL" to "http://test.url")
+        every { rawPrefs.edit() } returns editor
+
+        repository.clearAllData()
+
+        io.mockk.verify { editor.remove("heavy_sync_since_ratings") }
+        io.mockk.verify(exactly = 0) { editor.remove("serverURL") }
+    }
+
+    @Test
     fun `checkVersion calls onError if baseUrl is empty`() = runTest(testDispatcher) {
         every { sharedPrefManager.isAlternativeUrl() } returns false
         every { sharedPrefManager.getCouchdbUrl() } returns ""

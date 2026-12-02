@@ -25,8 +25,8 @@ class DatabaseResetSyncCheckpointCallbackTest {
     fun setUp() {
         prefs.edit {
             clear()
-            putInt("heavy_sync_skip_login_activities", 12400)
-            putInt("heavy_sync_skip_courses_progress", 34600)
+            putString("heavy_sync_last_id_login_activities", "a1f3")
+            putString("heavy_sync_since_courses_progress", "3461-g1AAAA")
             putString("serverURL", "https://planet.learning.ole.org")
         }
     }
@@ -35,16 +35,16 @@ class DatabaseResetSyncCheckpointCallbackTest {
     fun `destructive migration drops every pull checkpoint`() {
         callback.onDestructiveMigration(db)
 
-        assertFalse(prefs.contains("heavy_sync_skip_login_activities"))
-        assertFalse(prefs.contains("heavy_sync_skip_courses_progress"))
+        assertFalse(prefs.contains("heavy_sync_last_id_login_activities"))
+        assertFalse(prefs.contains("heavy_sync_since_courses_progress"))
     }
 
     @Test
     fun `creating the store from scratch drops every pull checkpoint`() {
         callback.onCreate(db)
 
-        assertFalse(prefs.contains("heavy_sync_skip_login_activities"))
-        assertFalse(prefs.contains("heavy_sync_skip_courses_progress"))
+        assertFalse(prefs.contains("heavy_sync_last_id_login_activities"))
+        assertFalse(prefs.contains("heavy_sync_since_courses_progress"))
     }
 
     @Test

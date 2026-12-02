@@ -70,4 +70,7 @@ interface OfflineActivityDao {
 
     @Query("UPDATE offline_activity SET logoutTime = :logoutTime, isUpdated = 1 WHERE id = :id")
     suspend fun updateLogoutTime(id: String, logoutTime: Long): Int
+
+    @Query("DELETE FROM offline_activity WHERE _id IN (:remoteIds) AND isUpdated = 0")
+    suspend fun deleteSyncedByRemoteIds(remoteIds: List<String>)
 }

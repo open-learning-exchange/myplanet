@@ -33,6 +33,7 @@ import org.ole.planet.myplanet.di.PlainGson
 import org.ole.planet.myplanet.model.MyPlanet
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.services.SharedPrefManager
+import org.ole.planet.myplanet.services.sync.DatabaseResetSyncCheckpointCallback
 import org.ole.planet.myplanet.services.sync.ServerUrlMapper
 import org.ole.planet.myplanet.utils.Constants
 import org.ole.planet.myplanet.utils.DispatcherProvider
@@ -214,6 +215,7 @@ class ConfigurationsRepositoryImpl @Inject constructor(
     override suspend fun clearAllData() {
         withContext(dispatcherProvider.io) {
             appDatabase.clearAllTables()
+            DatabaseResetSyncCheckpointCallback.clearCheckpoints(sharedPrefManager.rawPreferences)
         }
     }
 

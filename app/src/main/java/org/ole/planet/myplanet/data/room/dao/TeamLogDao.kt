@@ -63,4 +63,7 @@ interface TeamLogDao {
 
     @Query("UPDATE team_log SET _id = :remoteId, _rev = :rev WHERE id = :localId")
     suspend fun markUploaded(localId: String, remoteId: String, rev: String): Int
+
+    @Query("DELETE FROM team_log WHERE _id IN (:remoteIds)")
+    suspend fun deleteByRemoteIds(remoteIds: List<String>)
 }

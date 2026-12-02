@@ -117,6 +117,10 @@ class RatingsRepositoryImpl @Inject constructor(
         ratingDao.deleteUploadedWithoutServerId()
     }
 
+    override suspend fun deleteRatingsFromSync(remoteIds: List<String>) {
+        ratingDao.deleteSyncedByRemoteIds(remoteIds)
+    }
+
     override suspend fun getPendingRatingUploads(): List<Rating> {
         return ratingDao.getPendingUploads()
     }

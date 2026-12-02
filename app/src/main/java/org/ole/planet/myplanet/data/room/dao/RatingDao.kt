@@ -76,4 +76,7 @@ interface RatingDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setRatingPrompted(prompt: RatingPromptLog)
+
+    @Query("DELETE FROM rating WHERE _id IN (:remoteIds) AND isUpdated = 0")
+    suspend fun deleteSyncedByRemoteIds(remoteIds: List<String>)
 }
