@@ -46,8 +46,9 @@
             android:textStyle="bold" />
         <include
             layout="@layout/bell_actionbar_items"
-            android:layout_width="wrap_content"
-            android:layout_height="?android:attr/actionBarSize" />
+            android:layout_width="0dp"
+            android:layout_height="?android:attr/actionBarSize"
+            android:layout_weight="1" />
         <ImageView
             android:id="@+id/iv_sync"
             android:layout_width="@dimen/_40dp"

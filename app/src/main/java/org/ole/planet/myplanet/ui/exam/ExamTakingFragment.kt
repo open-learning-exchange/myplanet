@@ -422,6 +422,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
             }
         }
         binding.tvHeader.text = question?.header
+        binding.tvHeader.isVisible = !question?.header.isNullOrBlank()
         question?.body?.let { setMarkdownText(binding.tvBody, it) }
         binding.btnSubmit.setOnClickListener(this)
 
