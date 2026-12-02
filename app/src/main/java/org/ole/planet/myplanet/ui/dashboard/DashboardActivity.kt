@@ -75,7 +75,7 @@ import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.ui.components.showThemeModePicker
 import org.ole.planet.myplanet.ui.courses.CoursesFragment
 import org.ole.planet.myplanet.ui.feedback.FeedbackListFragment
-import org.ole.planet.myplanet.ui.feedback.FeedbackSource
+import org.ole.planet.myplanet.ui.feedback.FeedbackStateResolver
 import org.ole.planet.myplanet.ui.notifications.NotificationsFragment
 import org.ole.planet.myplanet.ui.onboarding.OnboardingActivity
 import org.ole.planet.myplanet.ui.resources.ResourceDetailFragment
@@ -445,7 +445,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
                 if (user?.id?.startsWith("guest") == false) {
                     val current = supportFragmentManager.findFragmentById(R.id.fragment_container)
                     if (current !is FeedbackListFragment) {
-                        feedbackSourceState = FeedbackSource.stateFor(current)
+                        feedbackSourceState = FeedbackStateResolver.stateFor(current)
                     }
                     openCallFragment(
                         FeedbackListFragment(),

@@ -2,7 +2,7 @@ package org.ole.planet.myplanet.ui.feedback
 
 import androidx.fragment.app.Fragment
 
-object FeedbackSource {
+object FeedbackStateResolver {
     private const val UI_PACKAGE = "org.ole.planet.myplanet.ui."
 
     private val SECTION_STATES = mapOf(
