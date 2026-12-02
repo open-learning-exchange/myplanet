@@ -194,7 +194,7 @@ abstract class BaseRecyclerFragment<LI> : BaseRecyclerParentFragment<Any?>(), On
                 errorOccurred?.let {
                     if (it is CancellationException) throw it
                     Log.w(TAG, "addToMyList failed", it)
-                    toast(activity, "An error occurred: ${it.message}")
+                    toast(activity, getString(R.string.an_error_occurred, it.message))
                     return@launch
                 }
 

@@ -189,29 +189,29 @@ class EditAchievementFragment : BaseContainerFragment() {
 
             // Validation FIRST
             if (firstName.isEmpty()) {
-                binding.etFname.error = "First name is required"
-                missingFields.add("First Name")
+                binding.etFname.error = getString(R.string.first_name_required)
+                missingFields.add(getString(R.string.first_name))
             } else {
                 binding.etFname.error = null
             }
 
             if (lastName.isEmpty()) {
-                binding.etLname.error = "Last name is required"
-                missingFields.add("Last Name")
+                binding.etLname.error = getString(R.string.last_name_required)
+                missingFields.add(getString(R.string.last_name))
             } else {
                 binding.etLname.error = null
             }
 
             if (birthDate.isEmpty() || birthDate == getString(R.string.birth_date)) {
-                binding.txtDob.error = "Birth date is required"
-                missingFields.add("Birth Date")
+                binding.txtDob.error = getString(R.string.birth_date_required)
+                missingFields.add(getString(R.string.birth_date))
             } else {
                 binding.txtDob.error = null
             }
 
             // STOP here if there are missing fields
             if (missingFields.isNotEmpty()) {
-                val message = "Please fill required fields: ${missingFields.joinToString(", ")}"
+                val message = getString(R.string.please_fill_required_fields, missingFields.joinToString(", "))
                 Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
                 return@setOnClickListener  // DON'T SAVE
             }
@@ -262,7 +262,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to save achievement", e)
-                    Utilities.toast(activity, "Failed to save achievement: ${e.message}")
+                    Utilities.toast(activity, getString(R.string.failed_to_save_achievement, e.message))
                     _binding?.btnUpdate?.isEnabled = true
                     return@launch
                 }
@@ -436,7 +436,7 @@ class EditAchievementFragment : BaseContainerFragment() {
             .setIcon(R.drawable.ic_edit)
             .setView(alertAddAttachmentView)
             .setCancelable(false)
-            .setPositiveButton("Submit") { _: DialogInterface?, _: Int ->
+            .setPositiveButton(R.string.submit) { _: DialogInterface?, _: Int ->
                 val desc = alertAddAttachmentBinding.etDesc.text.toString().trim { it <= ' ' }
                 val title = alertAddAttachmentBinding.etTitle.text.toString().trim { it <= ' ' }
                 if (title.isEmpty()) {
@@ -492,7 +492,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                 val myLibraryAlertdialogView: View = myLibraryAlertdialogBinding.root
                 val lv = createResourceList(myLibraryAlertdialogBinding, list, prevList)
                 builder.setView(myLibraryAlertdialogView)
-                builder.setPositiveButton("Ok") { _: DialogInterface?, _: Int ->
+                builder.setPositiveButton(R.string.ok) { _: DialogInterface?, _: Int ->
                     val items = (lv.adapter as CheckboxAdapter).selectedItemsList
                     val selectedIds = items.map { list[it].id }
                     fetchResourcesJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -505,7 +505,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                             }
                         }
                     }
-                }.setNegativeButton("Cancel", null).show()
+                }.setNegativeButton(R.string.cancel, null).show()
             }
         }
     }
@@ -557,7 +557,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to save CV", e)
-                    Utilities.toast(activity, "Failed to save CV: ${e.message}")
+                    Utilities.toast(activity, getString(R.string.failed_to_save_cv, e.message))
                     false
                 }
             }

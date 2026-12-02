@@ -5,6 +5,7 @@ import android.app.ActivityManager
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
@@ -204,7 +205,7 @@ class DownloadServiceTest {
 
     @Test
     fun `test queueRunning is reset when exception occurs`() = runBlocking {
-        val service = spyk(DownloadService())
+        val service = spyk(serviceWithContext())
 
         val notificationManager = mockk<NotificationManager>(relaxed = true)
         every { service.getSystemService(Context.NOTIFICATION_SERVICE) } returns notificationManager
@@ -250,7 +251,7 @@ class DownloadServiceTest {
     fun `test sendNotification uses cached count and avoids SharedPreferences and NotificationManagerCompat checks`() {
         mockkStatic(NotificationManagerCompat::class)
         try {
-            val service = spyk(DownloadService())
+            val service = spyk(serviceWithContext())
 
             // Set up field values
             val currentDownloadUrlField = DownloadService::class.java.getDeclaredField("currentDownloadUrl")
@@ -308,7 +309,7 @@ class DownloadServiceTest {
 
     @Test
     fun `test updateNotificationForBatchDownload reuses existing notificationBuilder`() {
-        val service = spyk(DownloadService())
+        val service = spyk(serviceWithContext())
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         val mockNotificationManager = mockk<NotificationManager>(relaxed = true)
@@ -336,7 +337,7 @@ class DownloadServiceTest {
 
     @Test
     fun `test cleanupProcessedUrls persists only after QUEUE_PERSIST_INTERVAL calls`() {
-        val service = spyk(DownloadService())
+        val service = spyk(serviceWithContext())
         val prefsField = DownloadService::class.java.getDeclaredField("preferences\$delegate")
         prefsField.isAccessible = true
         prefsField.set(service, kotlin.lazyOf(mockPreferences))
@@ -355,7 +356,7 @@ class DownloadServiceTest {
 
     @Test
     fun `test onDestroy does not remove in-flight url from shared preferences`() {
-        val service = spyk(DownloadService())
+        val service = spyk(serviceWithContext())
         val prefsField = DownloadService::class.java.getDeclaredField("preferences\$delegate")
         prefsField.isAccessible = true
         prefsField.set(service, kotlin.lazyOf(mockPreferences))
@@ -390,7 +391,7 @@ class DownloadServiceTest {
     fun `test processDownloadQueue persists when queue is empty even below interval`() {
         mockkStatic(NotificationManagerCompat::class)
         try {
-            val service = spyk(DownloadService())
+            val service = spyk(serviceWithContext())
             every { service.stopSelf() } returns Unit
             every { service.packageName } returns "org.ole.planet.myplanet"
             every { service.applicationInfo } returns mockk(relaxed = true)
@@ -422,7 +423,7 @@ class DownloadServiceTest {
     }
 
     private fun failingService(broadcast: BroadcastService): DownloadService {
-        val service = spyk(DownloadService())
+        val service = spyk(serviceWithContext())
         fun set(name: String, value: Any?) {
             DownloadService::class.java.getDeclaredField(name).apply { isAccessible = true }.set(service, value)
         }
@@ -473,5 +474,12 @@ class DownloadServiceTest {
         invokeDownloadFailed(service, "File not found", fromSync = true, code = 404)
 
         assertFalse(sentActions(broadcast).contains(DownloadService.RESOURCE_NOT_FOUND_ACTION))
+    }
+
+    private fun serviceWithContext(): DownloadService = DownloadService().also {
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            ContextWrapper::class.java, it, "attachBaseContext",
+            ReflectionHelpers.ClassParameter.from(Context::class.java, ApplicationProvider.getApplicationContext<Context>())
+        )
     }
 }

@@ -175,7 +175,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                             } catch (e: Exception) {
                                 Log.e(TAG, "startExamSession (recreate) failed", e)
                                 withContext(dispatcherProvider.main) {
-                                    toast(requireContext(), "Failed to start exam session. Please retry.")
+                                    toast(requireContext(), getString(R.string.failed_to_start_exam_session))
                                 }
                             }
                         }
@@ -221,7 +221,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                             updateNavButtons()
                         } catch (e: Exception) {
                             Log.e(TAG, "startExamSession failed", e)
-                            toast(requireContext(), "Failed to start exam session. Please retry.")
+                            toast(requireContext(), getString(R.string.failed_to_start_exam_session))
                         }
                     }
                 }

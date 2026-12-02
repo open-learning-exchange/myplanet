@@ -157,7 +157,7 @@ object VoicesActions {
             if (isEdit) listener?.onDataChanged() else listener?.onReplyPosted(news?.id)
             onSuccess(updatedNews)
         } catch (e: Exception) {
-            Utilities.toast(dialog.context, "An error occurred: ${e.message}")
+            Utilities.toast(dialog.context, dialog.context.getString(R.string.an_error_occurred, e.message))
         }
     }
 

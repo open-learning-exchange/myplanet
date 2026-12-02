@@ -227,7 +227,7 @@ class DownloadService : Service() {
             .addAction(DownloadStopReceiver.stopAction(this))
             .also { notificationBuilder = it }
 
-        builder.setContentText("Starting downloads (0/${cachedRemainingCount + 1})")
+        builder.setContentText(getString(R.string.starting_downloads_progress, 0, cachedRemainingCount + 1))
             .setProgress(100, 0, true)
 
         notificationManager?.notify(ONGOING_NOTIFICATION_ID, builder.build())
@@ -375,8 +375,8 @@ class DownloadService : Service() {
         if (stopped) return
         val remaining = cachedRemainingCount
         notificationBuilder?.apply {
-            setContentText("Error: $message")
-            setSubText("$sessionCompletedCount completed, $remaining remaining")
+            setContentText(getString(R.string.error, message))
+            setSubText(getString(R.string.download_counts, sessionCompletedCount, remaining))
             notificationManager?.notify(ONGOING_NOTIFICATION_ID, build())
         }
 
@@ -568,10 +568,10 @@ class DownloadService : Service() {
 
                 if (currentFileProgress in 0..100) {
                     setProgress(100, currentFileProgress, false)
-                    setSubText("$sessionCompletedCount completed, $remaining remaining")
+                    setSubText(getString(R.string.download_counts, sessionCompletedCount, remaining))
                 } else {
                     setProgress(100, 0, true)
-                    setSubText("$sessionCompletedCount completed, $remaining remaining")
+                    setSubText(getString(R.string.download_counts, sessionCompletedCount, remaining))
                 }
                 setContentText(progressText)
                 notificationManager?.notify(ONGOING_NOTIFICATION_ID, build())
@@ -616,8 +616,8 @@ class DownloadService : Service() {
         if (stopped) return
         notificationBuilder?.apply {
             setProgress(sessionCompletedCount + remaining, sessionCompletedCount, false)
-            setContentText("Downloaded $fileName")
-            setSubText("$sessionCompletedCount completed, $remaining remaining")
+            setContentText(getString(R.string.downloaded_file, fileName))
+            setSubText(getString(R.string.download_counts, sessionCompletedCount, remaining))
             notificationManager?.notify(ONGOING_NOTIFICATION_ID, build())
         }
     }
