@@ -9,6 +9,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.data.room.dao.CourseProgressDao
 import org.ole.planet.myplanet.data.room.dao.CourseStepDao
+import org.ole.planet.myplanet.data.room.dao.CourseStepTask
 import org.ole.planet.myplanet.data.room.dao.ExamDao
 import org.ole.planet.myplanet.data.room.dao.QuestionDao
 import org.ole.planet.myplanet.model.Answer
@@ -42,6 +43,8 @@ class ProgressRepositoryImpl @Inject constructor(
         val allProgresses = if (courseIds.isEmpty()) emptyList() else courseProgressDao.getByUserAndCourseIds(userId, courseIds)
 
         val progressesByCourseId = allProgresses.groupBy { it.courseId }
+        val tasksByCourseId = if (courseIds.isEmpty()) emptyMap() else courseStepDao.getTasksByCourseIds(courseIds).groupBy { it.courseId }
+        val finishedParentIds = if (courseIds.isEmpty()) emptySet() else finishedParentIds(userId)
 
         val map = HashMap<String, CourseProgressState>()
         for (courseId in courseIds) {
@@ -49,11 +52,14 @@ class ProgressRepositoryImpl @Inject constructor(
             val progresses = progressesByCourseId[courseId] ?: emptyList()
             map[courseId] = CourseProgressState(
                 max = count,
-                current = calculateCurrentProgress(count, progresses)
+                current = calculateCurrentProgress(count, courseId, progresses, tasksByCourseId[courseId].orEmpty(), finishedParentIds)
             )
         }
         map
     }
+
+    private suspend fun finishedParentIds(userId: String?): Set<String> =
+        submissionsRepositoryLazy.get().getFinishedSubmissionParentIds(userId).toHashSet()
 
     override suspend fun fetchCourseData(userId: String?): JsonArray {
         val mycourses = coursesRepositoryLazy.get().getMyCourses(userId ?: "")
@@ -67,6 +73,8 @@ class ProgressRepositoryImpl @Inject constructor(
             examDao.getByCourseIds(courseIds)
         }
         val examsByCourseId = allExams.groupBy { it.courseId }
+        
+        val stepsByCourseId = courseStepDao.getByCourseIds(courseIds).groupBy { it.courseId }
         val courseIdsSet = courseIds.toHashSet()
         val submissionsByCourseId = submissionsRepositoryLazy.get().getExamSubmissionsByUser(userId)
             .groupBy { submission ->
@@ -103,10 +111,14 @@ class ProgressRepositoryImpl @Inject constructor(
             val submissions = submissionsByCourseId[course.courseId].orEmpty()
 
             val exams = examsByCourseId[course.courseId] ?: emptyList()
-            val examIds: List<String> = exams.map { it.id }
 
             if (submissions.isNotEmpty()) {
-                submissionMap(submissions, examIds, answersBySubmissionId, questionsMap, obj)
+                val stepIndexById = stepsByCourseId[course.courseId].orEmpty()
+                    .withIndex().associate { (index, step) -> step.id to index }
+                val stepIndexByExamId = exams.mapNotNull { exam ->
+                    stepIndexById[exam.stepId]?.let { exam.id to it }
+                }.toMap()
+                submissionMap(submissions, exams.mapTo(HashSet()) { it.id }, stepIndexByExamId, answersBySubmissionId, questionsMap, obj)
             }
             arr.add(obj)
         }
@@ -155,7 +167,11 @@ class ProgressRepositoryImpl @Inject constructor(
         steps: List<CourseStep?>?, userId: String?, courseId: String?
     ): Int {
         val progresses = courseProgressDao.getByUserAndCourse(userId, courseId)
-        return calculateCurrentProgress(steps?.size ?: 0, progresses)
+        val stepsSize = steps?.size ?: 0
+        if (courseId.isNullOrEmpty() || stepsSize == 0) return calculateCurrentProgress(stepsSize, courseId, progresses, emptyList(), emptySet())
+        val tasks = courseStepDao.getTasksByCourseIds(listOf(courseId))
+        val finished = if (tasks.isEmpty()) emptySet() else finishedParentIds(userId)
+        return calculateCurrentProgress(stepsSize, courseId, progresses, tasks, finished)
     }
 
     override suspend fun saveEarnedExamPasses(
@@ -239,13 +255,26 @@ class ProgressRepositoryImpl @Inject constructor(
     }
 
     private fun calculateCurrentProgress(
-        stepsSize: Int, progresses: List<CourseProgress>
+        stepsSize: Int,
+        courseId: String?,
+        progresses: List<CourseProgress>,
+        tasks: List<CourseStepTask>,
+        finishedParentIds: Set<String>
     ): Int {
-        val completed = BooleanArray(stepsSize + 1)
+        val opened = BooleanArray(stepsSize + 1)
         progresses.forEach { progress ->
             val stepNum = progress.stepNum
             if (stepNum in 1..stepsSize) {
-                completed[stepNum] = true
+                opened[stepNum] = true
+            }
+        }
+        val examIdsByStepNum = tasks.groupBy({ it.stepNum }, { it.examId })
+        val completed = BooleanArray(stepsSize + 1) { stepNum ->
+            val examIds = examIdsByStepNum[stepNum]
+            when {
+                stepNum == 0 -> false
+                examIds.isNullOrEmpty() -> opened[stepNum]
+                else -> examIds.all { "$it@$courseId" in finishedParentIds }
             }
         }
 
@@ -258,37 +287,28 @@ class ProgressRepositoryImpl @Inject constructor(
 
     private fun submissionMap(
         submissions: List<Submission>,
-        examIds: List<String>,
+        examIds: Set<String>,
+        stepIndexByExamId: Map<String, Int>,
         answersBySubmissionId: Map<String?, List<Answer>>,
         questionsMap: Map<String, ExamQuestion>,
         obj: JsonObject
     ) {
-        val examIndexMap = HashMap<String, String>()
-        examIds.forEachIndexed { index, id ->
-            if (!examIndexMap.containsKey(id)) {
-                examIndexMap[id] = index.toString()
-            }
-        }
-
         var totalMistakes = 0
-        val mistakesMap = HashMap<String, Int>()
+        val mistakesByStep = sortedMapOf<Int, Int>()
         submissions.forEach { submission ->
-            val answers = answersBySubmissionId[submission.id] ?: emptyList()
-            answers.forEach { r ->
-                r.questionId?.let { questionId ->
-                    val question = questionsMap[questionId]
-                    if (question != null) {
-                        val examIndexKey = examIndexMap[question.examId]
-                        if (examIndexKey != null) {
-                            totalMistakes += r.mistakes
-                            mistakesMap[examIndexKey] = (mistakesMap[examIndexKey] ?: 0) + r.mistakes
-                        }
+            answersBySubmissionId[submission.id].orEmpty().forEach { answer ->
+                val examId = answer.questionId?.let { questionsMap[it] }?.examId
+                if (examId != null && examId in examIds) {
+                    totalMistakes += answer.mistakes
+                    stepIndexByExamId[examId]?.let { stepIndex ->
+                        mistakesByStep[stepIndex] = (mistakesByStep[stepIndex] ?: 0) + answer.mistakes
                     }
                 }
             }
         }
         if (submissions.isNotEmpty()) {
-            obj.add("stepMistake", GsonUtils.gson.toJsonTree(mistakesMap).asJsonObject)
+            val stepMistake = mistakesByStep.mapKeys { (stepIndex, _) -> stepIndex.toString() }
+            obj.add("stepMistake", GsonUtils.gson.toJsonTree(stepMistake).asJsonObject)
             obj.addProperty("mistakes", totalMistakes)
         }
     }
