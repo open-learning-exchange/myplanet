@@ -877,6 +877,10 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
         return submissionDao.getExamSubmissionsByUser(userId)
     }
 
+    override suspend fun getFinishedSubmissionParentIds(userId: String?): List<String> {
+        return submissionDao.getFinishedParentIdsByUser(userId)
+    }
+
     override suspend fun getAnswersBySubmissionIds(ids: List<String>): List<Answer> {
         return answerDao.getBySubmissionIds(ids)
     }

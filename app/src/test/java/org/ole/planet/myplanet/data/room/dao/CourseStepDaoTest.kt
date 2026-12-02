@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.ole.planet.myplanet.data.room.AppDatabase
 import org.ole.planet.myplanet.model.CourseStep
+import org.ole.planet.myplanet.model.StepExam
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -166,5 +167,24 @@ class CourseStepDaoTest {
 
         assertTrue(courseStepDao.getByCourseId("c1").isEmpty())
         assertEquals(listOf("c2_step"), courseStepDao.getByCourseId("c2").map { it.id })
+    }
+
+    @Test
+    fun getTasksByCourseIds_returnsStepNumbersOfStepsWithQuestions() = runBlocking {
+        courseStepDao.upsertAll(
+            listOf(createStep("a1", "c1"), createStep("a2", "c1"), createStep("a3", "c1"), createStep("b1", "c2"))
+        )
+        database.examDao().upsertAll(
+            listOf(
+                StepExam(id = "survey", courseId = "c1", stepId = "a1", noOfQuestions = 3),
+                StepExam(id = "exam", courseId = "c1", stepId = "a3", noOfQuestions = 2),
+                StepExam(id = "empty", courseId = "c1", stepId = "a2", noOfQuestions = 0),
+                StepExam(id = "other", courseId = "c2", stepId = "b1", noOfQuestions = 1)
+            )
+        )
+
+        val tasks = courseStepDao.getTasksByCourseIds(listOf("c1")).sortedBy { it.stepNum }
+
+        assertEquals(listOf(CourseStepTask("c1", 1, "survey"), CourseStepTask("c1", 3, "exam")), tasks)
     }
 }

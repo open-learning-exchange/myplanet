@@ -273,6 +273,23 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
         super.onResume()
         if (::library.isInitialized) {
             onRatingChanged()
+            refreshDownloadState()
+        }
+    }
+
+    private fun refreshDownloadState() {
+        val id = libraryId ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val fresh = try {
+                viewModel.resolveLibraryItem(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "refreshDownloadState failed", e)
+                null
+            } ?: return@launch
+            library = fresh
+            if (_binding != null) updateDownloadButtonState()
         }
     }
 
