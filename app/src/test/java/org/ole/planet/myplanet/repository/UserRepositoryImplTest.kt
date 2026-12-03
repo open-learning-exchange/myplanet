@@ -571,6 +571,43 @@ class UserRepositoryImplTest {
         coVerify { eventsRepository.getMeetupsForUser("user1") }
     }
 
+    private fun stubLocalShelf(userId: String, myLibs: JsonArray = JsonArray()) {
+        coEvery { resourcesRepository.getMyLibIds(userId) } returns myLibs
+        coEvery { coursesRepository.getMyCourseIds(userId) } returns JsonArray()
+        coEvery { eventsRepository.getMeetupsForUser(userId) } returns emptyList()
+        coEvery { activitiesRepository.getRemovedDocIds(any(), userId) } returns emptyList()
+    }
+
+    @Test
+    fun `uploadShelfData skips the server for a user with nothing on this device`() = runTest(testDispatcher) {
+        val user = UserEntity().apply {
+            id = "user1"
+            _id = "org.couchdb.user:user1"
+        }
+        stubLocalShelf("user1")
+
+        repository.uploadShelfData(user)
+
+        coVerify(exactly = 0) { apiInterface.getJsonObject(any(), any()) }
+        coVerify(exactly = 0) { apiInterface.putDoc(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `uploadShelfData merges and puts the shelf for a user with local library items`() = runTest(testDispatcher) {
+        val user = UserEntity().apply {
+            id = "user1"
+            _id = "org.couchdb.user:user1"
+        }
+        stubLocalShelf("user1", JsonArray().apply { add("res1") })
+        coEvery { apiInterface.getJsonObject(any(), any()) } returns Response.success(buildJsonObject { put("_rev", "1-abc") })
+
+        repository.uploadShelfData(user)
+
+        coVerify(exactly = 1) {
+            apiInterface.putDoc(any(), any(), any(), match { it["resourceIds"].toString().contains("res1") })
+        }
+    }
+
     @Test
     fun `checkIfUserExists properly encodes password containing special characters`() = runTest(testDispatcher) {
         every { SecurePrefs.getPassword(context, settings) } returns "p\$a@s\\s"

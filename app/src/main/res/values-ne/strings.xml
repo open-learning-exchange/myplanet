@@ -1453,4 +1453,8 @@
         <item quantity="other">%1$s (%2$d पटक खोलिएको)</item>
     </plurals>
 
+    <string name="course_not_finished_test">चरण %1$d मा अझै परीक्षण दिन बाँकी छ। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
+    <string name="course_not_finished_survey">चरण %1$d मा अझै सर्वेक्षण भर्न बाँकी छ। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
+    <string name="course_not_finished_step">चरण %1$d अझै पूरा भएको छैन। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
+    <string name="go_to_step">चरणमा जानुहोस्</string>
 </resources>
