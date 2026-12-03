@@ -190,6 +190,16 @@
                 android:gravity="center"
                 android:textColor="@color/daynight_textColor"
                 android:textSize="16sp" />
+            <Button
+                android:id="@+id/btn_clear_filters"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp"
+                android:text="@string/clear_filters"
+                android:textColor="@color/daynight_textColor"
+                android:theme="@style/PrimaryFlatButton"
+                android:visibility="gone" />
         </LinearLayout>
     </FrameLayout>
 
@@ -205,7 +215,7 @@
         app:tint="@color/md_white_1000" />
     <androidx.cardview.widget.CardView
         android:id="@+id/sort_filter_capsule"
-        android:layout_width="match_parent"
+        android:layout_width="320dp"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginStart="@dimen/padding_very_large"
@@ -214,7 +224,8 @@
         android:minHeight="52dp"
         app:cardBackgroundColor="@color/ink_1"
         app:cardCornerRadius="26dp"
-        app:cardElevation="4dp">
+        app:cardElevation="4dp"
+        app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior">
 
         <LinearLayout
             android:layout_width="match_parent"

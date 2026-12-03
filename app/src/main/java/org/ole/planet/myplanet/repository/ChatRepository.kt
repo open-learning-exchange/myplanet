@@ -17,7 +17,7 @@ enum class ChatSearchMode {
 }
 
 interface ChatRepository {
-    suspend fun sendNewChatRequest(query: String, user: String?, aiProvider: AiProvider): ChatResult
+    suspend fun sendNewChatRequest(query: String, user: String?, aiProvider: AiProvider, context: String? = null): ChatResult
     suspend fun sendContinueChatRequest(message: String, user: String?, aiProvider: AiProvider, id: String, rev: String): ChatResult
     suspend fun fetchAiProviders(serverUrl: String): Map<String, Boolean>?
     suspend fun getChatHistoryForUser(userName: String?): List<ChatHistory>

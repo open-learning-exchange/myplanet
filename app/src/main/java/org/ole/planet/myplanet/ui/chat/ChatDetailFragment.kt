@@ -86,6 +86,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
     private var stepTitle: String? = null
     private var stepDescription: String? = null
     private var stepNumber: Int = 0
+    private var stepId: String? = null
     private var selectedText: String? = null
     private var hasCourseContext = false
     private var contextIncluded = false
@@ -124,6 +125,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         stepTitle = arguments?.getString(ARG_STEP_TITLE)
         stepDescription = arguments?.getString(ARG_STEP_DESCRIPTION)
         stepNumber = arguments?.getInt(ARG_STEP_NUMBER, 0) ?: 0
+        stepId = arguments?.getString(ARG_STEP_ID)
         selectedText = arguments?.getString(ARG_SELECTED_TEXT)
         hasCourseContext = !courseTitle.isNullOrBlank() || !stepTitle.isNullOrBlank()
     }
@@ -274,6 +276,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             user = sharedViewModel.getUserById(userId)
             isUserLoaded = true
             refreshInputState()
+            restoreCourseStepChat()
         }
         mAdapter = ChatAdapter(requireContext(), binding.recyclerGchat) { response, onUpdate, onComplete ->
             val job = viewLifecycleOwner.lifecycleScope.launch {
@@ -607,18 +610,18 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
     }
 
     private fun startChatRequest(message: String, aiProvider: AiProvider, conversationId: String, rev: String, refreshRev: Boolean) {
-        val query = if (conversationId.isEmpty() && hasCourseContext && !contextIncluded) {
+        val context = if (conversationId.isEmpty() && hasCourseContext && !contextIncluded) {
             contextIncluded = true
-            buildContextPrefix() + message
+            buildCourseContext()
         } else {
-            message
+            null
         }
         val mapping = processServerUrl()
         val mapper = serverUrlMapper
         val preferences = sharedPrefManager.rawPreferences
         disableUI()
 
-        sharedViewModel.sendChat(query, message, user?.name, aiProvider, conversationId, rev, refreshRev) {
+        sharedViewModel.sendChat(message, context, user?.name, aiProvider, conversationId, rev, refreshRev) {
             mapper.updateServerIfNecessary(mapping, preferences) { url -> isServerReachable(url) }
         }
     }
@@ -718,7 +721,23 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         enableUI()
     }
 
+    private suspend fun restoreCourseStepChat() {
+        val userName = user?.name ?: return
+        val step = stepId?.takeIf { hasCourseContext && it.isNotBlank() } ?: return
+        val chatId = sharedPrefManager.getCourseStepChatId(userName, step) ?: return
+        if (sharedViewModel.restoreChat(chatId, userName, hideCourseContext = true)) {
+            contextIncluded = true
+        }
+    }
+
+    private fun rememberCourseStepChat(chatId: String) {
+        val userName = user?.name ?: return
+        val step = stepId?.takeIf { hasCourseContext && it.isNotBlank() } ?: return
+        if (chatId.isNotBlank()) sharedPrefManager.setCourseStepChatId(userName, step, chatId)
+    }
+
     private fun keepConversationInViewModel(result: ChatResult.Success, query: String) {
+        rememberCourseStepChat(result.id)
         val turn = Conversation().apply {
             this.query = query
             response = result.response
@@ -797,8 +816,8 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         }
     }
 
-    private fun buildContextPrefix(): String {
-        val sb = StringBuilder("[Context: ")
+    private fun buildCourseContext(): String {
+        val sb = StringBuilder()
         if (!courseTitle.isNullOrBlank()) sb.append("Course \"$courseTitle\"")
         if (stepNumber > 0) sb.append(", Step $stepNumber")
         if (!stepTitle.isNullOrBlank()) sb.append(": \"$stepTitle\"")
@@ -811,7 +830,6 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             val truncated = desc.take(400)
             sb.append(". Content: $truncated${if (desc.length > 400) "..." else ""}")
         }
-        sb.append("]\n\n")
         return sb.toString()
     }
 
@@ -830,6 +848,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         const val ARG_STEP_TITLE = "step_title"
         const val ARG_STEP_DESCRIPTION = "step_description"
         const val ARG_STEP_NUMBER = "step_number"
+        const val ARG_STEP_ID = "step_id"
         const val ARG_SELECTED_TEXT = "selected_text"
     }
 }

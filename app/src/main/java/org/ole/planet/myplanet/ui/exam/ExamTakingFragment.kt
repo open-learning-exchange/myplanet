@@ -59,6 +59,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     private var isCertified = false
     private var isExplicitSubmission = false
     private var isSavingAnswer = false
+    private var awaitingResumeChoice = false
     private var examTakingTextWatcher: TextWatcher? = null
     private val answerCache = mutableMapOf<String, AnswerData>()
     @Inject
@@ -99,7 +100,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_SUBMISSION_ID, sub?.id)
+        outState.putString(KEY_SUBMISSION_ID, submissionIdToSave(sub?.id, awaitingResumeChoice))
         outState.putInt(KEY_CURRENT_INDEX, currentIndex)
         outState.putBoolean(KEY_FINISHED, isFinished)
     }
@@ -201,7 +202,12 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                                     sub = submissionsRepository.startExamSession(currentExam.id, parentId, user?.id, request, recreate = isTeam, deleteStale = false)
                                 }
                                 SurveyStart.ASK_RESUME -> {
-                                    val resume = askResumeOrRestart()
+                                    awaitingResumeChoice = true
+                                    val resume = try {
+                                        askResumeOrRestart()
+                                    } finally {
+                                        awaitingResumeChoice = false
+                                    }
                                     if (resume) {
                                         populateCacheFromSavedAnswers(sub)
                                         currentIndex = findFirstUnansweredIndex()
@@ -930,6 +936,9 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
             existing == null || isTeam -> SurveyStart.START_SESSION
             else -> SurveyStart.ASK_RESUME
         }
+        
+        internal fun submissionIdToSave(submissionId: String?, awaitingResumeChoice: Boolean): String? =
+            if (awaitingResumeChoice) null else submissionId
 
         const val TAG = "ExamTakingFragment"
         const val KEY_SUBMISSION_ID = "exam_submission_id"
