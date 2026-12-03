@@ -63,11 +63,11 @@ interface ApiInterface {
     suspend fun isPlanetAvailable(@Url serverUrl: String?): Response<ResponseBody>
 
     @POST
-    suspend fun chatGpt(@Url url: String?, @Body requestBody: RequestBody?): Response<ChatResponse>
+    suspend fun chatGpt(@Url url: String?, @Body requestBody: RequestBody?, @Header("Authorization") authorization: String? = null): Response<ChatResponse>
 
     @GET
     suspend fun checkAiProviders(@Url url: String?): Response<ResponseBody>
 
     @GET
-    suspend fun getConfiguration(@Url url: String?): Response<JsonObject>
+    suspend fun getConfiguration(@Url url: String?, @Tag noNetworkRetry: NoNetworkRetry? = null): Response<JsonObject>
 }

@@ -97,6 +97,44 @@ class RetryInterceptorTest {
     }
 
     @Test
+    fun testCertificateErrorsAreNotRetried() {
+        val request = Request.Builder().url("https://example.com").build()
+        val chain = mockk<Interceptor.Chain>()
+        every { chain.request() } returns request
+        every { chain.proceed(request) } throws javax.net.ssl.SSLPeerUnverifiedException("Hostname not verified")
+        every { chain.call() } returns notCancelledCall()
+
+        try {
+            retryInterceptor.intercept(chain)
+            fail("Expected the certificate error to be thrown")
+        } catch (e: IOException) {
+            assertTrue(e is javax.net.ssl.SSLPeerUnverifiedException)
+        }
+
+        verify(exactly = 1) { chain.proceed(request) }
+        verify(exactly = 0) { broadcastService.trySendRetryEvent(any(), any(), any()) }
+    }
+
+    @Test
+    fun testHandshakeFailingOnACertificateIsNotRetried() {
+        val request = Request.Builder().url("https://example.com").build()
+        val chain = mockk<Interceptor.Chain>()
+        every { chain.request() } returns request
+        every { chain.proceed(request) } throws javax.net.ssl.SSLHandshakeException("bad cert").apply {
+            initCause(java.security.cert.CertificateException("untrusted"))
+        }
+        every { chain.call() } returns notCancelledCall()
+
+        try {
+            retryInterceptor.intercept(chain)
+            fail("Expected the handshake error to be thrown")
+        } catch (_: IOException) {
+        }
+
+        verify(exactly = 1) { chain.proceed(request) }
+    }
+
+    @Test
     fun testRetriesUpToMaxRetriesOnIOException() {
         val request = Request.Builder().url("http://example.com").build()
 

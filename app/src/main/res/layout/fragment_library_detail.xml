@@ -239,7 +239,7 @@
                                     style="@style/HeaderText"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/subject"
+                                    android:text="@string/subjects_colon"
                                     android:textColor="@color/daynight_textColor"/>
                                 <TextView
                                     android:id="@+id/tv_subject"

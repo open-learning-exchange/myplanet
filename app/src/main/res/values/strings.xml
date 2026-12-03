@@ -87,6 +87,7 @@
     <string name="author">Author:</string>
     <string name="language_with_colon">Language:</string>
     <string name="subject">Subject(s)*:</string>
+    <string name="subjects_colon">Subject(s):</string>
     <string name="license">License:</string>
     <string name="type">Type:</string>
     <string name="resource_colon">Resource:</string>
@@ -143,7 +144,7 @@
     <string name="edit_post">Edit Post</string>
     <string name="delete_post">Delete post</string>
     <string name="notifications">Notifications</string>
-    <string name="get_started">GET STARTED</string>
+    <string name="get_started">Get Started</string>
     <string name="year">Year</string>
     <string name="publisher">Publisher</string>
     <string name="link_to_license">Link to license</string>
@@ -168,7 +169,6 @@
     <string name="https_protocol">https://</string>
     <string name="http_protocol">http://</string>
     <string name="showing_reply_of">Showing reply of:</string>
-    <string name="reply_count_format" translatable="false">(%1$d)</string>
     <string name="open_date">Open Date</string>
     <string name="my_survey">mySurveys</string>
     <string name="failed_to_load_course">Failed to load course</string>
@@ -319,6 +319,8 @@
     <string name="condition_and_treatment">Condition and Treatment</string>
     <string name="observation">Observations and Notes</string>
     <string name="diagnosis">Diagnosis</string>
+    <string name="search_diagnoses">Search diagnoses</string>
+    <string name="no_diagnosis_matches">No diagnosis matches. Add it under Other Diagnosis below.</string>
     <string name="treatments">Treatments</string>
     <string name="medications">Medications</string>
     <string name="immunization">Immunization Dates</string>
@@ -516,7 +518,7 @@
     <string name="submit">Submit</string>
     <string name="our_courses">Our Courses</string>
     <string name="file">File: %s</string>
-    <string name="recording_audio">Recording audio…</string>
+    <string name="recording_audio_elapsed">Recording audio… %1$s</string>
     <string name="selected">"Selected: "</string>
     <string name="last_sync">Last sync with server: %s</string>
     <string name="last_syncs">LastSync</string>
@@ -587,7 +589,7 @@
     <string name="send_survey_to">Send Survey to:</string>
     <string name="send_survey">Send Survey</string>
     <string name="previous">Previous</string>
-    <string name="next">next</string>
+    <string name="next">Next</string>
     <string name="submit_answer">Submit Answer</string>
     <string name="all_task">All Task</string>
     <string name="my_task">My task</string>
@@ -645,6 +647,8 @@
     <string name="description_is_required">Description is required</string>
     <string name="meetup_added">Meetup added</string>
     <string name="meetup_not_added">Meetup not added</string>
+    <string name="meetup_end_before_start">The meetup can\'t end before it starts</string>
+    <string name="meetup_start_time_required">Start time is required</string>
     <string name="add_transaction">Add Transaction</string>
     <string name="from_date">From Date</string>
     <string name="to_date">To Date</string>
@@ -683,7 +687,10 @@
     <string name="self_examination">%s\nSelf Examination</string>
     <string name="pending_survey_notification">you have a pending survey:</string>
     <string name="task_notification">%1$s is due in %2$s</string>
-    <string name="resource_notification">You have %1$d resources not downloaded</string>
+    <plurals name="resource_notification">
+        <item quantity="one">You have %d resource not downloaded</item>
+        <item quantity="other">You have %d resources not downloaded</item>
+    </plurals>
 
     <string name="vitals_format">
         Temperature: %1$s\n
@@ -813,6 +820,10 @@
     <string name="audio_file_saved_in_database">Audio file saved in database.</string>
     <string name="connection_failed_reason">"Connection failed: reason "</string>
     <string name="are_you_sure">Are you sure?</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_message">Your unsaved changes will be lost.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
     <string name="data_cleared">Data cleared</string>
     <string name="are_you_sure_want_to_delete_all_the_files">Are you sure want to delete all the files?</string>
     <string name="unable_to_clear_files">Unable to clear files</string>
@@ -1005,7 +1016,7 @@
     <string name="social_and_web">Social &amp; Web</string>
     <string name="user_requested_to_join_team">%1$s has requested to join %2$s</string>
     <string name="join_request_prefix">Join Request:</string>
-    <string name="no_news">news not available</string>
+    <string name="no_news">No messages yet</string>
     <string name="no_surveys">surveys not available</string>
     <string name="edit_image">edit profile image</string>
     <string name="compulsory_first_name">first name required</string>
@@ -1045,13 +1056,13 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d total</string>
+    <string name="no_ratings_yet">No ratings yet</string>
     <string name="step_progress">Current step: %1$d of %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">This test has %d questions</string>
     <string name="course_progress">Progress %1$s of %2$s</string>
     <string name="tag_selected">Selected: %s</string>
     <string name="resources_size">Resources [%d]</string>
-    <string name="user_role">- %s</string>
     <string name="user_name">%1$s (%2$s)</string>
     <string name="two_strings">%1$s %2$s</string>
     <string name="three_strings">%1$s %2$s %3$s</string>
@@ -1142,7 +1153,7 @@
     <string name="most_opened_resource">Most Opened Resource : </string>
     <string name="number_of_resources_opened">Number of Resources Opened : </string>
     <string name="kindly_enter_reply_message">Kindly enter reply message</string>
-    <string name="start">start</string>
+    <string name="start">Start</string>
     <string name="continuation">continue</string>
     <string name="please_complete_survey">please complete the survey to finish the course</string>
     <string name="export_cancelled">export cancelled.</string>
@@ -1285,7 +1296,7 @@
     <string name="image_already_added">This image has already been added</string>
     <string name="voice_image_gif_too_large">GIFs larger than 2 MB can\'t be attached</string>
     <string name="voice_image_unreadable">This image couldn\'t be read</string>
-    <string name="debug_retry_queue">Retry Queue (Debug)</string>
+    <string name="debug_retry_queue">Retry Queue</string>
     <string name="debug_retry_queue_summary">View and manage failed upload retries</string>
     <string name="retry_queue_status">Retry Queue Status</string>
     <string name="pending_retries">Pending retries: %d</string>
@@ -1429,6 +1440,7 @@
     <string name="view_list">List view</string>
     <string name="steps_done_of_total">%1$d of %2$d done</string>
     <string name="course_steps_count">%d steps</string>
+    <string name="course_grade_number">Grade %s</string>
     <string name="subject_label_mathematics">Mathematics</string>
     <string name="subject_label_literacy">Literacy</string>
     <string name="subject_label_health">Health</string>
@@ -1453,4 +1465,13 @@
     <string name="add_cover_image">Add Cover Image</string>
     <string name="change_cover_image">Change Cover Image</string>
     <string name="team_cover_image">Team cover image</string>
+    <plurals name="reply_count">
+        <item quantity="one">%d reply</item>
+        <item quantity="other">%d replies</item>
+    </plurals>
+    <plurals name="most_opened_resource_value">
+        <item quantity="one">%1$s (opened %2$d time)</item>
+        <item quantity="other">%1$s (opened %2$d times)</item>
+    </plurals>
+
 </resources>
