@@ -1,6 +1,7 @@
 package org.ole.planet.myplanet.ui.exam
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.ole.planet.myplanet.model.Submission
 import org.ole.planet.myplanet.ui.exam.ExamTakingFragment.SurveyStart
@@ -33,5 +34,15 @@ class ExamTakingSurveyStartTest {
     @Test
     fun personalSurveyFirstOpen_withNothingPending_startsASession() {
         assertEquals(SurveyStart.START_SESSION, ExamTakingFragment.surveyStart(null, null, isTeam = false))
+    }
+
+    @Test
+    fun rotationWhileResumeDialogIsOpen_doesNotSaveTheSubmission() {
+        assertNull(ExamTakingFragment.submissionIdToSave("older-pending", awaitingResumeChoice = true))
+    }
+
+    @Test
+    fun rotationAfterTheChoice_savesTheSubmission() {
+        assertEquals("in-progress", ExamTakingFragment.submissionIdToSave("in-progress", awaitingResumeChoice = false))
     }
 }
