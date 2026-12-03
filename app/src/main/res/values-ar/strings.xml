@@ -1480,4 +1480,8 @@
         <item quantity="other">%1$s (عدد مرات الفتح: %2$d)</item>
     </plurals>
 
+    <string name="course_not_finished_test">لا يزال في الخطوة %1$d اختبار يجب إجراؤه. أكمله لإنهاء الدورة.</string>
+    <string name="course_not_finished_survey">لا يزال في الخطوة %1$d استبيان يجب تعبئته. أكمله لإنهاء الدورة.</string>
+    <string name="course_not_finished_step">الخطوة %1$d لم تكتمل بعد. أكملها لإنهاء الدورة.</string>
+    <string name="go_to_step">انتقل إلى الخطوة</string>
 </resources>

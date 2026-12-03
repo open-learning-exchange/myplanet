@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -26,6 +27,7 @@ import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import java.lang.reflect.Field
+import java.time.Duration
 import javax.inject.Provider
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -48,6 +50,7 @@ import org.junit.runner.RunWith
 import org.ole.planet.myplanet.model.Download
 import org.ole.planet.myplanet.utils.DownloadUtils
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
@@ -473,5 +476,44 @@ class DownloadServiceTest {
         invokeDownloadFailed(service, "File not found", fromSync = true, code = 404)
 
         assertFalse(sentActions(broadcast).contains(DownloadService.RESOURCE_NOT_FOUND_ACTION))
+    }
+
+    private fun serviceWithNotificationManager(manager: NotificationManager): DownloadService {
+        val service = DownloadService()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        DownloadService::class.java.getDeclaredField("notificationManager").apply { isAccessible = true }.set(service, manager)
+        DownloadService::class.java.getDeclaredField("notificationBuilder").apply { isAccessible = true }
+            .set(service, NotificationCompat.Builder(context, "DownloadChannel"))
+        return service
+    }
+
+    private fun postBatchUpdate(service: DownloadService) {
+        DownloadService::class.java.getDeclaredMethod("updateNotificationForBatchDownload")
+            .apply { isAccessible = true }.invoke(service)
+    }
+
+    @Test
+    fun `back-to-back file updates post once and the latest follows after the interval`() {
+        val manager = mockk<NotificationManager>(relaxed = true)
+        val service = serviceWithNotificationManager(manager)
+
+        repeat(10) { postBatchUpdate(service) }
+        verify(exactly = 1) { manager.notify(any(), any()) }
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
+        verify(exactly = 2) { manager.notify(any(), any()) }
+    }
+
+    @Test
+    fun `a held update is dropped once the service has stopped`() {
+        val manager = mockk<NotificationManager>(relaxed = true)
+        val service = serviceWithNotificationManager(manager)
+
+        postBatchUpdate(service)
+        postBatchUpdate(service)
+        DownloadService::class.java.getDeclaredField("stopped").apply { isAccessible = true }.set(service, true)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
+
+        verify(exactly = 1) { manager.notify(any(), any()) }
     }
 }
