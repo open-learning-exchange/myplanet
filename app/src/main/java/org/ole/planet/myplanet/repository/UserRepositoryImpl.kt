@@ -1204,10 +1204,10 @@ class UserRepositoryImpl @Inject constructor(
 
     override suspend fun uploadShelfData(user: UserEntity) {
         try {
+            val localShelf = getLocalShelf(user.id)
+            if (localShelf.isEmpty()) return
             val jsonDoc = apiInterface.getJsonObject(UrlUtils.header, "${UrlUtils.getUrl()}/shelf/${user._id}").body()?.toGson()
-            val myLibs = resourcesRepositoryLazy.get().getMyLibIds(user.id ?: "")
-            val myCourseIds = coursesRepositoryLazy.get().getMyCourseIds(user.id ?: "")
-            val shelfData = getShelfData(user.id, jsonDoc, myLibs, myCourseIds)
+            val shelfData = getShelfData(jsonDoc, localShelf)
             shelfData.addProperty("_rev", GsonUtils.getString("_rev", jsonDoc))
             apiInterface.putDoc(
                 UrlUtils.header,
@@ -1261,21 +1261,39 @@ class UserRepositoryImpl @Inject constructor(
             }
         }
     }
+    
+    private class LocalShelf(
+        val myLibs: JsonArray,
+        val myCourseIds: JsonArray,
+        val myMeetups: JsonArray,
+        val removedResources: List<String>,
+        val removedCourses: List<String>
+    ) {
+        fun isEmpty(): Boolean = myLibs.isEmpty && myCourseIds.isEmpty && myMeetups.isEmpty &&
+            removedResources.isEmpty() && removedCourses.isEmpty()
+    }
 
-    private suspend fun getShelfData(userId: String?, jsonDoc: JsonObject?, myLibs: JsonArray, myCourseIds: JsonArray): JsonObject {
+    private suspend fun getLocalShelf(userId: String?): LocalShelf {
         val userMeetups = if (userId.isNullOrBlank()) {
             emptyList()
         } else {
             eventsRepositoryLazy.get().getMeetupsForUser(userId)
         }
-        val myMeetups = Meetup.getMyMeetUpIds(userMeetups)
-        val removedResources = activitiesRepositoryLazy.get().getRemovedDocIds("resources", userId)
-        val removedCourses = activitiesRepositoryLazy.get().getRemovedDocIds("courses", userId)
-        val mergedResourceIds = mergeJsonArray(myLibs, GsonUtils.getJsonArray("resourceIds", jsonDoc), removedResources)
-        val mergedCourseIds = mergeJsonArray(myCourseIds, GsonUtils.getJsonArray("courseIds", jsonDoc), removedCourses)
+        return LocalShelf(
+            myLibs = resourcesRepositoryLazy.get().getMyLibIds(userId ?: ""),
+            myCourseIds = coursesRepositoryLazy.get().getMyCourseIds(userId ?: ""),
+            myMeetups = Meetup.getMyMeetUpIds(userMeetups),
+            removedResources = activitiesRepositoryLazy.get().getRemovedDocIds("resources", userId),
+            removedCourses = activitiesRepositoryLazy.get().getRemovedDocIds("courses", userId)
+        )
+    }
+
+    private fun getShelfData(jsonDoc: JsonObject?, local: LocalShelf): JsonObject {
+        val mergedResourceIds = mergeJsonArray(local.myLibs, GsonUtils.getJsonArray("resourceIds", jsonDoc), local.removedResources)
+        val mergedCourseIds = mergeJsonArray(local.myCourseIds, GsonUtils.getJsonArray("courseIds", jsonDoc), local.removedCourses)
         val `object` = JsonObject()
         `object`.addProperty("_id", sharedPrefManager.getUserId())
-        `object`.add("meetupIds", mergeJsonArray(myMeetups, GsonUtils.getJsonArray("meetupIds", jsonDoc), removedResources))
+        `object`.add("meetupIds", mergeJsonArray(local.myMeetups, GsonUtils.getJsonArray("meetupIds", jsonDoc), local.removedResources))
         `object`.add("resourceIds", mergedResourceIds)
         `object`.add("courseIds", mergedCourseIds)
         return `object`
