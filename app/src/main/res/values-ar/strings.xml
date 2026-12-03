@@ -125,6 +125,8 @@
     <string name="date">التاريخ</string>
     <string name="birth_place">مكان الميلاد</string>
     <string name="clear_tags">مسح</string>
+    <string name="clear_search">مسح البحث</string>
+    <string name="clear_filters">مسح عوامل التصفية</string>
     <string name="add_an_achievement">إضافة إنجاز</string>
     <string name="add_a_reference">إضافة مرجع</string>
     <string name="subjects">الموضوعات</string>

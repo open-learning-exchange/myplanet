@@ -65,5 +65,15 @@
             android:paddingBottom="@dimen/padding_normal"
             android:textColor="@color/daynight_textColor"
             android:textColorHint="@color/hint_color" />
+        <ImageButton
+            android:id="@+id/btn_clear_search"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_gravity="center_vertical"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/clear_search"
+            android:src="@drawable/baseline_close_24"
+            android:visibility="gone"
+            app:tint="@color/hint_color" />
     </LinearLayout>
 </LinearLayout>

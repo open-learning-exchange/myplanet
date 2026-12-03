@@ -125,6 +125,8 @@
     <string name="date">Taariikhda</string>
     <string name="birth_place">Meesha dhalashada</string>
     <string name="clear_tags">Nadiifi</string>
+    <string name="clear_search">Tirtir raadinta</string>
+    <string name="clear_filters">Tirtir shaandheyaasha</string>
     <string name="add_an_achievement">Kudar Guul</string>
     <string name="add_a_reference">Kudar Tixraac</string>
     <string name="subjects">Mawduucyo</string>
