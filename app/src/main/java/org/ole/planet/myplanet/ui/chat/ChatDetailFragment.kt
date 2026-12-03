@@ -610,18 +610,18 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
     }
 
     private fun startChatRequest(message: String, aiProvider: AiProvider, conversationId: String, rev: String, refreshRev: Boolean) {
-        val query = if (conversationId.isEmpty() && hasCourseContext && !contextIncluded) {
+        val context = if (conversationId.isEmpty() && hasCourseContext && !contextIncluded) {
             contextIncluded = true
-            buildContextPrefix() + message
+            buildCourseContext()
         } else {
-            message
+            null
         }
         val mapping = processServerUrl()
         val mapper = serverUrlMapper
         val preferences = sharedPrefManager.rawPreferences
         disableUI()
 
-        sharedViewModel.sendChat(query, message, user?.name, aiProvider, conversationId, rev, refreshRev) {
+        sharedViewModel.sendChat(message, context, user?.name, aiProvider, conversationId, rev, refreshRev) {
             mapper.updateServerIfNecessary(mapping, preferences) { url -> isServerReachable(url) }
         }
     }
@@ -816,8 +816,8 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         }
     }
 
-    private fun buildContextPrefix(): String {
-        val sb = StringBuilder("[Context: ")
+    private fun buildCourseContext(): String {
+        val sb = StringBuilder()
         if (!courseTitle.isNullOrBlank()) sb.append("Course \"$courseTitle\"")
         if (stepNumber > 0) sb.append(", Step $stepNumber")
         if (!stepTitle.isNullOrBlank()) sb.append(": \"$stepTitle\"")
@@ -830,7 +830,6 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             val truncated = desc.take(400)
             sb.append(". Content: $truncated${if (desc.length > 400) "..." else ""}")
         }
-        sb.append("]\n\n")
         return sb.toString()
     }
 
