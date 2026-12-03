@@ -746,7 +746,6 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
         super.onDestroyView()
     }
 
-    // When filters or a search hide every resource, offer a one-tap way back to the full list
     private fun updateClearFiltersAction() {
         val binding = _binding ?: return
         binding.btnClearFilters.isVisible = binding.tvMessage.isVisible && emptySource == "resources_filtered"
