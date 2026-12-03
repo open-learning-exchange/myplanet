@@ -87,6 +87,8 @@
                     android:id="@+id/container"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
+                    android:fadingEdgeLength="32dp"
+                    android:requiresFadingEdge="vertical"
                     android:layout_margin="@dimen/padding_large"
                     android:layout_weight="1"
                     android:background="@color/card_bg">

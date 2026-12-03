@@ -111,6 +111,21 @@
                 android:textColor="@color/dashboard_ink_2"
                 android:textSize="11sp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/rail_sync_now"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="start"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:minHeight="44dp"
+            android:paddingStart="22dp"
+            android:paddingEnd="8dp"
+            android:text="@string/sync_now"
+            android:textColor="@color/dashboard_accent_blue"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <View

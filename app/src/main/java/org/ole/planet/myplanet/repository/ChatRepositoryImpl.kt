@@ -15,6 +15,7 @@ import org.ole.planet.myplanet.data.api.ChatApiService
 import org.ole.planet.myplanet.data.room.dao.ChatDao
 import org.ole.planet.myplanet.di.PlainGson
 import org.ole.planet.myplanet.model.AiProvider
+import org.ole.planet.myplanet.model.ChatContext
 import org.ole.planet.myplanet.model.ChatHistory
 import org.ole.planet.myplanet.model.ChatRequest
 import org.ole.planet.myplanet.model.ChatResponse
@@ -47,10 +48,12 @@ class ChatRepositoryImpl @Inject constructor(
     override suspend fun sendNewChatRequest(
         query: String,
         user: String?,
-        aiProvider: AiProvider
+        aiProvider: AiProvider,
+        context: String?
     ): ChatResult {
         return try {
-            val chatData = ChatRequest(data = ContentData(user ?: "", query, aiProvider), save = true)
+            val chatContext = context?.takeIf { it.isNotBlank() }?.let { ChatContext(it) }
+            val chatData = ChatRequest(data = ContentData(user ?: "", query, aiProvider, chatContext), save = true)
             val jsonContent = gson.toJson(chatData)
             val requestBody = jsonContent.toRequestBody("application/json".toMediaTypeOrNull())
             val response = chatApiService.sendChatRequest(requestBody)

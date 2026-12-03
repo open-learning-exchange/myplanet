@@ -125,6 +125,8 @@
     <string name="date">Fecha</string>
     <string name="birth_place">Lugar de nacimiento</string>
     <string name="clear_tags">Limpiar</string>
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="clear_filters">Borrar filtros</string>
     <string name="add_an_achievement">Agregar un logro</string>
     <string name="add_a_reference">Agregar una referencia</string>
     <string name="subjects">Asignaturas</string>
@@ -214,6 +216,7 @@
         <item>Gráfico/Imágenes</item>
         <item>Audio/Música/Libro</item>
         <item>Video</item>
+        <item>Juego</item>
     </string-array>
 
     <string-array name="resource_type">
@@ -598,7 +601,6 @@
     <string name="all_files_downloaded_successfully">Todos los archivos se han descargado correctamente.</string>
     <string name="removed_from_mylibrary">Eliminado de miBiblioteca.</string>
     <string name="removed_from_mycourse">Eliminado de misCursos.</string>
-    <string name="please_allow_usages_permission_to_myplanet_app">Por favor, permite los permisos de uso a la aplicación myPlanet.</string>
     <string name="title_is_required">Se requiere un título.</string>
     <string name="no_data_available">No hay datos disponibles.</string>
     <string name="are_you_sure_you_want_to_leave_these_courses">¿Estás seguro de que quieres eliminar estos cursos?</string>
@@ -1446,6 +1448,10 @@
     <string name="add_cover_image">Añadir imagen de portada</string>
     <string name="change_cover_image">Cambiar imagen de portada</string>
     <string name="team_cover_image">Imagen de portada del equipo</string>
+    <string name="usage_access_title">Permitir acceso de uso</string>
+    <string name="usage_access_message">myPlanet informa a la Planet de tu comunidad cuánto tiempo se usa en este dispositivo, para que tu comunidad vea cómo se usa la aplicación. Android lo llama \"Acceso de uso\". En la siguiente pantalla, busca myPlanet y actívalo.</string>
+    <string name="open_settings">Abrir ajustes</string>
+    <string name="not_now">Ahora no</string>
     <plurals name="reply_count">
         <item quantity="one">%d respuesta</item>
         <item quantity="other">%d respuestas</item>
@@ -1458,14 +1464,12 @@
     <string name="enable_notifications">Activar notificaciones</string>
     <string name="notification_rationale_message">Las notificaciones te mantienen al día con:\n\n• Nuevas encuestas y tareas asignadas\n• Plazos de tareas y recordatorios\n• Solicitudes para unirse al equipo\n• Actualizaciones del sistema y avisos de almacenamiento\n\nSiempre puedes desactivarlas más tarde en Configuración.</string>
     <string name="allow">Permitir</string>
-    <string name="not_now">Ahora no</string>
     <string name="media_access">Acceso a contenido multimedia</string>
     <string name="media_permissions_denied_message">Se denegó el acceso a %1$s. Puedes:\n\n• Seguir usando la aplicación con funciones limitadas\n• Conceder los permisos más tarde en Configuración\n• Intentarlo de nuevo ahora\n\nNota: es posible que algunas funciones no funcionen sin estos permisos.</string>
     <string name="try_again">Reintentar</string>
     <string name="continue_label">Continuar</string>
     <string name="notifications_disabled">Notificaciones desactivadas</string>
     <string name="notifications_disabled_message">Las notificaciones están desactivadas en la configuración de tu dispositivo. Para recibir actualizaciones importantes sobre encuestas, tareas y actividades del equipo, activa las notificaciones para esta aplicación.</string>
-    <string name="open_settings">Abrir configuración</string>
     <string name="enable_notifications_message">Mantente informado sobre nuevas encuestas, asignaciones de tareas, solicitudes del equipo y actualizaciones importantes. Las notificaciones te ayudan a no perderte nunca actividades importantes.</string>
     <string name="enable">Activar</string>
     <string name="why_enable_notifications">¿Por qué activar las notificaciones?</string>
@@ -1554,4 +1558,8 @@
     <string name="album_art">Portada del álbum</string>
     <string name="team_icon">Icono del equipo</string>
 
+    <string name="course_not_finished_test">El paso %1$d todavía tiene una prueba pendiente. Complétala para terminar el curso.</string>
+    <string name="course_not_finished_survey">El paso %1$d todavía tiene una encuesta pendiente. Complétala para terminar el curso.</string>
+    <string name="course_not_finished_step">El paso %1$d aún no está terminado. Complétalo para terminar el curso.</string>
+    <string name="go_to_step">Ir al paso</string>
 </resources>
