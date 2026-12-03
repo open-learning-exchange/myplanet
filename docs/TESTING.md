@@ -535,3 +535,4 @@ The workflow also fails the job if a jar turns up in Robolectric's own runtime c
 **Don't hard-code `Dispatchers.IO` in production code you want to test.** Inject `DispatcherProvider` and pass `TestDispatcherProvider(testDispatcher)` in tests — that's why the abstraction exists.
 
 **Don't create an `androidTest/` source set for something an in-memory Room test can cover.** Instrumented tests don't run in CI; a bug caught only there won't block a PR.
+
