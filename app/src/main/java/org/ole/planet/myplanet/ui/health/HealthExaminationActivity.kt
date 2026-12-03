@@ -33,13 +33,13 @@ import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.DimenUtils.dpToPx
 import org.ole.planet.myplanet.utils.EdgeToEdgeUtils
 import org.ole.planet.myplanet.utils.GsonUtils
-import org.ole.planet.myplanet.utils.TimeUtils.getAge
-import org.ole.planet.myplanet.utils.Utilities
-import org.ole.planet.myplanet.utils.collectWhenStarted
 import org.ole.planet.myplanet.utils.HEIGHT_RANGE
 import org.ole.planet.myplanet.utils.PULSE_RANGE
 import org.ole.planet.myplanet.utils.TEMPERATURE_RANGE
+import org.ole.planet.myplanet.utils.TimeUtils.getAge
+import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.WEIGHT_RANGE
+import org.ole.planet.myplanet.utils.collectWhenStarted
 import org.ole.planet.myplanet.utils.formatVitalReading
 import org.ole.planet.myplanet.utils.isValidVitalReading
 import org.ole.planet.myplanet.utils.parseVitalReading
