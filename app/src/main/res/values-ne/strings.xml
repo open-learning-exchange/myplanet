@@ -217,6 +217,7 @@
         <item>ग्राफिक/तस्वीरहरू</item>
         <item>अडियो/संगीत/पुस्तक</item>
         <item>भिडियो</item>
+        <item>खेल</item>
     </string-array>
 
     <string-array name="resource_type">

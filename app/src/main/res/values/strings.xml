@@ -216,6 +216,7 @@
         <item>Graphic/Pictures</item>
         <item>Audio/Music/Book</item>
         <item>Video</item>
+        <item>Game</item>
     </string-array>
 
     <string-array name="resource_type">

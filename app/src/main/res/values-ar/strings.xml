@@ -217,6 +217,7 @@
         <item>جرافيك/صور</item>
         <item>صوت/موسيقى/كتاب</item>
         <item>فيديو</item>
+        <item>لعبة</item>
     </string-array>
 
     <string-array name="resource_type">
