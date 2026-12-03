@@ -21,6 +21,7 @@ import org.ole.planet.myplanet.model.TeamStatus
 import org.ole.planet.myplanet.model.TeamTask
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.TeamsRepository
+import org.ole.planet.myplanet.services.sync.HeavyTableSyncState
 import org.ole.planet.myplanet.services.sync.RealtimeSyncManager
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.UriAttachment
@@ -48,12 +49,16 @@ sealed class TeamDetailState {
 class TeamViewModel @Inject constructor(
     private val teamsRepository: TeamsRepository,
     private val dispatcherProvider: DispatcherProvider,
-    private val realtimeSyncManager: RealtimeSyncManager
+    private val realtimeSyncManager: RealtimeSyncManager,
+    heavyTableSyncState: HeavyTableSyncState
 ) : ViewModel() {
     private val teamSaveMutex = Mutex()
 
     private val _teamData = MutableStateFlow<List<TeamDetails>>(emptyList())
     val teamData: StateFlow<List<TeamDetails>> = _teamData
+
+    private val _visitCountsSyncing = MutableStateFlow(false)
+    val visitCountsSyncing: StateFlow<Boolean> = _visitCountsSyncing.asStateFlow()
 
     private val _taskList = MutableStateFlow<List<TeamTask>>(emptyList())
     val taskList: StateFlow<List<TeamTask>> = _taskList
@@ -137,12 +142,24 @@ class TeamViewModel @Inject constructor(
     private var currentSearchQuery: String = ""
     private var currentUserId: String? = null
     private var currentFromDashboard: Boolean = false
+    private var teamsRequested = false
     private var currentType: String? = null
     private var loadJob: Job? = null
     private var loadTaskJob: Job? = null
 
+    init {
+        viewModelScope.launch {
+            heavyTableSyncState.isSyncing(TEAM_VISITS_TABLE).collect { syncing ->
+                val justFinished = _visitCountsSyncing.value && !syncing
+                _visitCountsSyncing.value = syncing
+                if (justFinished && teamsRequested) loadTeams(currentFromDashboard, currentType, currentUserId)
+            }
+        }
+    }
+
 
     fun loadTeams(fromDashboard: Boolean, type: String?, userId: String?) {
+        teamsRequested = true
         currentFromDashboard = fromDashboard
         currentType = type
         currentUserId = userId
@@ -321,5 +338,9 @@ class TeamViewModel @Inject constructor(
             },
             onFailure = { TeamActionResult.Failure(it.message) }
         )
+    }
+
+    companion object {
+        private const val TEAM_VISITS_TABLE = "team_activities"
     }
 }
