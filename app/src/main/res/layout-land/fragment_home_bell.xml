@@ -58,7 +58,7 @@
         android:id="@+id/fab_my_activity"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
+        android:layout_gravity="bottom|start"
         android:layout_margin="@dimen/padding_large"
         android:contentDescription="@string/my_activity"
         android:src="@drawable/ic_activity"

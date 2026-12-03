@@ -815,6 +815,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         } else {
             View.GONE
         }
+        binding.appBarBell.appTitleName.visibility = if (isLandscape) View.GONE else View.VISIBLE
     }
 
     private fun topbarSetting() {
