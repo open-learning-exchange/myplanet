@@ -2,6 +2,7 @@ package org.ole.planet.myplanet.utils
 
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
 import android.widget.EditText
 import io.mockk.every
 import io.mockk.mockk
@@ -99,5 +100,30 @@ class ViewExtensionsTest {
         }.debounceDistinct(300).toList()
 
         assertEquals(listOf("a", "b"), result)
+    }
+
+    @Test
+    fun bindClearButton_showsOnlyWithTextAndClearsOnTap() {
+        val editText = mockk<EditText>(relaxed = true)
+        val editable = mockk<Editable>(relaxed = true)
+        every { editable.length } returns 0
+        every { editText.text } returns editable
+        val clearButton = mockk<View>(relaxed = true)
+        val watcher = slot<TextWatcher>()
+        every { editText.addTextChangedListener(capture(watcher)) } returns Unit
+        val click = slot<View.OnClickListener>()
+        every { clearButton.setOnClickListener(capture(click)) } returns Unit
+
+        editText.bindClearButton(clearButton)
+        verify { clearButton.visibility = View.GONE }
+
+        val typed = mockk<Editable>(relaxed = true)
+        every { typed.length } returns 3
+        watcher.captured.afterTextChanged(typed)
+        verify { clearButton.visibility = View.VISIBLE }
+
+        click.captured.onClick(clearButton)
+        verify { editText.requestFocus() }
+        verify { editable.clear() }
     }
 }
