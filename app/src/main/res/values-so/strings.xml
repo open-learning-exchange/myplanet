@@ -1452,4 +1452,8 @@
         <item quantity="other">%1$s (la furay %2$d jeer)</item>
     </plurals>
 
+    <string name="course_not_finished_test">Tallaabada %1$d weli waxaa ku jira imtixaan aan la qaadan. Dhammee si aad u dhammaystirto koorsada.</string>
+    <string name="course_not_finished_survey">Tallaabada %1$d weli waxaa ku jira sahan aan la buuxin. Dhammee si aad u dhammaystirto koorsada.</string>
+    <string name="course_not_finished_step">Tallaabada %1$d weli lama dhammayn. Dhammee si aad u dhammaystirto koorsada.</string>
+    <string name="go_to_step">U gudub tallaabada</string>
 </resources>
