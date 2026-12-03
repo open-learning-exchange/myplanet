@@ -35,6 +35,7 @@ import org.ole.planet.myplanet.utils.collectLatestWhenStarted
 class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(FragmentTakeCourseBinding::inflate), ViewPager.OnPageChangeListener, View.OnClickListener {
     private var isNextStepLocked = false
     private var lockedStepMessage = ""
+    private var lockedStepIsExam = false
     private var blockingStepIndex = -1
     @Inject
     lateinit var userSessionManager: UserSessionManager
@@ -340,6 +341,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
                     isNextStepLocked = false
                 } else if (hasExam || hasSurvey) {
                     isNextStepLocked = true
+                    lockedStepIsExam = hasExam
                     lockedStepMessage = when {
                         hasExam -> getString(R.string.please_complete_test)
                         else -> getString(R.string.please_complete_survey)
@@ -393,7 +395,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         when (view.id) {
             R.id.next_step -> {
                 if (isNextStepLocked) {
-                    Snackbar.make(binding.root, lockedStepMessage, Snackbar.LENGTH_SHORT).show()
+                    showLockedStepMessage()
                     return
                 }
                 if (CoursesStepsGate.isPageLocked(binding.viewPager2.currentItem + 1, blockingStepIndex)) {
@@ -439,6 +441,19 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         }
     }
 
+    private fun showLockedStepMessage() {
+        val snackbar = Snackbar.make(binding.root, lockedStepMessage, Snackbar.LENGTH_LONG)
+        currentStepFragment()?.stepActivityButton(lockedStepIsExam)?.let { button ->
+            snackbar.setAction(button.text) { button.performClick() }
+        }
+        snackbar.show()
+    }
+
+    private fun currentStepFragment(): CourseStepFragment? {
+        val itemId = coursesPagerAdapter?.getItemId(binding.viewPager2.currentItem) ?: return null
+        return childFragmentManager.findFragmentByTag("f$itemId") as? CourseStepFragment
+    }
+
     private fun onFinishStep() {
         viewLifecycleOwner.lifecycleScope.launch {
             val hasUnfinishedSurvey = courseId?.let {
@@ -447,10 +462,43 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
 
             if (hasUnfinishedSurvey && courseId == MANDATORY_SURVEY_COURSE_ID) {
                 Toast.makeText(context, getString(R.string.please_complete_survey), Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val isJoined = currentCourse?.userId?.contains(userModel?.id) == true
+            val unfinished = if (isJoined && this@TakeCourseFragment::steps.isInitialized) {
+                viewModel.findUnfinishedStep(steps, userModel?.id, courseId)
+            } else {
+                null
+            }
+            if (unfinished != null) {
+                showUnfinishedStepMessage(unfinished)
             } else {
                 showCourseRatingDialogAndFinish()
             }
         }
+    }
+
+    private fun showUnfinishedStepMessage(unfinished: UnfinishedStep) {
+        if (_binding == null) return
+        val messageRes = when (unfinished.requirement) {
+            StepRequirement.TEST -> R.string.course_not_finished_test
+            StepRequirement.SURVEY -> R.string.course_not_finished_survey
+            StepRequirement.VISIT -> R.string.course_not_finished_step
+        }
+        val snackbar = Snackbar.make(binding.root, getString(messageRes, unfinished.stepNumber), Snackbar.LENGTH_LONG)
+        val activityButton = if (binding.viewPager2.currentItem == unfinished.stepNumber) {
+            currentStepFragment()?.stepActivityButton(unfinished.requirement == StepRequirement.TEST)
+        } else {
+            null
+        }
+        if (activityButton != null) {
+            snackbar.setAction(activityButton.text) { activityButton.performClick() }
+        } else {
+            snackbar.setAction(R.string.go_to_step) {
+                if (_binding != null) binding.viewPager2.currentItem = unfinished.stepNumber
+            }
+        }
+        snackbar.show()
     }
 
     private fun addRemoveCourse() {

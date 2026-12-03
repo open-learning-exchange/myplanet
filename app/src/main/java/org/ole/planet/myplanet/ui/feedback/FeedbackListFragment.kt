@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.os.bundleOf
 import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -12,6 +13,7 @@ import org.ole.planet.myplanet.base.BaseRecyclerFragment.Companion.showNoData
 import org.ole.planet.myplanet.callback.OnChangedListener
 import org.ole.planet.myplanet.databinding.FragmentFeedbackListBinding
 import org.ole.planet.myplanet.model.Feedback
+import org.ole.planet.myplanet.ui.dashboard.DashboardActivity
 import org.ole.planet.myplanet.utils.collectWhenStarted
 
 @AndroidEntryPoint
@@ -29,6 +31,9 @@ class FeedbackListFragment : BaseBindingFragment<FragmentFeedbackListBinding>(Fr
         val view = super.onCreateView(inflater, container, savedInstanceState)
         binding.fab.setOnClickListener {
             val feedbackFragment = FeedbackFragment()
+            (activity as? DashboardActivity)?.feedbackState?.let { state ->
+                feedbackFragment.arguments = bundleOf("state" to state)
+            }
             feedbackFragment.setOnFeedbackSubmittedListener(this)
             if (!childFragmentManager.isStateSaved) {
                 feedbackFragment.show(childFragmentManager, "")

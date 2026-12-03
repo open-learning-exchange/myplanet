@@ -67,6 +67,58 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `restoreChat loads the user's saved conversation into the selection`() = runTest(testDispatcher) {
+        val turn = Conversation().apply { query = "What is Planet?"; response = "A learning platform" }
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns listOf(
+            ChatHistory().apply { _id = "chat1"; _rev = "2-abc"; aiProvider = "openai"; conversations = listOf(turn) }
+        )
+
+        assertTrue(viewModel.restoreChat("chat1", "shika"))
+
+        assertEquals(listOf(turn), viewModel.selectedChatHistory.value)
+        assertEquals("chat1", viewModel.selectedId.value)
+        assertEquals("2-abc", viewModel.selectedRev.value)
+        assertEquals("openai", viewModel.selectedAiProvider.value)
+    }
+
+    @Test
+    fun `restoreChat can hide the course context sent with the first question`() = runTest(testDispatcher) {
+        val first = Conversation().apply {
+            query = "[Context: Course \"Challenge course\", Step 3: \"Report\". Content: Write ![](img.png)]\n\nWhat should my report include?"
+            response = "Describe what you learned"
+        }
+        val second = Conversation().apply { query = "Thanks"; response = "You're welcome" }
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns listOf(
+            ChatHistory().apply { _id = "chat1"; conversations = listOf(first, second) }
+        )
+
+        viewModel.restoreChat("chat1", "shika", hideCourseContext = true)
+
+        assertEquals(
+            listOf("What should my report include?", "Thanks"),
+            viewModel.selectedChatHistory.value?.map { it.query }
+        )
+        assertEquals("Describe what you learned", viewModel.selectedChatHistory.value?.first()?.response)
+    }
+
+    @Test
+    fun `stripCourseContext leaves ordinary questions untouched`() {
+        assertEquals("What is [this]?", ChatViewModel.stripCourseContext("What is [this]?"))
+        assertEquals("[Context: unterminated", ChatViewModel.stripCourseContext("[Context: unterminated"))
+        assertNull(ChatViewModel.stripCourseContext(null))
+    }
+
+    @Test
+    fun `restoreChat leaves the selection empty when the conversation is not the user's`() = runTest(testDispatcher) {
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns emptyList()
+
+        assertFalse(viewModel.restoreChat("chat1", "shika"))
+
+        assertNull(viewModel.selectedChatHistory.value)
+        assertEquals("", viewModel.selectedId.value)
+    }
+
+    @Test
     fun `shouldFetchAiProviders returns true when aiProviders is null and aiProvidersLoading is false`() {
         assertTrue(viewModel.shouldFetchAiProviders())
     }
@@ -657,14 +709,14 @@ class ChatViewModelTest {
     fun `sendChat keeps the request alive and reports the result through chatRequest`() = runTest(testDispatcher) {
         val aiProvider = AiProvider("model1", "provider1")
         val reply = CompletableDeferred<ChatResult>()
-        coEvery { chatRepository.sendNewChatRequest("[ctx] hi", "User", aiProvider) } coAnswers { reply.await() }
+        coEvery { chatRepository.sendNewChatRequest("hi", "User", aiProvider, "Course \"Intro\"") } coAnswers { reply.await() }
 
-        assertTrue(viewModel.sendChat("[ctx] hi", "hi", "User", aiProvider, "", "", refreshRev = false))
+        assertTrue(viewModel.sendChat("hi", "Course \"Intro\"", "User", aiProvider, "", "", refreshRev = false))
         testDispatcher.scheduler.advanceUntilIdle()
 
         val sending = viewModel.chatRequest.value as ChatRequestState.Sending
         assertEquals("hi", sending.query)
-        assertFalse(viewModel.sendChat("again", "again", "User", aiProvider, "", "", refreshRev = false))
+        assertFalse(viewModel.sendChat("again", null, "User", aiProvider, "", "", refreshRev = false))
 
         val success = ChatResult.Success("hello", "chat1", "1-a")
         reply.complete(success)
@@ -677,7 +729,7 @@ class ChatViewModelTest {
 
         viewModel.consumeChatResult(done.requestId)
         assertEquals(ChatRequestState.Idle, viewModel.chatRequest.value)
-        coVerify(exactly = 1) { chatRepository.sendNewChatRequest(any(), any(), any()) }
+        coVerify(exactly = 1) { chatRepository.sendNewChatRequest("hi", "User", aiProvider, "Course \"Intro\"") }
     }
 
     @Test
@@ -686,7 +738,7 @@ class ChatViewModelTest {
         coEvery { chatRepository.getLatestRev("chat1") } throws RuntimeException("offline")
         coEvery { chatRepository.sendContinueChatRequest(any(), any(), any(), any(), any()) } returns ChatResult.Success("r", "chat1", "3-c")
 
-        viewModel.sendChat("q", "q", "User", aiProvider, "chat1", "2-b", refreshRev = true)
+        viewModel.sendChat("q", null, "User", aiProvider, "chat1", "2-b", refreshRev = true)
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify(exactly = 1) { chatRepository.sendContinueChatRequest("q", "User", aiProvider, "chat1", "2-b") }
@@ -697,7 +749,7 @@ class ChatViewModelTest {
     fun `sendChat turns an exception into an error result`() = runTest(testDispatcher) {
         val aiProvider = AiProvider("model1", "provider1")
 
-        viewModel.sendChat("q", "q", "User", aiProvider, "", "", refreshRev = false) {
+        viewModel.sendChat("q", null, "User", aiProvider, "", "", refreshRev = false) {
             throw IllegalStateException("no server")
         }
         testDispatcher.scheduler.advanceUntilIdle()

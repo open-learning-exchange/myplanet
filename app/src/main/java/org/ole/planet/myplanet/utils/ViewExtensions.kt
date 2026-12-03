@@ -38,6 +38,21 @@ fun EditText.textChanges(): Flow<CharSequence?> {
     }.onStart { emit(text?.toString()) }
 }
 
+fun EditText.bindClearButton(clearButton: View) {
+    clearButton.visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
+    addTextChangedListener(object : TextWatcher {
+        override fun afterTextChanged(s: Editable?) {
+            clearButton.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
+        }
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+    })
+    clearButton.setOnClickListener {
+        requestFocus()
+        text?.clear()
+    }
+}
+
 fun Spinner.setupHintSpinner(hint: String, entries: Array<String>) {
     val items = listOf(hint) + entries.toList()
     val hintColor = ContextCompat.getColor(context, R.color.hint_color)

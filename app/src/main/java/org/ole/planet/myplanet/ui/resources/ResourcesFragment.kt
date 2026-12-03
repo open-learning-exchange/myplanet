@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -56,6 +57,7 @@ import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.DialogUtils.guestDialog
 import org.ole.planet.myplanet.utils.KeyboardUtils.setupUI
 import org.ole.planet.myplanet.utils.Utilities
+import org.ole.planet.myplanet.utils.bindClearButton
 import org.ole.planet.myplanet.utils.collectWhenStarted
 import org.ole.planet.myplanet.utils.debounceDistinct
 import org.ole.planet.myplanet.utils.textChanges
@@ -226,6 +228,7 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
 
             checkList(filteredList.size)
             showNoData(tvMessage, filteredList.size, emptySource)
+            updateClearFiltersAction()
             changeButtonStatus()
         } else {
             viewModel.resetFilter()
@@ -307,6 +310,7 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
 
         if (::adapterLibrary.isInitialized) {
             showNoData(tvMessage, adapterLibrary.itemCount, emptySource)
+            updateClearFiltersAction()
             changeButtonStatus()
             checkList()
         }
@@ -377,6 +381,8 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
     }
 
     private fun setupSearchTextListener() {
+        etSearch.bindClearButton(binding.layoutSearch.btnClearSearch)
+        binding.btnClearFilters.setOnClickListener { clearAllFilters() }
         etSearch.textChanges()
             .debounceDistinct(300L)
             .onEach {
@@ -416,6 +422,7 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
 
         checkList(filteredList.size)
         showNoData(tvMessage, filteredList.size, emptySource)
+        updateClearFiltersAction()
         lastFilteredCount = filteredList.size
         return lastFilteredCount
     }
@@ -738,6 +745,11 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
 
         _binding = null
         super.onDestroyView()
+    }
+
+    private fun updateClearFiltersAction() {
+        val binding = _binding ?: return
+        binding.btnClearFilters.isVisible = binding.tvMessage.isVisible && emptySource == "resources_filtered"
     }
 
     private val emptySource: String

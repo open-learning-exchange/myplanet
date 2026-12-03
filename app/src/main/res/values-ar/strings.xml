@@ -87,6 +87,7 @@
     <string name="author">المؤلف:</string>
     <string name="language_with_colon">اللغة:</string>
     <string name="subject">الموضوع/الموضوعات*:</string>
+    <string name="subjects_colon">الموضوع/الموضوعات:</string>
     <string name="license">الترخيص:</string>
     <string name="type">النوع:</string>
     <string name="resource_colon">المصدر:</string>
@@ -124,6 +125,8 @@
     <string name="date">التاريخ</string>
     <string name="birth_place">مكان الميلاد</string>
     <string name="clear_tags">مسح</string>
+    <string name="clear_search">مسح البحث</string>
+    <string name="clear_filters">مسح عوامل التصفية</string>
     <string name="add_an_achievement">إضافة إنجاز</string>
     <string name="add_a_reference">إضافة مرجع</string>
     <string name="subjects">الموضوعات</string>
@@ -214,6 +217,7 @@
         <item>جرافيك/صور</item>
         <item>صوت/موسيقى/كتاب</item>
         <item>فيديو</item>
+        <item>لعبة</item>
     </string-array>
 
     <string-array name="resource_type">
@@ -320,6 +324,8 @@
     <string name="condition_and_treatment">الحالة والعلاج</string>
     <string name="observation">الملاحظات والملاحظات</string>
     <string name="diagnosis">التشخيص</string>
+    <string name="search_diagnoses">البحث في التشخيصات</string>
+    <string name="no_diagnosis_matches">لا يوجد تشخيص مطابق. أضفه في تشخيصات أخرى أدناه.</string>
     <string name="treatments">العلاجات</string>
     <string name="medications">الأدوية</string>
     <string name="immunization">تواريخ التطعيم</string>
@@ -595,7 +601,6 @@
     <string name="all_files_downloaded_successfully">تم تنزيل جميع الملفات بنجاح</string>
     <string name="removed_from_mylibrary">تمت الإزالة من مكتبتي</string>
     <string name="removed_from_mycourse">تمت الإزالة من دوراتي</string>
-    <string name="please_allow_usages_permission_to_myplanet_app">يرجى السماح بإذن الاستخدام لتطبيق MyPlanet.</string>
     <string name="title_is_required">العنوان مطلوب</string>
     <string name="no_data_available">لا توجد بيانات متاحة</string>
     <string name="are_you_sure_you_want_to_leave_these_courses">هل أنت متأكد أنك تريد حذف هذه الدورات؟</string>
@@ -1038,6 +1043,7 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d الإجمالي</string>
+    <string name="no_ratings_yet">لا توجد تقييمات بعد</string>
     <string name="step_progress">الخطوة الحالية: %1$d من %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">هذا الاختبار يحتوي على %d أسئلة</string>
@@ -1459,6 +1465,10 @@
     <string name="add_cover_image">إضافة صورة الغلاف</string>
     <string name="change_cover_image">تغيير صورة الغلاف</string>
     <string name="team_cover_image">صورة غلاف الفريق</string>
+    <string name="usage_access_title">السماح بالوصول إلى بيانات الاستخدام</string>
+    <string name="usage_access_message">يُبلغ myPlanet منصة Planet الخاصة بمجتمعك بمدة استخدامه على هذا الجهاز، ليتمكن مجتمعك من معرفة كيفية استخدام التطبيق. يسمي Android هذا \"الوصول إلى بيانات الاستخدام\". في الشاشة التالية، ابحث عن myPlanet وفعّله.</string>
+    <string name="open_settings">فتح الإعدادات</string>
+    <string name="not_now">ليس الآن</string>
     <plurals name="reply_count">
         <item quantity="zero">الردود: %d</item>
         <item quantity="one">الردود: %d</item>
@@ -1476,4 +1486,8 @@
         <item quantity="other">%1$s (عدد مرات الفتح: %2$d)</item>
     </plurals>
 
+    <string name="course_not_finished_test">لا يزال في الخطوة %1$d اختبار يجب إجراؤه. أكمله لإنهاء الدورة.</string>
+    <string name="course_not_finished_survey">لا يزال في الخطوة %1$d استبيان يجب تعبئته. أكمله لإنهاء الدورة.</string>
+    <string name="course_not_finished_step">الخطوة %1$d لم تكتمل بعد. أكملها لإنهاء الدورة.</string>
+    <string name="go_to_step">انتقل إلى الخطوة</string>
 </resources>

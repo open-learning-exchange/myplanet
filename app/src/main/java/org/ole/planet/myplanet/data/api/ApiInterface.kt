@@ -69,5 +69,5 @@ interface ApiInterface {
     suspend fun checkAiProviders(@Url url: String?): Response<ResponseBody>
 
     @GET
-    suspend fun getConfiguration(@Url url: String?): Response<JsonObject>
+    suspend fun getConfiguration(@Url url: String?, @Tag noNetworkRetry: NoNetworkRetry? = null): Response<JsonObject>
 }

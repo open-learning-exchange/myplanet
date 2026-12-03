@@ -87,6 +87,7 @@
     <string name="author">Autor:</string>
     <string name="language_with_colon">Idioma:</string>
     <string name="subject">Asunto(s)*:</string>
+    <string name="subjects_colon">Asunto(s):</string>
     <string name="license">Licencia:</string>
     <string name="type">Tipo:</string>
     <string name="resource_colon">Recurso:</string>
@@ -124,6 +125,8 @@
     <string name="date">Fecha</string>
     <string name="birth_place">Lugar de nacimiento</string>
     <string name="clear_tags">Limpiar</string>
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="clear_filters">Borrar filtros</string>
     <string name="add_an_achievement">Agregar un logro</string>
     <string name="add_a_reference">Agregar una referencia</string>
     <string name="subjects">Asignaturas</string>
@@ -213,6 +216,7 @@
         <item>Gráfico/Imágenes</item>
         <item>Audio/Música/Libro</item>
         <item>Video</item>
+        <item>Juego</item>
     </string-array>
 
     <string-array name="resource_type">
@@ -319,6 +323,8 @@
     <string name="condition_and_treatment">Condición y tratamiento</string>
     <string name="observation">Observación y notas</string>
     <string name="diagnosis">Diagnóstico</string>
+    <string name="search_diagnoses">Buscar diagnósticos</string>
+    <string name="no_diagnosis_matches">Ningún diagnóstico coincide. Agrégalo en Otros diagnósticos más abajo.</string>
     <string name="treatments">Tratamientos</string>
     <string name="medications">Medicamentos</string>
     <string name="immunization">Fechas de Inmunización</string>
@@ -595,7 +601,6 @@
     <string name="all_files_downloaded_successfully">Todos los archivos se han descargado correctamente.</string>
     <string name="removed_from_mylibrary">Eliminado de miBiblioteca.</string>
     <string name="removed_from_mycourse">Eliminado de misCursos.</string>
-    <string name="please_allow_usages_permission_to_myplanet_app">Por favor, permite los permisos de uso a la aplicación myPlanet.</string>
     <string name="title_is_required">Se requiere un título.</string>
     <string name="no_data_available">No hay datos disponibles.</string>
     <string name="are_you_sure_you_want_to_leave_these_courses">¿Estás seguro de que quieres eliminar estos cursos?</string>
@@ -1030,6 +1035,7 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d total</string>
+    <string name="no_ratings_yet">Aún sin calificaciones</string>
     <string name="step_progress">Paso actual: %1$d de %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">Este examen tiene %d preguntas</string>
@@ -1442,6 +1448,10 @@
     <string name="add_cover_image">Añadir imagen de portada</string>
     <string name="change_cover_image">Cambiar imagen de portada</string>
     <string name="team_cover_image">Imagen de portada del equipo</string>
+    <string name="usage_access_title">Permitir acceso de uso</string>
+    <string name="usage_access_message">myPlanet informa a la Planet de tu comunidad cuánto tiempo se usa en este dispositivo, para que tu comunidad vea cómo se usa la aplicación. Android lo llama \"Acceso de uso\". En la siguiente pantalla, busca myPlanet y actívalo.</string>
+    <string name="open_settings">Abrir ajustes</string>
+    <string name="not_now">Ahora no</string>
     <plurals name="reply_count">
         <item quantity="one">%d respuesta</item>
         <item quantity="other">%d respuestas</item>
@@ -1451,4 +1461,8 @@
         <item quantity="other">%1$s (abierto %2$d veces)</item>
     </plurals>
 
+    <string name="course_not_finished_test">El paso %1$d todavía tiene una prueba pendiente. Complétala para terminar el curso.</string>
+    <string name="course_not_finished_survey">El paso %1$d todavía tiene una encuesta pendiente. Complétala para terminar el curso.</string>
+    <string name="course_not_finished_step">El paso %1$d aún no está terminado. Complétalo para terminar el curso.</string>
+    <string name="go_to_step">Ir al paso</string>
 </resources>
