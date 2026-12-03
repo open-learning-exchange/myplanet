@@ -40,6 +40,14 @@ class CourseRatingUtilsTest {
     }
 
     @Test
+    fun computeRatingDisplay_hasRatingsOnlyWhenSomeoneHasRated() {
+        assertEquals(false, CourseRatingUtils.computeRatingDisplay(null, null, null).hasRatings)
+        assertEquals(false, CourseRatingUtils.computeRatingDisplay(0f, 0, null).hasRatings)
+        assertEquals(true, CourseRatingUtils.computeRatingDisplay(4f, 1, null).hasRatings)
+        assertEquals(true, CourseRatingUtils.computeRatingDisplay(4.5f, null, null).hasRatings)
+    }
+
+    @Test
     fun computeRatingDisplay_withValidAverageAndTotal_returnsFormattedDisplay() {
         val display = CourseRatingUtils.computeRatingDisplay(4.5f, 100, null)
         assertEquals("4.50", display.averageText)

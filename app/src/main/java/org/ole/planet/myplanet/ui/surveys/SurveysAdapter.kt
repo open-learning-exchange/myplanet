@@ -13,6 +13,7 @@ import org.ole.planet.myplanet.databinding.RowSurveyBinding
 import org.ole.planet.myplanet.model.SurveyRow
 import org.ole.planet.myplanet.ui.submissions.SubmissionsAdapter
 import org.ole.planet.myplanet.utils.DiffUtils
+import org.ole.planet.myplanet.utils.MarkdownUtils
 import org.ole.planet.myplanet.utils.StableIdGenerator
 
 class SurveysAdapter(
@@ -89,7 +90,7 @@ class SurveysAdapter(
                 tvTitle.text = exam.name
                 if (exam.description?.isNotEmpty() == true) {
                     tvDescription.visibility = View.VISIBLE
-                    tvDescription.text = exam.description
+                    MarkdownUtils.setMarkdownText(tvDescription, exam.description.orEmpty())
                 } else {
                     tvDescription.visibility = View.GONE
                     tvDescription.text = null

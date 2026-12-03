@@ -1,7 +1,9 @@
 package org.ole.planet.myplanet.repository
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.google.gson.Gson
@@ -13,20 +15,24 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.selects.select
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.data.NetworkResult
 import org.ole.planet.myplanet.data.api.ApiClient
 import org.ole.planet.myplanet.data.api.ApiInterface
+import org.ole.planet.myplanet.data.api.NoNetworkRetry
 import org.ole.planet.myplanet.data.room.AppDatabase
 import org.ole.planet.myplanet.di.ApplicationScope
 import org.ole.planet.myplanet.di.PlainGson
@@ -60,8 +66,44 @@ class ConfigurationsRepositoryImpl @Inject constructor(
 ) : ConfigurationsRepository {
     private val serverAvailabilityCache = ConcurrentHashMap<String, Pair<Boolean, Long>>()
 
+    @VisibleForTesting
+    internal var hasActiveNetwork: () -> Boolean = {
+        context.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
+    }
+
     companion object {
         private const val TAG = "ConfigurationsRepository"
+        private val PRIMARY_GRACE = 500.milliseconds
+
+        internal suspend fun <T> preferPrimary(
+            primary: Deferred<T>,
+            alternatives: List<Deferred<T>>,
+            grace: Duration,
+            isSuccess: (T) -> Boolean
+        ): T {
+            val pending = (listOf(primary) + alternatives).toMutableList()
+            var primaryResult: T? = null
+            while (true) {
+                val (done, result) = select<Pair<Deferred<T>, T>> {
+                    pending.forEach { check -> check.onAwait { check to it } }
+                }
+                pending.remove(done)
+                if (done === primary) {
+                    if (isSuccess(result)) return result
+                    primaryResult = result
+                } else if (isSuccess(result)) {
+                    if (primary in pending) {
+                        val late = withTimeoutOrNull(grace) { primary.await() }
+                        if (late != null && isSuccess(late)) return late
+                    }
+                    return result
+                }
+                if (pending.isEmpty()) {
+                    @Suppress("UNCHECKED_CAST")
+                    return primaryResult as T
+                }
+            }
+        }
     }
 
     override suspend fun checkHealth(): HealthCheckResult {
@@ -272,22 +314,25 @@ class ConfigurationsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getMinApk(url: String, pin: String): ConfigurationsRepository.ConfigurationResult {
+        if (!hasActiveNetwork()) {
+            return ConfigurationsRepository.ConfigurationResult.Failure(unreachableServerMessage(url), url)
+        }
         val mapping = serverUrlMapper.processUrl(url)
         val urlsToTry = mutableListOf(url).apply { mapping.alternativeUrl?.let { add(it) } }
+        val noNetworkRetry = if (urlsToTry.size > 1) NoNetworkRetry else null
 
         return try {
-            val deferreds = urlsToTry.map { currentUrl ->
-                serviceScope.async { checkConfigurationUrl(currentUrl, pin) }
+            val checks = urlsToTry.map { currentUrl ->
+                serviceScope.async { checkConfigurationUrl(currentUrl, pin, noNetworkRetry) }
             }
 
             val result = try {
-                val allResults = deferreds.awaitAll()
-                allResults.firstOrNull { it is UrlCheckResult.Success }
-                    ?: allResults.firstOrNull()
-                    ?: UrlCheckResult.Failure(url)
+                preferPrimary(checks.first(), checks.drop(1), PRIMARY_GRACE) { it is UrlCheckResult.Success }
             } catch (e: Exception) {
                 Log.e(TAG, "Configuration URL check failed", e)
                 UrlCheckResult.Failure(url)
+            } finally {
+                checks.forEach { it.cancel() }
             }
 
             when (result) {
@@ -296,12 +341,7 @@ class ConfigurationsRepositoryImpl @Inject constructor(
                     ConfigurationsRepository.ConfigurationResult.Success(result.id, result.code, result.url, url, isAlternativeUrl)
                 }
                 is UrlCheckResult.Failure -> {
-                    val errorMessage = when (NetworkUtils.extractProtocol(url)) {
-                        context.getString(R.string.http_protocol) -> context.getString(R.string.device_couldn_t_reach_local_server)
-                        context.getString(R.string.https_protocol) -> context.getString(R.string.device_couldn_t_reach_nation_server)
-                        else -> context.getString(R.string.device_couldn_t_reach_local_server)
-                    }
-                    ConfigurationsRepository.ConfigurationResult.Failure(errorMessage, url)
+                    ConfigurationsRepository.ConfigurationResult.Failure(unreachableServerMessage(url), url)
                 }
             }
         } catch (e: Exception) {
@@ -310,12 +350,18 @@ class ConfigurationsRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun checkConfigurationUrl(currentUrl: String, pin: String): UrlCheckResult {
+    private fun unreachableServerMessage(url: String): String = when (NetworkUtils.extractProtocol(url)) {
+        context.getString(R.string.http_protocol) -> context.getString(R.string.device_couldn_t_reach_local_server)
+        context.getString(R.string.https_protocol) -> context.getString(R.string.device_couldn_t_reach_nation_server)
+        else -> context.getString(R.string.device_couldn_t_reach_local_server)
+    }
+
+    private suspend fun checkConfigurationUrl(currentUrl: String, pin: String, noNetworkRetry: NoNetworkRetry?): UrlCheckResult {
         return try {
             val versionsUrl = "$currentUrl/versions"
 
             val versionsResponse = withTimeout(15_000.milliseconds) {
-                apiInterface.getConfiguration(versionsUrl)
+                apiInterface.getConfiguration(versionsUrl, noNetworkRetry)
             }
 
             if (versionsResponse.isSuccessful) {
@@ -326,7 +372,7 @@ class ConfigurationsRepositoryImpl @Inject constructor(
                 if (minApkVersion != null && VersionUtils.isVersionAllowed(currentVersion, minApkVersion)) {
                     val couchdbURL = buildCouchdbUrl(currentUrl, pin)
 
-                    fetchConfiguration(couchdbURL)?.let { (id, code) ->
+                    fetchConfiguration(couchdbURL, noNetworkRetry)?.let { (id, code) ->
                         return UrlCheckResult.Success(id, code, currentUrl)
                     } ?: run {}
                 }
@@ -341,11 +387,11 @@ class ConfigurationsRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun fetchConfiguration(couchdbURL: String): Pair<String, String>? {
+    private suspend fun fetchConfiguration(couchdbURL: String, noNetworkRetry: NoNetworkRetry? = null): Pair<String, String>? {
         return try {
             val configUrl = "${getUrl(couchdbURL)}/configurations/_all_docs?include_docs=true"
             val configResponse = withTimeout(15_000.milliseconds) {
-                apiInterface.getConfiguration(configUrl)
+                apiInterface.getConfiguration(configUrl, noNetworkRetry)
             }
 
             if (configResponse.isSuccessful) {
