@@ -435,4 +435,17 @@ class SharedPrefManagerTest {
         verify { mockEditor.apply() }
     }
 
+    @Test
+    fun `course step chat id is stored per user and per step and read back by the same key`() {
+        val keys = mutableListOf<String>()
+        every { mockEditor.putString(capture(keys), any()) } returns mockEditor
+
+        sharedPrefManager.setCourseStepChatId("shika", "step-1", "chat-a")
+        sharedPrefManager.setCourseStepChatId("shika", "step-2", "chat-b")
+        sharedPrefManager.setCourseStepChatId("okuro", "step-1", "chat-c")
+
+        assertEquals(3, keys.toSet().size)
+        every { mockSharedPreferences.getString(keys[0], null) } returns "chat-a"
+        assertEquals("chat-a", sharedPrefManager.getCourseStepChatId("shika", "step-1"))
+    }
 }

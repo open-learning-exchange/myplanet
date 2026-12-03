@@ -67,6 +67,58 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `restoreChat loads the user's saved conversation into the selection`() = runTest(testDispatcher) {
+        val turn = Conversation().apply { query = "What is Planet?"; response = "A learning platform" }
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns listOf(
+            ChatHistory().apply { _id = "chat1"; _rev = "2-abc"; aiProvider = "openai"; conversations = listOf(turn) }
+        )
+
+        assertTrue(viewModel.restoreChat("chat1", "shika"))
+
+        assertEquals(listOf(turn), viewModel.selectedChatHistory.value)
+        assertEquals("chat1", viewModel.selectedId.value)
+        assertEquals("2-abc", viewModel.selectedRev.value)
+        assertEquals("openai", viewModel.selectedAiProvider.value)
+    }
+
+    @Test
+    fun `restoreChat can hide the course context sent with the first question`() = runTest(testDispatcher) {
+        val first = Conversation().apply {
+            query = "[Context: Course \"Challenge course\", Step 3: \"Report\". Content: Write ![](img.png)]\n\nWhat should my report include?"
+            response = "Describe what you learned"
+        }
+        val second = Conversation().apply { query = "Thanks"; response = "You're welcome" }
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns listOf(
+            ChatHistory().apply { _id = "chat1"; conversations = listOf(first, second) }
+        )
+
+        viewModel.restoreChat("chat1", "shika", hideCourseContext = true)
+
+        assertEquals(
+            listOf("What should my report include?", "Thanks"),
+            viewModel.selectedChatHistory.value?.map { it.query }
+        )
+        assertEquals("Describe what you learned", viewModel.selectedChatHistory.value?.first()?.response)
+    }
+
+    @Test
+    fun `stripCourseContext leaves ordinary questions untouched`() {
+        assertEquals("What is [this]?", ChatViewModel.stripCourseContext("What is [this]?"))
+        assertEquals("[Context: unterminated", ChatViewModel.stripCourseContext("[Context: unterminated"))
+        assertNull(ChatViewModel.stripCourseContext(null))
+    }
+
+    @Test
+    fun `restoreChat leaves the selection empty when the conversation is not the user's`() = runTest(testDispatcher) {
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns emptyList()
+
+        assertFalse(viewModel.restoreChat("chat1", "shika"))
+
+        assertNull(viewModel.selectedChatHistory.value)
+        assertEquals("", viewModel.selectedId.value)
+    }
+
+    @Test
     fun `shouldFetchAiProviders returns true when aiProviders is null and aiProvidersLoading is false`() {
         assertTrue(viewModel.shouldFetchAiProviders())
     }
