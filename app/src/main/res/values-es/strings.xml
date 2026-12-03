@@ -1457,4 +1457,8 @@
         <item quantity="other">%1$s (abierto %2$d veces)</item>
     </plurals>
 
+    <string name="course_not_finished_test">El paso %1$d todavía tiene una prueba pendiente. Complétala para terminar el curso.</string>
+    <string name="course_not_finished_survey">El paso %1$d todavía tiene una encuesta pendiente. Complétala para terminar el curso.</string>
+    <string name="course_not_finished_step">El paso %1$d aún no está terminado. Complétalo para terminar el curso.</string>
+    <string name="go_to_step">Ir al paso</string>
 </resources>

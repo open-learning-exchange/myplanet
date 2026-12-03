@@ -1476,4 +1476,8 @@
         <item quantity="other">%1$s (opened %2$d times)</item>
     </plurals>
 
+    <string name="course_not_finished_test">Step %1$d still has a test to take. Complete it to finish the course.</string>
+    <string name="course_not_finished_survey">Step %1$d still has a survey to fill in. Complete it to finish the course.</string>
+    <string name="course_not_finished_step">Step %1$d isn\'t finished yet. Complete it to finish the course.</string>
+    <string name="go_to_step">Go to step</string>
 </resources>
