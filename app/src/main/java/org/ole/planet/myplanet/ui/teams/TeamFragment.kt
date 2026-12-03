@@ -383,6 +383,9 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
     }
 
     private fun observeTeamData() {
+        collectLatestWhenStarted(viewModel.visitCountsSyncing) { syncing ->
+            teamListAdapter.setVisitCountsSyncing(syncing)
+        }
         collectLatestWhenStarted(viewModel.teamData) { teamDataList ->
             teamListAdapter.submitList(teamDataList) { revealCreatedTeam(teamDataList) }
             showNoResultsMessage(teamDataList.isEmpty(), binding.etSearch.text?.toString().orEmpty().trim())
