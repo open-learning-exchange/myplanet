@@ -38,7 +38,6 @@ fun EditText.textChanges(): Flow<CharSequence?> {
     }.onStart { emit(text?.toString()) }
 }
 
-/** Shows [clearButton] only while the field has text; tapping it empties the field (keeping focus so search listeners react). */
 fun EditText.bindClearButton(clearButton: View) {
     clearButton.visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
     addTextChangedListener(object : TextWatcher {
