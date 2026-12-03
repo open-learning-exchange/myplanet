@@ -114,7 +114,7 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
     }
 
     private fun handleLibraryNotFound() {
-        Toast.makeText(requireContext(), "Resource not found", Toast.LENGTH_LONG).show()
+        Toast.makeText(requireContext(), R.string.resource_not_found, Toast.LENGTH_LONG).show()
         FragmentNavigator.popBackStack(parentFragmentManager)
     }
 

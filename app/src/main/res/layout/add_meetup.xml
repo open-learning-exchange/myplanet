@@ -56,7 +56,7 @@
                         android:id="@+id/et_link"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Link"
+                        android:hint="@string/link"
                         android:textColor="@color/daynight_textColor"
                         android:backgroundTint="@color/hint_color" />
                 </com.google.android.material.textfield.TextInputLayout>

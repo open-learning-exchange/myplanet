@@ -126,7 +126,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         }
 
         override fun onError(error: String?) {
-            Utilities.toast(requireContext(), "Recording error: ${error.orEmpty()}")
+            Utilities.toast(requireContext(), getString(R.string.recording_error, error.orEmpty()))
             NotificationUtils.cancel(requireContext(), NotificationUtils.RECORDING_NOTIFICATION_ID)
             binding.fabRecord.setImageResource(R.drawable.ic_mic)
         }
@@ -180,7 +180,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
             ResourceType.PDF -> setupPdfViewer()
             ResourceType.IMAGE -> setupImageViewer()
             ResourceType.TEXT, ResourceType.MARKDOWN, ResourceType.CSV -> setupTextViewer()
-            else -> Utilities.toast(requireContext(), "Unsupported file type")
+            else -> Utilities.toast(requireContext(), getString(R.string.unsupported_file_type))
         }
     }
 

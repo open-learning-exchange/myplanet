@@ -222,7 +222,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
 
     private fun updateStepDisplay(position: Int) {
         if (position == 0) {
-            binding.tvStep.text = "Course Details"
+            binding.tvStep.setText(R.string.course_details)
         } else {
             setStepText(position, steps.size)
         }
@@ -528,17 +528,17 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
 
                 viewModel.loadCourse(cId, forceRefresh = true)
 
-                val statusMessage = if (isJoined) {
-                    getString(R.string.removed_from)
+                val statusRes = if (isJoined) {
+                    R.string.course_removed_from
                 } else {
-                    getString(R.string.added_to)
+                    R.string.course_added_to
                 }
 
-                Utilities.toast(activity, "course $statusMessage ${getString(R.string.my_courses)}")
+                Utilities.toast(activity, getString(statusRes, getString(R.string.my_courses)))
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 Log.w(TAG, "addRemoveCourse failed", e)
-                Utilities.toast(activity, "Failed to update course: ${e.message}")
+                Utilities.toast(activity, getString(R.string.failed_to_update_course, e.message))
             }
         }
     }

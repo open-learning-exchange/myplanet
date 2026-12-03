@@ -617,7 +617,7 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
             prefData.getLastSync(), timeProvider.now(), maxDays
         ) ?: return false
         val alertDialogBuilder = AlertDialog.Builder(this, R.style.AlertDialogTheme)
-        alertDialogBuilder.setMessage("${getString(R.string.it_has_been_more_than)}${(daysDiff - 1)}${getString(R.string.days_since_you_last_synced_this_device)}${getString(R.string.connect_it_to_the_server_over_wifi_and_sync_it_to_reactivate_this_tablet)}")
+        alertDialogBuilder.setMessage(getString(R.string.device_not_synced_warning, daysDiff - 1))
         alertDialogBuilder.setPositiveButton(R.string.okay) { _: DialogInterface?, _: Int ->
             Toast.makeText(applicationContext, getString(R.string.connect_to_the_server_over_wifi_and_sync_your_device_to_continue), Toast.LENGTH_LONG).show()
         }
