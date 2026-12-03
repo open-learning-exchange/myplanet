@@ -144,6 +144,7 @@
                                 android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/ltInputName"
                         android:layout_width="match_parent"
@@ -277,7 +278,6 @@
                         android:textSize="12sp"
                         android:theme="@style/PrimaryFlatButton" />
                 </LinearLayout>
-
             </androidx.constraintlayout.widget.ConstraintLayout>
 
             <LinearLayout
