@@ -26,6 +26,10 @@ sealed interface RatingPromptDecision {
     object Skip : RatingPromptDecision
 }
 
+enum class StepRequirement { TEST, SURVEY, VISIT }
+
+data class UnfinishedStep(val stepNumber: Int, val requirement: StepRequirement)
+
 sealed interface TakeCourseUiState {
     object Loading : TakeCourseUiState
     object NotFound : TakeCourseUiState
@@ -63,6 +67,28 @@ class TakeCourseViewModel @Inject constructor(
     suspend fun getBlockingStepIndex(steps: List<CourseStep?>?, userModel: UserEntity?, courseId: String?): Int {
         progressRepository.saveEarnedExamPasses(steps, userModel?.id, userModel?.planetCode, userModel?.parentCode, courseId)
         return progressRepository.getBlockingStepIndex(steps, userModel?.id, courseId)
+    }
+
+    suspend fun findUnfinishedStep(steps: List<CourseStep?>, userId: String?, courseId: String?): UnfinishedStep? {
+        if (steps.isEmpty() || courseId.isNullOrEmpty()) return null
+        val completedSteps = coursesRepository.getCurrentProgress(steps, userId, courseId)
+        if (completedSteps >= steps.size) return null
+        val stepId = steps[completedSteps]?.id ?: return UnfinishedStep(completedSteps + 1, StepRequirement.VISIT)
+        val stepData = try {
+            coursesRepository.getCourseStepData(stepId, userId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to read step ${completedSteps + 1} of course $courseId", e)
+            null
+        }
+        val requirement = when {
+            stepData == null -> StepRequirement.VISIT
+            stepData.stepExams.isNotEmpty() && !stepData.hasExam -> StepRequirement.TEST
+            stepData.stepSurvey.isNotEmpty() && !stepData.hasSurvey -> StepRequirement.SURVEY
+            else -> StepRequirement.VISIT
+        }
+        return UnfinishedStep(completedSteps + 1, requirement)
     }
 
     suspend fun getCourseStepData(stepId: String, userId: String?): CourseStepData {
