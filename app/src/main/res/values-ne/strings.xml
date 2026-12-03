@@ -1462,4 +1462,5 @@
     <string name="course_not_finished_survey">चरण %1$d मा अझै सर्वेक्षण भर्न बाँकी छ। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
     <string name="course_not_finished_step">चरण %1$d अझै पूरा भएको छैन। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
     <string name="go_to_step">चरणमा जानुहोस्</string>
+    <string name="resource_has_no_file">यो स्रोतमा कुनै फाइल संलग्न छैन, त्यसैले खोल्न वा डाउनलोड गर्न केही छैन। यसको विवरण तल छ।</string>
 </resources>
