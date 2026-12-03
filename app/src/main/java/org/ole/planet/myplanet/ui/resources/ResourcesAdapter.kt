@@ -241,7 +241,7 @@ class ResourcesAdapter(
         if (flatPayloads.contains(PAYLOAD_SELECTION) || flatPayloads.contains(PAYLOAD_IDENTITY)) {
             when (holder) {
                 is GridViewHolder -> {
-                    bindSelectionAndDownload(holder.binding.checkbox, holder.binding.ivDownloaded, model)
+                    bindSelectionAndDownload(holder.binding.checkbox, holder.binding.ivDownloaded, model, holder.binding.badgeDownloaded)
                     if (flatPayloads.contains(PAYLOAD_IDENTITY)) bindClicks(holder.itemView, holder.binding.checkbox, model)
                 }
                 is ListViewHolder -> {
@@ -263,7 +263,7 @@ class ResourcesAdapter(
         val type = ResourcesMediaType.classify(model.library)
         binding.title.text = model.item.title
         binding.tvMeta.text = ResourcesCardBinder.buildMetaLine(context, type, model.library.language, fileSize = null, mediaType = model.library.mediaType)
-        bindSelectionAndDownload(binding.checkbox, binding.ivDownloaded, model)
+        bindSelectionAndDownload(binding.checkbox, binding.ivDownloaded, model, binding.badgeDownloaded)
         bindClicks(holder.itemView, binding.checkbox, model)
         ResourcesCardBinder.setCoverColor(binding.coverContainer, type)
         binding.ivTypeIcon.setImageResource(ResourcesCardBinder.typeIconRes(type))
@@ -367,10 +367,15 @@ class ResourcesAdapter(
         return ResourcesCardBinder.cachedFileLength(file, dispatcherProvider, fileLengthCache)
     }
 
-    private fun bindSelectionAndDownload(checkbox: CheckBox, ivDownloaded: ImageView, model: ResourceListModel) {
+    private fun bindSelectionAndDownload(checkbox: CheckBox, ivDownloaded: ImageView, model: ResourceListModel, badge: View = ivDownloaded) {
         checkbox.isChecked = selectedItemIds.contains(model.item.id)
         checkbox.visibility = if (isGuest) View.GONE else View.VISIBLE
 
+        if (!model.library.hasFile()) {
+            badge.visibility = View.INVISIBLE
+            return
+        }
+        badge.visibility = View.VISIBLE
         val isResourceOpened = openedResourceIds.contains(model.item.id) || model.isOpened
         val isOffline = model.item.isOffline || locallyOfflineIds.contains(model.item.id) || model.isLocallyOffline
 

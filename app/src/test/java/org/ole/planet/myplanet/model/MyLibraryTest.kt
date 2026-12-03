@@ -162,4 +162,12 @@ class MyLibraryTest {
         assertEquals("http://newserver:5984/resources/res_1/file.pdf", result2?.resourceRemoteAddress)
         assertEquals("file.pdf", result2?.resourceLocalAddress)
     }
+
+    @Test
+    fun `hasFile is false only for a non-HTML resource without a file address`() {
+        org.junit.Assert.assertFalse(MyLibrary().apply { mediaType = "image"; resourceLocalAddress = null }.hasFile())
+        org.junit.Assert.assertFalse(MyLibrary().apply { mediaType = null; resourceLocalAddress = "" }.hasFile())
+        org.junit.Assert.assertTrue(MyLibrary().apply { mediaType = "video"; resourceLocalAddress = "clip.mp4" }.hasFile())
+        org.junit.Assert.assertTrue(MyLibrary().apply { mediaType = "HTML"; resourceLocalAddress = null }.hasFile())
+    }
 }
