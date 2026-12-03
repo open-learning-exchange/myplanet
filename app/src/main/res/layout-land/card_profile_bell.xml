@@ -111,6 +111,7 @@
                 android:textColor="@color/dashboard_ink_2"
                 android:textSize="11sp" />
         </LinearLayout>
+
         <TextView
             android:id="@+id/rail_sync_now"
             android:layout_width="wrap_content"
