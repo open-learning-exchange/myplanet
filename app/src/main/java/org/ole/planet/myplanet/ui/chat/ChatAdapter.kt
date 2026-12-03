@@ -17,6 +17,7 @@ import org.ole.planet.myplanet.databinding.ItemChatLoadMoreBinding
 import org.ole.planet.myplanet.databinding.ItemUserMessageBinding
 import org.ole.planet.myplanet.model.ChatMessage
 import org.ole.planet.myplanet.utils.DiffUtils
+import org.ole.planet.myplanet.utils.MarkdownUtils
 import org.ole.planet.myplanet.utils.Utilities
 
 class ChatAdapter(
@@ -72,11 +73,13 @@ class ChatAdapter(
             textAiMessageBinding.textGchatMessageOther.visibility = View.VISIBLE
             cancelAnimation?.invoke()
             if (responseSource == ChatMessage.RESPONSE_SOURCE_NETWORK) {
+                val rendered = MarkdownUtils.parseMarkdown(context, response)
                 if (shouldAnimate) {
                     textAiMessageBinding.textGchatMessageOther.text = context.getString(R.string.empty_text)
                     var lastLineCount = -1
                     cancelAnimation = onAnimateTyping(response, { text ->
-                        textAiMessageBinding.textGchatMessageOther.text = text
+                        textAiMessageBinding.textGchatMessageOther.text =
+                            rendered.subSequence(0, revealedLength(text.length, response.length, rendered.length))
                         textAiMessageBinding.textGchatMessageOther.doOnLayout { view ->
                             val lines = (view as android.widget.TextView).lineCount
                             if (lines != lastLineCount || text.length == response.length) {
@@ -87,14 +90,15 @@ class ChatAdapter(
                             }
                         }
                     }, {
+                        MarkdownUtils.setParsedMarkdown(textAiMessageBinding.textGchatMessageOther, rendered)
                         markAnimated()
                     })
                 } else {
-                    textAiMessageBinding.textGchatMessageOther.text = response
+                    MarkdownUtils.setParsedMarkdown(textAiMessageBinding.textGchatMessageOther, rendered)
                 }
             } else if (responseSource == ChatMessage.RESPONSE_SOURCE_SHARED_VIEW_MODEL) {
                 if (response.isNotEmpty()) {
-                    textAiMessageBinding.textGchatMessageOther.text = response
+                    MarkdownUtils.setMarkdownText(textAiMessageBinding.textGchatMessageOther, response)
                 } else {
                     textAiMessageBinding.textGchatMessageOther.visibility = View.GONE
                 }
@@ -103,6 +107,13 @@ class ChatAdapter(
                 copyToClipboard(response)
                 true
             }
+        }
+    }
+
+    companion object {
+        internal fun revealedLength(revealed: Int, rawLength: Int, renderedLength: Int): Int {
+            if (rawLength <= 0 || revealed >= rawLength) return renderedLength
+            return (revealed.toLong() * renderedLength / rawLength).toInt().coerceIn(0, renderedLength)
         }
     }
 

@@ -1,7 +1,5 @@
 package org.ole.planet.myplanet.repository
 
-import org.junit.Assert.assertNull
-import okhttp3.MediaType.Companion.toMediaType
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -14,11 +12,13 @@ import java.net.UnknownHostException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test

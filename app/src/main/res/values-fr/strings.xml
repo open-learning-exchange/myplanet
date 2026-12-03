@@ -125,6 +125,8 @@
     <string name="date">Date</string>
     <string name="birth_place">Lieu de naissance</string>
     <string name="clear_tags">Effacer</string>
+    <string name="clear_search">Effacer la recherche</string>
+    <string name="clear_filters">Effacer les filtres</string>
     <string name="add_an_achievement">Ajouter une réalisation</string>
     <string name="add_a_reference">Ajouter une référence</string>
     <string name="subjects">Sujets</string>
@@ -215,6 +217,7 @@
         <item>Graphique/Images</item>
         <item>Audio/Musique/Livre</item>
         <item>Vidéo</item>
+        <item>Jeu</item>
     </string-array>
 
     <string-array name="resource_type">
@@ -599,7 +602,6 @@
     <string name="all_files_downloaded_successfully">Tous les fichiers ont été téléchargés avec succès</string>
     <string name="removed_from_mylibrary">Supprimé de ma bibliothèque</string>
     <string name="removed_from_mycourse">Supprimé de mon cours</string>
-    <string name="please_allow_usages_permission_to_myplanet_app">Veuillez autoriser les permissions d\'utilisation pour l\'application myPlanet.</string>
     <string name="title_is_required">Le titre est requis</string>
     <string name="no_data_available">Aucune donnée disponible</string>
     <string name="are_you_sure_you_want_to_leave_these_courses">Êtes-vous sûr de vouloir quitter ces cours ?</string>
@@ -1451,6 +1453,10 @@
     <string name="change_cover_image">Changer l\'image de couverture</string>
     <string name="team_cover_image">Image de couverture de l\'équipe</string>
     <string name="course_details">Détails du cours</string>
+    <string name="usage_access_title">Autoriser l\'accès aux données d\'utilisation</string>
+    <string name="usage_access_message">myPlanet indique à la Planet de votre communauté combien de temps il est utilisé sur cet appareil, afin que votre communauté voie comment l\'application est utilisée. Android appelle cela \"Accès aux données d\'utilisation\". Sur l\'écran suivant, trouvez myPlanet et activez-le.</string>
+    <string name="open_settings">Ouvrir les paramètres</string>
+    <string name="not_now">Plus tard</string>
     <plurals name="reply_count">
         <item quantity="one">%d réponse</item>
         <item quantity="many">%d réponses</item>
@@ -1462,4 +1468,8 @@
         <item quantity="other">%1$s (ouvert %2$d fois)</item>
     </plurals>
 
+    <string name="course_not_finished_test">L\'étape %1$d a encore un test à passer. Terminez-le pour finir le cours.</string>
+    <string name="course_not_finished_survey">L\'étape %1$d a encore un sondage à remplir. Terminez-le pour finir le cours.</string>
+    <string name="course_not_finished_step">L\'étape %1$d n\'est pas encore terminée. Terminez-la pour finir le cours.</string>
+    <string name="go_to_step">Aller à l\'étape</string>
 </resources>

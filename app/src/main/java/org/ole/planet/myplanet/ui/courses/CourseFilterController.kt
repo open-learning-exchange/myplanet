@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.model.TagEntity
+import org.ole.planet.myplanet.ui.components.setSortFilterBarVisible
+import org.ole.planet.myplanet.utils.bindClearButton
 
 data class FilterState(
     val searchText: String,
@@ -55,6 +57,7 @@ class CourseFilterController(
         scrollChipFilter = rootView.findViewById(R.id.scroll_chip_filter) ?: (rootView.findViewById<View>(R.id.chip_filter_row)?.parent as? View)
         layoutViewToggle = rootView.findViewById(R.id.layout_view_toggle) ?: (rootView.findViewById<View>(R.id.toggle_grid)?.parent as? View)
         setupSearchWatcher()
+        rootView.findViewById<View>(R.id.btn_clear_search)?.let { etSearch.bindClearButton(it) }
     }
 
     fun setProgressFilter(value: String) {
@@ -187,7 +190,7 @@ class CourseFilterController(
             rootView.findViewById<View>(R.id.toggle_grid)?.visibility = visibility
             rootView.findViewById<View>(R.id.toggle_list)?.visibility = visibility
         }
-        rootView.findViewById<View>(R.id.sort_filter_capsule)?.visibility = visibility
+        rootView.findViewById<View>(R.id.sort_filter_capsule)?.setSortFilterBarVisible(visible)
         if (!visible) tvSelected.visibility = View.GONE
     }
 

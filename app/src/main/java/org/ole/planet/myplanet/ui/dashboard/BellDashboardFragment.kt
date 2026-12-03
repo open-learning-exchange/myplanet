@@ -345,6 +345,9 @@ class BellDashboardFragment : BaseDashboardFragment() {
         binding.homeCardLibrary.myLibraryImageButton.setOnClickListener { openLibraryAction() }
         binding.homeCardCourses.myCoursesImageButton.setOnClickListener { openCoursesAction() }
         binding.fabMyActivity.setOnClickListener { openHelperFragment(ActivitiesFragment()) }
+        binding.cardProfileBell.railSyncNow?.setOnClickListener {
+            (activity as? DashboardElementActivity)?.logSyncInSharedPrefs()
+        }
         binding.homeCardMyLife.myLifeImageButton.setOnClickListener { homeItemClickListener?.openCallFragment(LifeFragment()) }
     }
 

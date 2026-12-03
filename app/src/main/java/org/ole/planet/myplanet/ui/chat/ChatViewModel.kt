@@ -231,6 +231,24 @@ class ChatViewModel @Inject constructor(
     fun setSelectedAiProvider(aiProvider: String?) {
         _selectedAiProvider.value = aiProvider
     }
+    suspend fun restoreChat(chatId: String, userName: String?, hideCourseContext: Boolean = false): Boolean {
+        val chat = chatRepository.getChatHistoryForUser(userName).firstOrNull { it._id == chatId } ?: return false
+        val conversations = chat.conversations.orEmpty()
+        _selectedChatHistory.value = if (hideCourseContext) {
+            conversations.map { turn ->
+                Conversation().apply {
+                    query = stripCourseContext(turn.query)
+                    response = turn.response
+                }
+            }
+        } else {
+            conversations
+        }
+        _selectedId.value = chatId
+        _selectedRev.value = chat._rev.orEmpty()
+        _selectedAiProvider.value = chat.aiProvider
+        return true
+    }
     fun setAiProviders(providers: Map<String, Boolean>?) {
         _aiProviders.value = providers
     }
@@ -292,17 +310,17 @@ class ChatViewModel @Inject constructor(
     val chatRequest: StateFlow<ChatRequestState> = _chatRequest.asStateFlow()
     private var nextRequestId = 0L
 
-    fun sendChat(query: String, displayQuery: String, userName: String?, aiProvider: AiProvider,
+    fun sendChat(query: String, context: String?, userName: String?, aiProvider: AiProvider,
         conversationId: String, rev: String, refreshRev: Boolean, beforeSend: suspend () -> Unit = {}
     ): Boolean {
         if (_chatRequest.value is ChatRequestState.Sending) return false
         val requestId = ++nextRequestId
-        _chatRequest.value = ChatRequestState.Sending(requestId, displayQuery)
+        _chatRequest.value = ChatRequestState.Sending(requestId, query)
         viewModelScope.launch {
             val result = try {
                 beforeSend()
                 if (conversationId.isEmpty()) {
-                    chatRepository.sendNewChatRequest(query, userName, aiProvider)
+                    chatRepository.sendNewChatRequest(query, userName, aiProvider, context)
                 } else {
                     val latestRev = if (refreshRev) {
                         try {
@@ -322,7 +340,7 @@ class ChatViewModel @Inject constructor(
             } catch (e: Exception) {
                 ChatResult.Error(e.message ?: "")
             }
-            _chatRequest.value = ChatRequestState.Done(requestId, displayQuery, result)
+            _chatRequest.value = ChatRequestState.Done(requestId, query, result)
         }
         return true
     }
@@ -344,5 +362,16 @@ class ChatViewModel @Inject constructor(
     }
     fun extractSharedViewInIds(shares: List<NewsShare>): Map<String, Set<String>> {
         return chatRepository.extractSharedViewInIds(shares)
+    }
+
+    companion object {
+        private const val COURSE_CONTEXT_START = "[Context: "
+        private const val COURSE_CONTEXT_END = "]\n\n"
+
+        fun stripCourseContext(query: String?): String? {
+            if (query == null || !query.startsWith(COURSE_CONTEXT_START)) return query
+            val end = query.indexOf(COURSE_CONTEXT_END)
+            return if (end < 0) query else query.substring(end + COURSE_CONTEXT_END.length)
+        }
     }
 }

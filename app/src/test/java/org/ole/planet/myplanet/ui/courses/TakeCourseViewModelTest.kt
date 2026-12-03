@@ -18,7 +18,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.ole.planet.myplanet.model.CourseStep
+import org.ole.planet.myplanet.model.CourseStepData
 import org.ole.planet.myplanet.model.MyCourse
+import org.ole.planet.myplanet.model.StepExam
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.ActivitiesRepository
 import org.ole.planet.myplanet.repository.CoursesRepository
@@ -293,5 +295,60 @@ class TakeCourseViewModelTest {
         viewModel.logCourseVisit("c1", "Title", "alice")
 
         coVerify(exactly = 1) { activitiesRepository.logCourseVisit("c1", "Title", "alice") }
+    }
+
+    private val twoSteps = listOf(CourseStep(id = "step_1"), CourseStep(id = "step_2"))
+
+    private fun stepData(stepId: String, surveys: List<StepExam> = emptyList(), exams: List<StepExam> = emptyList(), done: Boolean = false) =
+        CourseStepData(
+            step = CourseStep(id = stepId),
+            resources = emptyList(),
+            stepExams = exams,
+            stepSurvey = surveys,
+            userHasCourse = true,
+            hasExam = done,
+            hasSurvey = done
+        )
+
+    @Test
+    fun findUnfinishedStep_pointsAtTheStepWhoseSurveyIsStillOpen() = runTest {
+        coEvery { coursesRepository.getCurrentProgress(twoSteps, "user_1", courseId) } returns 1
+        coEvery { coursesRepository.getCourseStepData("step_2", "user_1") } returns
+            stepData("step_2", surveys = listOf(StepExam(id = "survey_1")))
+
+        val unfinished = viewModel.findUnfinishedStep(twoSteps, "user_1", courseId)
+
+        assertEquals(UnfinishedStep(2, StepRequirement.SURVEY), unfinished)
+    }
+
+    @Test
+    fun findUnfinishedStep_namesAnUntakenTest() = runTest {
+        coEvery { coursesRepository.getCurrentProgress(twoSteps, "user_1", courseId) } returns 0
+        coEvery { coursesRepository.getCourseStepData("step_1", "user_1") } returns
+            stepData("step_1", exams = listOf(StepExam(id = "exam_1")))
+
+        assertEquals(UnfinishedStep(1, StepRequirement.TEST), viewModel.findUnfinishedStep(twoSteps, "user_1", courseId))
+    }
+
+    @Test
+    fun findUnfinishedStep_isNullWhenEveryStepIsComplete() = runTest {
+        coEvery { coursesRepository.getCurrentProgress(twoSteps, "user_1", courseId) } returns 2
+
+        assertEquals(null, viewModel.findUnfinishedStep(twoSteps, "user_1", courseId))
+        coVerify(exactly = 0) { coursesRepository.getCourseStepData(any(), any()) }
+    }
+
+    @Test
+    fun findUnfinishedStep_fallsBackToTheStepItselfWhenItsDataCannotBeRead() = runTest {
+        coEvery { coursesRepository.getCurrentProgress(twoSteps, "user_1", courseId) } returns 1
+        coEvery { coursesRepository.getCourseStepData("step_2", "user_1") } throws IllegalStateException("Step not found")
+
+        assertEquals(UnfinishedStep(2, StepRequirement.VISIT), viewModel.findUnfinishedStep(twoSteps, "user_1", courseId))
+    }
+
+    @Test
+    fun findUnfinishedStep_skipsTheCheckWithoutACourseOrSteps() = runTest {
+        assertEquals(null, viewModel.findUnfinishedStep(emptyList(), "user_1", courseId))
+        assertEquals(null, viewModel.findUnfinishedStep(twoSteps, "user_1", null))
     }
 }
