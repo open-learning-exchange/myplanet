@@ -18,6 +18,7 @@ import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -596,11 +597,8 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     }
 
     private fun setButtonText() {
-        if (currentIndex == (questions?.size?.minus(1) ?: 0)) {
-            binding.btnSubmit.setText(R.string.finish)
-        } else {
-            binding.btnSubmit.setText(R.string.submit)
-        }
+        val isLastQuestion = currentIndex == (questions?.size?.minus(1) ?: 0)
+        binding.btnSubmit.setText(submitButtonLabel(isLastQuestion, type))
     }
 
     private fun otherChoice(): JsonObject =
@@ -931,6 +929,13 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     internal enum class SurveyStart { CONTINUE_RESTORED, START_SESSION, ASK_RESUME }
 
     internal companion object {
+        @StringRes
+        internal fun submitButtonLabel(isLastQuestion: Boolean, type: String?): Int = when {
+            isLastQuestion -> R.string.finish
+            type == "exam" -> R.string.submit
+            else -> R.string.next
+        }
+
         internal fun surveyStart(restored: Submission?, existing: Submission?, isTeam: Boolean): SurveyStart = when {
             restored != null -> SurveyStart.CONTINUE_RESTORED
             existing == null || isTeam -> SurveyStart.START_SESSION
