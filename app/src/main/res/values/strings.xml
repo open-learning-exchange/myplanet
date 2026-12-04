@@ -75,6 +75,7 @@
     <string name="female">female</string>
     <string name="gender">Gender</string>
     <string name="birth_date">Birth Date</string>
+    <string name="birth_date_hint">Scroll to the year, month and day you were born</string>
     <string name="phone_number">Phone Number</string>
     <string name="language">Language</string>
     <string name="last_name">Last Name</string>

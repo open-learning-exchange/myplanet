@@ -75,6 +75,7 @@
     <string name="female">Femenino</string>
     <string name="gender">Género</string>
     <string name="birth_date">Fecha de nacimiento</string>
+    <string name="birth_date_hint">Desliza hasta el año, mes y día en que naciste</string>
     <string name="phone_number">Número de teléfono</string>
     <string name="language">Idioma</string>
     <string name="last_name">Apellido</string>
