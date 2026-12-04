@@ -42,4 +42,15 @@ class BirthDatePickerTest {
         assertNull(BirthDatePicker.parse("Birth Date"))
         assertNull(BirthDatePicker.parse("2000-13-45"))
     }
+
+    @Test
+    fun `no saved date starts on a neutral year, not today`() {
+        assertEquals(LocalDate.of(2006, 1, 1), BirthDatePicker.startDate(null, today))
+    }
+
+    @Test
+    fun `a saved date is where the wheels start`() {
+        val saved = LocalDate.of(1990, 5, 12)
+        assertEquals(saved, BirthDatePicker.startDate(saved, today))
+    }
 }
