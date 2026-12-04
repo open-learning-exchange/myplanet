@@ -81,6 +81,13 @@
     <string name="version">Nooca %s</string>
     <string name="middle_name">Magaca Dhexe</string>
     <string name="first_name">Magaca koowaad</string>
+    <string name="first_name_asterisk">Magaca koowaad *</string>
+    <string name="last_name_asterisk">Magaca Dambe *</string>
+    <string name="birth_date_asterisk">Taariikhda Dhalashada *</string>
+    <string name="first_name_is_required">Magaca koowaad waa loo baahan yahay</string>
+    <string name="last_name_is_required">Magaca dambe waa loo baahan yahay</string>
+    <string name="birth_date_is_required">Taariikhda dhalashada waa loo baahan tahay</string>
+    <string name="please_fill_required_fields">Fadlan buuxi meelaha loo baahan yahay: %1$s</string>
     <string name="search_dots">Raadi…</string>
     <string name="download">Download</string>
     <string name="published_by">Waxaa daabacay:</string>

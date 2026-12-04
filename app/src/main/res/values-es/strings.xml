@@ -81,6 +81,13 @@
     <string name="version">Versión %s</string>
     <string name="middle_name">Segundo nombre</string>
     <string name="first_name">Nombre de Pila</string>
+    <string name="first_name_asterisk">Nombre de Pila *</string>
+    <string name="last_name_asterisk">Apellido *</string>
+    <string name="birth_date_asterisk">Fecha de nacimiento *</string>
+    <string name="first_name_is_required">Se requiere el nombre de pila</string>
+    <string name="last_name_is_required">Se requiere el apellido</string>
+    <string name="birth_date_is_required">Se requiere la fecha de nacimiento</string>
+    <string name="please_fill_required_fields">Completa los campos obligatorios: %1$s</string>
     <string name="search_dots">Buscar…</string>
     <string name="download">Descargar</string>
     <string name="published_by">Publicado por:</string>
