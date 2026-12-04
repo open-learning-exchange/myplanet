@@ -75,7 +75,7 @@
                                 android:id="@+id/et_fname"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:hint="@string/first_name"
+                                android:hint="@string/first_name_asterisk"
                                 android:textColor="@color/daynight_textColor"
                                 android:backgroundTint="@color/daynight_textColor" />
                         </com.google.android.material.textfield.TextInputLayout>
@@ -107,7 +107,7 @@
                                 android:id="@+id/et_lname"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:hint="@string/last_name"
+                                android:hint="@string/last_name_asterisk"
                                 android:textColor="@color/daynight_textColor"
                                 android:backgroundTint="@color/daynight_textColor" />
                         </com.google.android.material.textfield.TextInputLayout>
@@ -117,21 +117,37 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
-                        <TextView
-                            android:id="@+id/txt_dob"
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center_vertical"
                             android:layout_weight="1"
-                            android:background="?attr/selectableItemBackground"
-                            android:foregroundGravity="center"
-                            android:gravity="center_vertical"
-                            android:padding="@dimen/padding_normal"
-                            android:text="@string/birth_date"
-                            android:textSize="17dp"
-                            android:textColor="@color/daynight_textColor"
-                            app:drawableRightCompat="@drawable/ic_date"
-                            app:drawableTint="@color/daynight_textColor" />
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_dob_label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:paddingStart="@dimen/padding_normal"
+                                android:paddingEnd="@dimen/padding_normal"
+                                android:text="@string/birth_date_asterisk"
+                                android:textColor="@color/hint_color"
+                                android:textSize="12sp"
+                                android:visibility="gone" />
+                            <TextView
+                                android:id="@+id/txt_dob"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:background="?attr/selectableItemBackground"
+                                android:foregroundGravity="center"
+                                android:gravity="center_vertical"
+                                android:padding="@dimen/padding_normal"
+                                android:text="@string/birth_date_asterisk"
+                                android:textSize="17dp"
+                                android:textColor="@color/daynight_textColor"
+                                app:drawableRightCompat="@drawable/ic_date"
+                                app:drawableTint="@color/daynight_textColor" />
+                        </LinearLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
