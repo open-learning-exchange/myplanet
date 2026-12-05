@@ -184,7 +184,7 @@ class MyHealthFragment : BaseBindingFragment<FragmentVitalSignBinding>(FragmentV
                 if (list.isNotEmpty()) {
                     binding.rvRecords.visibility = View.VISIBLE
                     binding.tvNoRecords.visibility = View.GONE
-                    binding.tvDataPlaceholder.visibility = View.VISIBLE
+                    binding.tvDataPlaceholder.visibility = View.GONE
 
                     if (!::healthAdapter.isInitialized) {
                         healthAdapter = HealthExaminationAdapter(requireActivity(), mh, currentUser, userMap, dispatcherProvider) { intent ->
