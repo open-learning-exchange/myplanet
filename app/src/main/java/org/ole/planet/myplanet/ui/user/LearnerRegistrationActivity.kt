@@ -73,11 +73,11 @@ class LearnerRegistrationActivity : BaseActivity() {
     private fun validateRegistrationInfo(info: LearnerRegistrationInfo): Boolean {
         return when {
             info.password.isEmpty() -> {
-                binding.etPassword.error = getString(R.string.please_enter_a_password)
+                binding.tilPassword.error = getString(R.string.please_enter_a_password)
                 false
             }
             info.password != info.rePassword -> {
-                binding.etRePassword.error = getString(R.string.password_doesn_t_match)
+                binding.tilRePassword.error = getString(R.string.password_doesn_t_match)
                 false
             }
             info.email.isNotEmpty() && !Utilities.isValidEmail(info.email) -> {
@@ -276,6 +276,9 @@ class LearnerRegistrationActivity : BaseActivity() {
             override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {}
 
             override fun afterTextChanged(s: Editable) {
+                if (s.isNotEmpty()) {
+                    binding.tilPassword.error = null
+                }
                 if (s.toString().isEmpty()) {
                     binding.etRePassword.setText("")
                 }
@@ -318,9 +321,9 @@ class LearnerRegistrationActivity : BaseActivity() {
         val password = binding.etPassword.text.toString()
         val rePassword = binding.etRePassword.text.toString()
         if (rePassword.isNotEmpty() && password != rePassword) {
-            binding.etRePassword.error = getString(R.string.passwords_do_not_match)
+            binding.tilRePassword.error = getString(R.string.passwords_do_not_match)
         } else {
-            binding.etRePassword.error = null
+            binding.tilRePassword.error = null
         }
     }
 }

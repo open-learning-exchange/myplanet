@@ -40,6 +40,7 @@
                 android:text="@string/use_phone_number_as_password"
                 android:visibility="gone" />
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_password"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColorHint="@color/hint_color"
@@ -47,7 +48,8 @@
                 android:labelFor="@+id/et_password"
                 app:passwordToggleEnabled="true"
                 app:passwordToggleContentDescription="@string/password_toggle_description"
-                app:passwordToggleTint="@color/daynight_textColor">
+                app:passwordToggleTint="@color/daynight_textColor"
+                app:errorIconDrawable="@null">
 
                 <EditText
                     android:id="@+id/et_password"
@@ -60,6 +62,7 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_re_password"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColorHint="@color/hint_color"
@@ -67,7 +70,8 @@
                 android:labelFor="@+id/et_re_password"
                 app:passwordToggleEnabled="true"
                 app:passwordToggleContentDescription="@string/password_toggle_description"
-                app:passwordToggleTint="@color/daynight_textColor">
+                app:passwordToggleTint="@color/daynight_textColor"
+                app:errorIconDrawable="@null">
 
                 <EditText
                     android:id="@+id/et_re_password"
