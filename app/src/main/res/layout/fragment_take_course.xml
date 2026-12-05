@@ -38,7 +38,7 @@
                 android:layout_height="wrap_content"
                 android:paddingLeft="16dp"
                 android:text="@string/step"
-                android:textAllCaps="true"
+                android:textAllCaps="false"
                 android:textColor="@color/md_white_1000"
                 android:textSize="@dimen/text_size_mid"
                 android:textStyle="bold" />
