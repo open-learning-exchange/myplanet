@@ -392,6 +392,10 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
     }
 
     override fun onClick(view: View) {
+        val isStepNavigation = view.id == R.id.next_step || view.id == R.id.previous_step
+        if (isStepNavigation && binding.viewPager2.scrollState != ViewPager2.SCROLL_STATE_IDLE) {
+            return
+        }
         when (view.id) {
             R.id.next_step -> {
                 if (isNextStepLocked) {
