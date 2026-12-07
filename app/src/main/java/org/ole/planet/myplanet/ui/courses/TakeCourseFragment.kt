@@ -1,11 +1,16 @@
 package org.ole.planet.myplanet.ui.courses
 
+import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.os.Bundle
 import android.util.Log
+import android.util.TypedValue
 import android.view.View
 import android.widget.SeekBar
 import android.widget.SeekBar.OnSeekBarChangeListener
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
@@ -227,6 +232,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             setStepText(position, steps.size)
         }
         binding.nextStep.text = if (position == 0) getString(R.string.start) else getString(R.string.next)
+        styleNextStep(isStart = position == 0)
         binding.courseStepProgressBar.max = steps.size
         binding.courseStepProgressBar.progress = position
         progressJob?.cancel()
@@ -238,6 +244,28 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             }
             binding.courseProgress.progress = currentProgress
         }
+    }
+
+    private fun styleNextStep(isStart: Boolean) {
+        val nextStep = binding.nextStep
+        val textColor = if (isStart) {
+            ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.md_white_1000))
+        } else {
+            ContextCompat.getColorStateList(requireContext(), R.color.daynight_textColor)
+        }
+        if (isStart) {
+            nextStep.setBackgroundResource(R.drawable.buttonblue)
+        } else {
+            val outValue = TypedValue()
+            requireContext().theme.resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)
+            nextStep.setBackgroundResource(outValue.resourceId)
+        }
+        nextStep.setTextColor(textColor)
+        TextViewCompat.setCompoundDrawableTintList(nextStep, textColor)
+        nextStep.setTypeface(null, if (isStart) Typeface.BOLD else Typeface.NORMAL)
+        val horizontalPadding = if (isStart) resources.getDimensionPixelSize(R.dimen.padding_large) else 0
+        nextStep.setPaddingRelative(horizontalPadding, 0, horizontalPadding, 0)
+        nextStep.minHeight = if (isStart) resources.getDimensionPixelSize(R.dimen._40dp) else 0
     }
 
     private fun setCourseData() {
