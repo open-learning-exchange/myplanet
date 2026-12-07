@@ -676,6 +676,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun setAuthSession(responseHeader: Map<String, List<String>>) {
         val cookieHeader = responseHeader["Set-Cookie"]?.get(0)
         val headerAuth = cookieHeader?.split(";") ?: run {
