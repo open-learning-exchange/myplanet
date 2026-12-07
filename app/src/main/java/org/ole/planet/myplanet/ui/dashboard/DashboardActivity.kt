@@ -212,7 +212,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
     private fun collectUiState() {
         collectWhenStarted(dashboardViewModel.uiState) { state ->
             updateNotificationBadge(state.unreadNotifications) {
-                openNotificationsList(user?.id ?: "")
+                confirmLeavingUnfinishedAttempt { openNotificationsList(user?.id ?: "") }
             }
             if (state.newNotifications.isNotEmpty()) {
                 state.newNotifications.forEach { notificationManager?.showNotification(it) }
@@ -417,10 +417,18 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             result?.openDrawer()
         }
         binding.appBarBell.bellToolbar.setOnMenuItemClickListener { item ->
-            handleToolbarMenuItem(item.itemId)
+            if (item.itemId in staysOnScreenToolbarActions) {
+                handleToolbarMenuItem(item.itemId)
+            } else {
+                confirmLeavingUnfinishedAttempt { handleToolbarMenuItem(item.itemId) }
+            }
             true
         }
     }
+
+    private val staysOnScreenToolbarActions = setOf(
+        R.id.action_sync, R.id.action_settings, R.id.change_language, R.id.action_theme
+    )
 
     private fun handleToolbarMenuItem(itemId: Int) {
         when (itemId) {
@@ -469,7 +477,8 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             override fun handleOnBackPressed() {
                 when {
                     result?.isDrawerOpen == true -> result?.closeDrawer()
-                    supportFragmentManager.backStackEntryCount > 0 && !isAtRootDashboard() -> FragmentNavigator.popBackStack(supportFragmentManager)
+                    supportFragmentManager.backStackEntryCount > 0 && !isAtRootDashboard() ->
+                        confirmLeavingUnfinishedAttempt { FragmentNavigator.popBackStack(supportFragmentManager) }
                     else -> promptLogout()
                 }
             }
@@ -823,12 +832,12 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         val tabLayout = findViewById<TabLayout>(R.id.tab_layout)
         tabSelectedListener = object : OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
-                if (!syncingTopTab) onClickTabItems(tab.position)
+                if (!syncingTopTab) onTopTabClicked(tab.position)
             }
 
             override fun onTabUnselected(tab: TabLayout.Tab) {}
             override fun onTabReselected(tab: TabLayout.Tab) {
-                if (!syncingTopTab) onClickTabItems(tab.position)
+                if (!syncingTopTab) onTopTabClicked(tab.position)
             }
         }
         tabLayout.addOnTabSelectedListener(tabSelectedListener)
@@ -842,6 +851,10 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             tabLayout.getTabAt(i)?.customView = customTabBinding.root
         }
         tabLayout.isTabIndicatorFullWidth = false
+    }
+
+    private fun onTopTabClicked(position: Int) {
+        confirmLeavingUnfinishedAttempt(onStay = { syncTopTab() }) { onClickTabItems(position) }
     }
 
     private fun topTabFor(fragment: Fragment?): Int? = when (fragment) {
@@ -929,9 +942,11 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
                 .addDrawerItems(*drawerItems).addStickyDrawerItems(*drawerItemsFooter)
                 .withOnDrawerItemClickListener { _: View?, _: Int, drawerItem: IDrawerItem<*, *>? ->
                     if (drawerItem != null) {
-                        result?.setSelection(drawerItem.identifier, false)
-                        menuAction((drawerItem as Nameable<*>).name.textRes)
-                        result?.recyclerView?.scrollToPosition(0)
+                        confirmLeavingUnfinishedAttempt {
+                            result?.setSelection(drawerItem.identifier, false)
+                            menuAction((drawerItem as Nameable<*>).name.textRes)
+                            result?.recyclerView?.scrollToPosition(0)
+                        }
                     }
                     false
                 }.withDrawerWidthDp(200).build()
@@ -1084,7 +1099,16 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
     }
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
-        item.isChecked = true
+        var navigatedNow = false
+        confirmLeavingUnfinishedAttempt {
+            navigatedNow = true
+            item.isChecked = true
+            navigateToBottomNavItem(item)
+        }
+        return navigatedNow
+    }
+
+    private fun navigateToBottomNavItem(item: MenuItem) {
         when (item.itemId) {
             R.id.menu_library -> {
                 openCallFragment(ResourcesFragment())
@@ -1113,7 +1137,6 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
                 openCallFragment(BellDashboardFragment())
             }
         }
-        return true
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

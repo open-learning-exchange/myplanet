@@ -98,6 +98,8 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         setupListeners()
     }
 
+    fun isAttemptInProgress(): Boolean = _binding != null && sub != null && !isFinished
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_SUBMISSION_ID, submissionIdToSave(sub?.id, awaitingResumeChoice))

@@ -1465,4 +1465,7 @@
     <string name="course_not_finished_survey">El paso %1$d todavía tiene una encuesta pendiente. Complétala para terminar el curso.</string>
     <string name="course_not_finished_step">El paso %1$d aún no está terminado. Complétalo para terminar el curso.</string>
     <string name="go_to_step">Ir al paso</string>
+    <string name="leave_unfinished_title">¿Salir sin terminar?</string>
+    <string name="leave_unfinished_message">Este intento no se enviará si sales ahora.</string>
+    <string name="keep_going">Seguir</string>
 </resources>
