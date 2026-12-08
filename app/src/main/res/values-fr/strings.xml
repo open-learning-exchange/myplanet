@@ -303,6 +303,7 @@
     <string name="start_date">Date de début</string>
     <string name="click_here_to_pick_time">Cliquez ici pour choisir l\'heure</string>
     <string name="start_time">Heure de début</string>
+    <string name="start_time_asterisk">Heure de début *</string>
     <string name="end_date">Date de fin</string>
     <string name="end_time">Heure de fin</string>
     <string name="daily">Quotidien</string>

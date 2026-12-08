@@ -303,6 +303,7 @@
     <string name="start_date">Bilowga Dhibaatada</string>
     <string name="click_here_to_pick_time">Si aad u doorato waqtiga</string>
     <string name="start_time">Bilowga Waqtiga</string>
+    <string name="start_time_asterisk">Bilowga Waqtiga *</string>
     <string name="end_date">Dhamaadka Dhibaatada</string>
     <string name="end_time">Dhamaadka Waqtiga</string>
     <string name="daily">Maalinle</string>

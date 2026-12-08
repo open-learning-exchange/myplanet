@@ -304,6 +304,7 @@
     <string name="start_date">تاريخ البدء</string>
     <string name="click_here_to_pick_time">انقر هنا لاختيار الوقت</string>
     <string name="start_time">وقت البدء</string>
+    <string name="start_time_asterisk">وقت البدء *</string>
     <string name="end_date">تاريخ الانتهاء</string>
     <string name="end_time">وقت الانتهاء</string>
     <string name="daily">يوميًا</string>
