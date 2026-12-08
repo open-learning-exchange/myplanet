@@ -109,14 +109,12 @@ abstract class BasePermissionActivity : AppCompatActivity() {
         }
     }
 
-    /** The notification prompt has never been shown and the permission is still missing. */
     fun isNotificationPromptPending(): Boolean = isNotificationPromptDue(
         Build.VERSION.SDK_INT,
         checkPermission(Manifest.permission.POST_NOTIFICATIONS),
         sharedPrefManager.getRawLong(KEY_NOTIFICATION_PROMPTED)
     )
 
-    /** Asks for notifications once, after login; returns true when the system prompt was shown. */
     fun requestNotificationPermissionOnce(): Boolean {
         if (!isNotificationPromptPending()) return false
         sharedPrefManager.setRawLong(KEY_NOTIFICATION_PROMPTED, timeProvider.now())
