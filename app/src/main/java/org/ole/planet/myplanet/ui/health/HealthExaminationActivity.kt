@@ -60,6 +60,7 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
     private var conditionsMap: Map<String, Boolean> = emptyMap()
     private var savedCreatedBy: String? = null
     private var restoredForm = false
+    private var loadedForm: List<String>? = null
     private fun initViews() {
         binding.btnAddDiag.setOnClickListener {
             val text = binding.etOtherDiag.text.toString().trim()
@@ -109,6 +110,7 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
             if (!restoredForm) seedSavedConditions()
 
             initExamination()
+            if (loadedForm == null) loadedForm = formSnapshot()
             validateFields()
             btnSave.isEnabled = true
         }
@@ -133,6 +135,7 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
         outState.putStringArray(STATE_CONDITION_KEYS, conditions.keys.map { it.orEmpty() }.toTypedArray())
         outState.putBooleanArray(STATE_CONDITION_VALUES, conditions.values.toBooleanArray())
         outState.putStringArrayList(STATE_CUSTOM_DIAGNOSES, ArrayList(customDiag.orEmpty().filterNotNull()))
+        loadedForm?.let { outState.putStringArrayList(STATE_LOADED_FORM, ArrayList(it)) }
     }
 
     private fun restoreForm(state: Bundle) {
@@ -140,6 +143,7 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
         val values = state.getBooleanArray(STATE_CONDITION_VALUES) ?: return
         keys.forEachIndexed { i, key -> values.getOrNull(i)?.let { mapConditions?.set(key, it) } }
         state.getStringArrayList(STATE_CUSTOM_DIAGNOSES)?.let { customDiag?.addAll(it) }
+        loadedForm = state.getStringArrayList(STATE_LOADED_FORM)
         restoredForm = true
     }
 
@@ -424,8 +428,29 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
         }
         return super.onOptionsItemSelected(item)
     }
+    
+    private fun formSnapshot(): List<String> {
+        val texts = listOf(
+            binding.etTemperature, binding.etPulseRate, binding.etBloodpressure, binding.etHeight, binding.etWeight,
+            binding.etVision, binding.etHearing, binding.etObservation, binding.etOtherDiag, binding.etDiag,
+            binding.etTreatments, binding.etMedications, binding.etImmunization, binding.etAllergies, binding.etXray,
+            binding.etLabtest, binding.etReferrals
+        ).map { "${it.text}".trim() }
+        val conditions = mapConditions.orEmpty().filterValues { it }.keys.filterNotNull().sorted().map { "condition:$it" }
+        val diagnoses = customDiag.orEmpty().filterNotNull().sorted().map { "diagnosis:$it" }
+        return texts + conditions + diagnoses
+    }
+
+    private fun hasUnsavedInput(): Boolean {
+        val current = formSnapshot()
+        return loadedForm?.let { it != current } ?: current.any { it.isNotEmpty() }
+    }
 
     override fun finish() {
+        if (!hasUnsavedInput()) {
+            super.finish()
+            return
+        }
         confirmDialog(
             message = getString(R.string.cancel_adding_examination),
             positiveText = getString(R.string.yes_i_want_to_exit),
@@ -455,6 +480,7 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
         private const val STATE_CONDITION_KEYS = "conditionKeys"
         private const val STATE_CONDITION_VALUES = "conditionValues"
         private const val STATE_CUSTOM_DIAGNOSES = "customDiagnoses"
+        private const val STATE_LOADED_FORM = "loadedForm"
         private val DIACRITICS = "\\p{Mn}+".toRegex()
 
         /** Case- and accent-insensitive "contains", so "diarrea" finds "Diarrea" and "fievre" finds "Fièvre". */
