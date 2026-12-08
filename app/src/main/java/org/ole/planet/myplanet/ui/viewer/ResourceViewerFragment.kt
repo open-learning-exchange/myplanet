@@ -259,7 +259,6 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         updateVideoTopBar()
     }
 
-    /** Full-screen video: black behind the picture, system bars hidden, and a top bar with the title and a way back. */
     @OptIn(UnstableApi::class)
     private fun setupVideoChrome() {
         requireActivity().window.decorView.setBackgroundColor(Color.BLACK)
