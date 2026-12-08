@@ -139,24 +139,26 @@ class BellDashboardFragment : BaseDashboardFragment() {
         numberPicker.wrapSelectorWheel = false
 
         radioGroup.check(R.id.radioButtonMinutes)
-        unitTextView.text = getString(R.string.minutes)
+
+        fun updateUnitLabel() {
+            val unitPlural = when (radioGroup.checkedRadioButtonId) {
+                R.id.radioButtonHours -> R.plurals.hours
+                R.id.radioButtonDays -> R.plurals.days
+                else -> R.plurals.minutes
+            }
+            unitTextView.text = resources.getQuantityString(unitPlural, numberPicker.value)
+        }
+        updateUnitLabel()
 
         radioGroup.setOnCheckedChangeListener { _, checkedId ->
-            when (checkedId) {
-                R.id.radioButtonMinutes -> {
-                    numberPicker.maxValue = 60
-                    unitTextView.text = getString(R.string.minutes)
-                }
-                R.id.radioButtonHours -> {
-                    numberPicker.maxValue = 24
-                    unitTextView.text = getString(R.string.hours)
-                }
-                R.id.radioButtonDays -> {
-                    numberPicker.maxValue = 30
-                    unitTextView.text = getString(R.string.days)
-                }
+            numberPicker.maxValue = when (checkedId) {
+                R.id.radioButtonHours -> 24
+                R.id.radioButtonDays -> 30
+                else -> 60
             }
+            updateUnitLabel()
         }
+        numberPicker.setOnValueChangedListener { _, _, _ -> updateUnitLabel() }
 
         AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme)
             .setTitle(getString(R.string.remind_me_later))
