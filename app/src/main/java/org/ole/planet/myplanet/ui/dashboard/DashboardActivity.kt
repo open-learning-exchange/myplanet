@@ -1123,7 +1123,6 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         return super.onCreateOptionsMenu(menu)
     }
 
-    /** At most one permission prompt per visit: notifications first, usage access on a later visit. */
     private fun promptForPermissionsAfterLogin() {
         askedForNotifications = requestNotificationPermissionOnce()
         if (!askedForNotifications) checkUsagesPermission()
@@ -1131,7 +1130,6 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
 
     override fun onResume() {
         super.onResume()
-        // While the first notification prompt is pending or on screen, a "notifications are disabled" reminder is noise.
         if (!askedForNotifications && !isNotificationPromptPending()) checkNotificationPermissionStatus()
         updateLastSyncStatus()
         syncTopTab()
