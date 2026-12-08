@@ -1187,8 +1187,8 @@
     <string name="remind_later">Xasuusi hadhow</string>
     <string name="remind_me_later">Xasuusi hadhow</string>
     <string name="remind_me_in">Ixasuusi gudaha:</string>
-    <string name="minutes">Daqiiqado</string>
-    <string name="days">Maalmaha</string>
+    <string name="minutes">मिनेटहरू</string>
+    <string name="days">दिनहरू</string>
     <string name="set_reminder">Deji xasuusin</string>
     <string name="reminder_surveys_to_complete">Xasuusin: Waxaad haysataa %1$d %2$s oo la buuxinayo</string>
 

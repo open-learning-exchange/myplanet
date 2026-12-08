@@ -1211,8 +1211,8 @@
     <string name="remind_later">Remind Later</string>
     <string name="remind_me_later">Remind Me Later</string>
     <string name="remind_me_in">Remind me in:</string>
-    <string name="minutes">Minutes</string>
-    <string name="days">Days</string>
+    <string name="minutes">minutes</string>
+    <string name="days">days</string>
     <string name="set_reminder">Set Reminder</string>
     <string name="reminder_surveys_to_complete">Reminder: You have %1$d %2$s to complete</string>
 
