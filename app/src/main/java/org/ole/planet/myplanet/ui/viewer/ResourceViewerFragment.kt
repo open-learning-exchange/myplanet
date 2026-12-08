@@ -278,7 +278,6 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         updateVideoTopBar()
     }
 
-    /** The top bar follows the player controls, and stays while loading so the learner can always leave. */
     @OptIn(UnstableApi::class)
     private fun updateVideoTopBar() {
         val topBar = videoTopBar ?: return
