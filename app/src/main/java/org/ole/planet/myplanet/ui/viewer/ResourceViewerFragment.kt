@@ -296,7 +296,6 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
 
     override fun onResume() {
         super.onResume()
-        // The system shows the bars again after dialogs, recents and picture-in-picture.
         if (type == ResourceType.VIDEO && videoTopBar != null) hideSystemBars()
     }
 
