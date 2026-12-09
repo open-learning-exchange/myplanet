@@ -347,8 +347,6 @@ class ActivitiesRepositoryImpl @Inject constructor(
         ob.addDocumentOrigin()
         ob.addProperty("deviceName", NetworkUtils.getDeviceName())
         ob.addProperty("customDeviceName", deviceNameProvider.getCustomDeviceName())
-        // A new login is created under its local id, so re-sending it after a lost response answers 409
-        // instead of storing the same login twice.
         ob.addProperty("_id", activity._id?.takeIf { it.isNotEmpty() } ?: activity.id)
         if (!activity._rev.isNullOrEmpty()) {
             ob.addProperty("_rev", activity._rev)
@@ -361,7 +359,6 @@ class ActivitiesRepositoryImpl @Inject constructor(
         if (response.isSuccessful) return response.body()?.toGson()
         if (response.code() != 409 || payload.has("_rev")) return null
 
-        // 409 on a create: an earlier send was stored but its response was lost. Overwrite our own doc.
         val docUrl = "$url/${GsonUtils.getString("_id", payload)}"
         val serverRev = apiInterface.getJsonObject(UrlUtils.header, docUrl).body()?.toGson()
             ?.let { GsonUtils.getString("_rev", it) }.orEmpty()

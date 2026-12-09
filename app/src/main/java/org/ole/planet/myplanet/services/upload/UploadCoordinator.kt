@@ -228,8 +228,6 @@ class UploadCoordinator @Inject constructor(
         baseUrl: String,
         semaphore: Semaphore
     ): BatchItemResult {
-        // A 409 on a document created under our own id means an earlier send reached the server but its
-        // response was lost: the stored copy is ours, so overwrite it with the current local content.
         val merge = (if (preparedItem.ownsDocId) { local: JsonObject, _: JsonObject -> local } else config.mergeConflict)
             ?: return conflictError(preparedItem, "Conflict (409): server holds a newer revision; left pending")
         val docId = preparedItem.dbId?.takeIf { it.isNotEmpty() }
