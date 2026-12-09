@@ -106,6 +106,11 @@ class TeamDetailFragment : BaseTeamFragment() {
         savedInstanceState?.getBundle(KEY_LAST_PAGES)?.let { saved ->
             saved.keySet().forEach { teamId -> saved.getString(teamId)?.let { teamLastPage[teamId] = it } }
         }
+        // One visit per opening of the team page. A restored instance (rotation, process restore) is the
+        // same visit, and returning through the back stack rebuilds only the view, so neither logs again.
+        if (savedInstanceState == null) {
+            createTeamLog()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -296,7 +301,6 @@ class TeamDetailFragment : BaseTeamFragment() {
         super.onViewCreated(view, savedInstanceState)
         observeViewModel()
         setupRealtimeSync()
-        createTeamLog()
     }
 
     private fun updateJoinButtonState(state: TeamJoinState, user: UserEntity?) {
@@ -408,7 +412,7 @@ class TeamDetailFragment : BaseTeamFragment() {
     }
 
     private fun createTeamLog() {
-        viewLifecycleOwner.lifecycleScope.launch {
+        lifecycleScope.launch {
             val userModel = userSessionManager.getUserModel() ?: return@launch
             val userName = userModel.name
             val userPlanetCode = userModel.planetCode
