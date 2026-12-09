@@ -124,11 +124,14 @@ class CoursesStepsViewModel @Inject constructor(
                     val nextNotDownloaded = withContext(dispatcherProvider.io) {
                         resourcesRepository.getAllStepResources(nextStepId).filter { !it.isResourceOffline() }
                     }
-                    if (nextNotDownloaded.isNotEmpty()) {
-                        val urls = ArrayList(nextNotDownloaded.map { UrlUtils.getUrl(it) })
-                        if (urls.isNotEmpty()) {
-                            resourceDownloadCoordinator.startBackgroundDownload(urls)
-                        }
+
+                    val urls = ArrayList(
+                        nextNotDownloaded
+                            .filter { !it.resourceLocalAddress.isNullOrBlank() }
+                            .map { UrlUtils.getUrl(it) }
+                    )
+                    if (urls.isNotEmpty()) {
+                        resourceDownloadCoordinator.startBackgroundDownload(urls)
                     }
                 }
             }
