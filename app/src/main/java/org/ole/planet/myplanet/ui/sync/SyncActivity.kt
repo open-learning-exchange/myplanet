@@ -201,7 +201,6 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
                 }
             }
         }
-        requestAllPermissions()
         processedUrl = UrlUtils.getUrl()
     }
 
