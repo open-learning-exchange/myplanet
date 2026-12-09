@@ -1,7 +1,7 @@
 [versions]
 gradle = "9.3.1"
 room = "2.8.5"
-hilt = "2.60.1"
+hilt = "2.61"
 ksp = "2.3.14"
 kotlin = "2.4.21"
 hiltWork = "1.4.0"
