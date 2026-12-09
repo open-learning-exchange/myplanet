@@ -23,20 +23,24 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:padding="8dp">
+            android:paddingHorizontal="4dp">
 
             <ImageView
                 android:id="@+id/backButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:padding="12dp"
+                android:scaleType="centerInside"
                 android:src="@drawable/ic_left_arrow"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true" />
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/btn_back"
+                android:clickable="true"
+                android:focusable="true" />
             <TextView
                 android:id="@+id/tv_course_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:paddingLeft="16dp"
+                android:paddingStart="8dp"
                 android:text="@string/step"
                 android:textAllCaps="true"
                 android:textColor="@color/md_white_1000"
