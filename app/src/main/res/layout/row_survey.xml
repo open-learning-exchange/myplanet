@@ -61,6 +61,18 @@
                     android:textSize="@dimen/text_size_mid"
                     android:visibility="gone" />
                 <TextView
+                    android:id="@+id/tv_description_toggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:gravity="center_vertical"
+                    android:background="?attr/selectableItemBackground"
+                    android:text="@string/show_more"
+                    android:textColor="@color/mainColor"
+                    android:textSize="@dimen/text_size_mid"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+                <TextView
                     android:id="@+id/tv_no_submissions"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

@@ -2,6 +2,9 @@ package org.ole.planet.myplanet.ui.user
 
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
+import android.view.View
+import android.widget.EditText
+import com.google.android.material.textfield.TextInputLayout
 import androidx.test.core.app.ApplicationProvider
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -11,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -34,6 +38,22 @@ class EditAchievementFragmentTest {
         assertNotNull(binding.toolbar)
         assertNotNull(binding.toolbar.navigationIcon)
         assertEquals(baseContext.getString(R.string.btn_back), binding.toolbar.navigationContentDescription)
+    }
+
+    @Test
+    fun `the fields save requires are marked with an asterisk`() {
+        val baseContext = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val themedContext = ContextThemeWrapper(baseContext, com.google.android.material.R.style.Theme_MaterialComponents)
+        val binding = FragmentEditAchievementBinding.inflate(LayoutInflater.from(themedContext), null, false)
+
+        fun EditText.label() = generateSequence(parent) { it.parent }
+            .filterIsInstance<TextInputLayout>().first().hint.toString()
+        assertEquals(baseContext.getString(R.string.first_name_asterisk), binding.etFname.label())
+        assertEquals(baseContext.getString(R.string.last_name_asterisk), binding.etLname.label())
+        assertEquals(baseContext.getString(R.string.birth_date_asterisk), binding.txtDob.text.toString())
+        assertTrue(binding.txtDob.text.endsWith("*"))
+        assertEquals(baseContext.getString(R.string.birth_date_asterisk), binding.tvDobLabel.text.toString())
+        assertEquals(View.GONE, binding.tvDobLabel.visibility)
     }
 
     @get:Rule
