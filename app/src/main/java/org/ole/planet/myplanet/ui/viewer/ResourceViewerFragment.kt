@@ -731,6 +731,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun setAuthSession(responseHeader: Map<String, List<String>>) {
         val cookieHeader = responseHeader["Set-Cookie"]?.get(0)
         val headerAuth = cookieHeader?.split(";") ?: run {
@@ -765,7 +766,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         var startY = 0f
         var isDragging = false
 
-        playerView.setOnTouchListener { _, event ->
+        playerView.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     startX = event.rawX
@@ -788,7 +789,12 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
                     if (wasDragging && deltaY > thresholdPx) {
                         (activity as? ResourceViewerActivity)?.tryEnterPictureInPicture()
                     }
-                    wasDragging
+                    if (!wasDragging && event.actionMasked == MotionEvent.ACTION_UP) {
+                        view.performClick()
+                        true
+                    } else {
+                        wasDragging
+                    }
                 }
                 else -> false
             }
