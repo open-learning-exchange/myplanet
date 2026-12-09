@@ -76,73 +76,6 @@ abstract class BasePermissionActivity : AppCompatActivity() {
         }
     }
 
-    fun requestAllPermissions() {
-        val permissions = ArrayList<String>()
-        if (!checkPermission(Manifest.permission.RECORD_AUDIO)) {
-            permissions.add(Manifest.permission.RECORD_AUDIO)
-        }
-        if (!checkPermission(Manifest.permission.CAMERA)) {
-            permissions.add(Manifest.permission.CAMERA)
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (isPermissionDeclaredInManifest(Manifest.permission.READ_MEDIA_IMAGES) &&
-                !checkPermission(Manifest.permission.READ_MEDIA_IMAGES)) {
-                permissions.add(Manifest.permission.READ_MEDIA_IMAGES)
-            }
-            if (isPermissionDeclaredInManifest(Manifest.permission.READ_MEDIA_VIDEO) &&
-                !checkPermission(Manifest.permission.READ_MEDIA_VIDEO)) {
-                permissions.add(Manifest.permission.READ_MEDIA_VIDEO)
-            }
-            if (isPermissionDeclaredInManifest(Manifest.permission.READ_MEDIA_AUDIO) &&
-                !checkPermission(Manifest.permission.READ_MEDIA_AUDIO)) {
-                permissions.add(Manifest.permission.READ_MEDIA_AUDIO)
-            }
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            if (isPermissionDeclaredInManifest(Manifest.permission.READ_EXTERNAL_STORAGE) &&
-                !checkPermission(Manifest.permission.READ_EXTERNAL_STORAGE)) {
-                permissions.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
-        } else {
-            if (isPermissionDeclaredInManifest(Manifest.permission.WRITE_EXTERNAL_STORAGE) &&
-                !checkPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
-                permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            }
-            if (isPermissionDeclaredInManifest(Manifest.permission.READ_EXTERNAL_STORAGE) &&
-                !checkPermission(Manifest.permission.READ_EXTERNAL_STORAGE)) {
-                permissions.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (isPermissionDeclaredInManifest(Manifest.permission.POST_NOTIFICATIONS) &&
-                !checkPermission(Manifest.permission.POST_NOTIFICATIONS)) {
-                permissions.add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-
-        if (permissions.isNotEmpty()) {
-            ActivityCompat.requestPermissions(this, permissions.toTypedArray(), PERMISSION_REQUEST_CODE_FILE)
-        } else {
-            onAllPermissionsGranted()
-        }
-    }
-
-    private var declaredPermissions: Set<String>? = null
-
-    private fun isPermissionDeclaredInManifest(permission: String): Boolean {
-        if (declaredPermissions == null) {
-            try {
-                val packageInfo = packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-                declaredPermissions = packageInfo.requestedPermissions?.toHashSet() ?: emptySet()
-            } catch (e: Exception) {
-                Log.e("BasePermissionActivity", "Error checking if permission is declared in manifest", e)
-                return false
-            }
-        }
-        return declaredPermissions?.contains(permission) == true
-    }
-
     fun requestMediaPermissions() {
         val permissions = ArrayList<String>()
 
@@ -174,6 +107,19 @@ abstract class BasePermissionActivity : AppCompatActivity() {
         } else {
             onMediaPermissionsGranted()
         }
+    }
+
+    fun isNotificationPromptPending(): Boolean = isNotificationPromptDue(
+        Build.VERSION.SDK_INT,
+        checkPermission(Manifest.permission.POST_NOTIFICATIONS),
+        sharedPrefManager.getRawLong(KEY_NOTIFICATION_PROMPTED)
+    )
+
+    fun requestNotificationPermissionOnce(): Boolean {
+        if (!isNotificationPromptPending()) return false
+        sharedPrefManager.setRawLong(KEY_NOTIFICATION_PROMPTED, timeProvider.now())
+        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_REQUEST_CODE_NOTIFICATION)
+        return true
     }
 
     fun requestNotificationPermission() {
@@ -486,7 +432,11 @@ abstract class BasePermissionActivity : AppCompatActivity() {
         const val PERMISSION_REQUEST_CODE_NOTIFICATION = 112
         const val PERMISSION_REQUEST_CODE_MEDIA = 113
         private const val KEY_USAGE_ACCESS_PROMPTED = "usage_access_prompted_at"
+        private const val KEY_NOTIFICATION_PROMPTED = "notification_permission_prompted_at"
         private const val USAGE_ACCESS_PROMPT_INTERVAL_MS = 7L * 24 * 60 * 60 * 1000
+
+        internal fun isNotificationPromptDue(sdkInt: Int, granted: Boolean, promptedAt: Long): Boolean =
+            sdkInt >= Build.VERSION_CODES.TIRAMISU && !granted && promptedAt <= 0L
 
         internal fun isUsageAccessPromptDue(lastPromptedAt: Long, now: Long): Boolean {
             if (lastPromptedAt <= 0) return true

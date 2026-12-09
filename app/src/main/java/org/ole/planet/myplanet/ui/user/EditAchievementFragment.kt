@@ -21,6 +21,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
@@ -183,27 +184,26 @@ class EditAchievementFragment : BaseContainerFragment() {
         binding.btnUpdate.setOnClickListener {
             val firstName = binding.etFname.text.toString().trim()
             val lastName = binding.etLname.text.toString().trim()
-            val birthDate = binding.txtDob.text.toString().trim()
 
             val missingFields = mutableListOf<String>()
 
             // Validation FIRST
             if (firstName.isEmpty()) {
-                binding.etFname.error = getString(R.string.first_name_required)
+                binding.etFname.error = getString(R.string.first_name_is_required)
                 missingFields.add(getString(R.string.first_name))
             } else {
                 binding.etFname.error = null
             }
 
             if (lastName.isEmpty()) {
-                binding.etLname.error = getString(R.string.last_name_required)
+                binding.etLname.error = getString(R.string.last_name_is_required)
                 missingFields.add(getString(R.string.last_name))
             } else {
                 binding.etLname.error = null
             }
 
-            if (birthDate.isEmpty() || birthDate == getString(R.string.birth_date)) {
-                binding.txtDob.error = getString(R.string.birth_date_required)
+            if ((selectedDobIso ?: user?.dob).isNullOrBlank()) {
+                binding.txtDob.error = getString(R.string.birth_date_is_required)
                 missingFields.add(getString(R.string.birth_date))
             } else {
                 binding.txtDob.error = null
@@ -513,6 +513,8 @@ class EditAchievementFragment : BaseContainerFragment() {
     private fun onBirthDatePicked(i: Int, i1: Int, i2: Int) {
         val iso = String.format(Locale.US, "%04d-%02d-%02d", i, i1 + 1, i2)
         binding.txtDob.text = iso
+        binding.txtDob.error = null
+        binding.tvDobLabel.isVisible = true
         selectedDobIso = iso
     }
 
@@ -523,7 +525,8 @@ class EditAchievementFragment : BaseContainerFragment() {
         binding.etPurpose.setText(achievement?.purpose)
         binding.etGoals.setText(achievement?.goals)
         binding.cbSendToNation.isChecked = achievement?.sendToNation.toBoolean()
-        binding.txtDob.text = if (TextUtils.isEmpty(user?.dob)) getString(R.string.birth_date) else getFormattedDate(user?.dob, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+        binding.txtDob.text = if (TextUtils.isEmpty(user?.dob)) getString(R.string.birth_date_asterisk) else getFormattedDate(user?.dob, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+        binding.tvDobLabel.isVisible = !TextUtils.isEmpty(user?.dob)
         resourceArray = JsonArray()
         binding.etFname.setText(user?.firstName)
         binding.etMname.setText(user?.middleName)

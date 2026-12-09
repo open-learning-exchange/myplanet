@@ -1,6 +1,7 @@
 package org.ole.planet.myplanet.utils
 
 import android.content.Context
+import android.content.Intent
 import android.text.Layout
 import android.text.Spannable
 import android.text.Spanned
@@ -8,11 +9,13 @@ import android.text.TextPaint
 import android.text.method.LinkMovementMethod
 import android.text.style.AlignmentSpan
 import android.text.style.ClickableSpan
+import android.text.util.Linkify
 import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
 import com.bumptech.glide.Glide
 import io.noties.markwon.AbstractMarkwonPlugin
+import io.noties.markwon.LinkResolverDef
 import io.noties.markwon.Markwon
 import io.noties.markwon.MarkwonConfiguration
 import io.noties.markwon.MarkwonSpansFactory
@@ -24,9 +27,12 @@ import io.noties.markwon.html.HtmlTag
 import io.noties.markwon.html.tag.SimpleTagHandler
 import io.noties.markwon.image.ImageProps
 import io.noties.markwon.image.glide.GlideImagesPlugin
+import io.noties.markwon.linkify.LinkifyPlugin
 import io.noties.markwon.movement.MovementMethodPlugin
 import java.util.regex.Pattern
 import org.commonmark.node.Image
+import org.ole.planet.myplanet.ui.components.CustomClickableSpan
+import org.ole.planet.myplanet.ui.viewer.WebViewActivity
 
 object MarkdownUtils {
     @Volatile private var markwonInstance: Markwon? = null
@@ -51,8 +57,13 @@ object MarkdownUtils {
             .usePlugin(GlideImagesPlugin.create(Glide.with(context)))
             .usePlugin(MovementMethodPlugin.create(LinkMovementMethod.getInstance()))
             .usePlugin(TablePlugin.create(context))
+            .usePlugin(LinkifyPlugin.create(Linkify.WEB_URLS or Linkify.EMAIL_ADDRESSES))
             .usePlugin(HtmlPlugin.create { plugin: HtmlPlugin -> plugin.addHandler(AlignTagHandler()) })
             .usePlugin(object : AbstractMarkwonPlugin() {
+                override fun configureConfiguration(builder: MarkwonConfiguration.Builder) {
+                    builder.linkResolver(InAppLinkResolver())
+                }
+
                 override fun configureSpansFactory(builder: MarkwonSpansFactory.Builder) {
                     builder.appendFactory(Image::class.java) { configuration, props ->
                         val url = ImageProps.DESTINATION.require(props)
@@ -77,6 +88,17 @@ object MarkdownUtils {
         val markwon = create(textView.context)
         markwon.setParsedMarkdown(textView, spanned)
         textView.movementMethod = linkMovementMethod
+    }
+
+    private class InAppLinkResolver : LinkResolverDef() {
+        override fun resolve(view: View, link: String) {
+            val webLink = CustomClickableSpan.normalizeWebLink(link.trim())
+            if (webLink == null) {
+                super.resolve(view, link)
+                return
+            }
+            view.context.startActivity(Intent(view.context, WebViewActivity::class.java).putExtra("link", webLink))
+        }
     }
 
     private class CustomImageSpan(private val theme: MarkwonTheme, private val url: String) : ClickableSpan() {
