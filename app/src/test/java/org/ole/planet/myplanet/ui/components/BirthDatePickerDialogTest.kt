@@ -34,8 +34,6 @@ class BirthDatePickerDialogTest {
         return ShadowDialog.getLatestDialog() as AlertDialog
     }
 
-    // What a fling or tap on the wheel ends in: the value moves and the listener is told,
-    // which a plain `value =` never does
     private fun NumberPicker.userStep() {
         NumberPicker::class.java
             .getDeclaredMethod("setValueInternal", Int::class.javaPrimitiveType, Boolean::class.javaPrimitiveType)
