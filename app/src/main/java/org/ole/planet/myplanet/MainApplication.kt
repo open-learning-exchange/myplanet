@@ -43,6 +43,7 @@ import org.ole.planet.myplanet.di.ServiceDependenciesEntryPoint
 import org.ole.planet.myplanet.model.ApkLog
 import org.ole.planet.myplanet.repository.ResourcesRepository
 import org.ole.planet.myplanet.services.AutoSyncWorker
+import org.ole.planet.myplanet.services.EmbeddedUserCredentialScrubber
 import org.ole.planet.myplanet.services.NetworkMonitorWorker
 import org.ole.planet.myplanet.services.ResourceDownloadCoordinator
 import org.ole.planet.myplanet.services.SharedPrefManager
@@ -94,6 +95,9 @@ class MainApplication : Application(), WorkManagerConfiguration.Provider {
 
     @Inject
     lateinit var resourceDownloadCoordinator: ResourceDownloadCoordinator
+
+    @Inject
+    lateinit var embeddedUserCredentialScrubber: EmbeddedUserCredentialScrubber
 
     override val workManagerConfiguration: WorkManagerConfiguration
         get() = WorkManagerConfiguration.Builder()
@@ -242,6 +246,7 @@ class MainApplication : Application(), WorkManagerConfiguration.Provider {
                     PartialDownloadCleaner.STALE_AFTER_MILLIS
                 )
             }
+            runBestEffort("EmbeddedUserCredentialScrubber.scrubOnce") { embeddedUserCredentialScrubber.scrubOnce() }
         }
         applicationScope.launch {
             initApp()

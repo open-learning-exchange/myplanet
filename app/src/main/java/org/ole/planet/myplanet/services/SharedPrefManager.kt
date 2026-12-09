@@ -57,6 +57,7 @@ class SharedPrefManager @Inject constructor(
         private const val AUTO_SYNC_INTERVAL = "autoSyncInterval"
         private const val AUTO_SYNC_POSITION = "autoSyncPosition"
         private const val FIRST_RUN = "firstRun"
+        private const val EMBEDDED_USER_SCRUB_DONE = "embeddedUserScrubDone"
         private const val LAST_USAGE_UPLOADED = "lastUsageUploaded"
         private const val LAST_SYNC = "LastSync"
         private const val LAST_WIFI_ID = "LastWifiID"
@@ -312,6 +313,9 @@ class SharedPrefManager @Inject constructor(
 
     fun getFirstRun(): Boolean = pref.getBoolean(FIRST_RUN, true)
     fun setFirstRun(value: Boolean) = pref.edit { putBoolean(FIRST_RUN, value) }
+
+    fun isEmbeddedUserScrubDone(): Boolean = pref.getBoolean(EMBEDDED_USER_SCRUB_DONE, false)
+    fun setEmbeddedUserScrubDone(value: Boolean) = pref.edit { putBoolean(EMBEDDED_USER_SCRUB_DONE, value) }
 
     fun getLastUsageUploaded(): Long = pref.getLong(LAST_USAGE_UPLOADED, 0L)
     fun setLastUsageUploaded(time: Long) = pref.edit { putLong(LAST_USAGE_UPLOADED, time) }
