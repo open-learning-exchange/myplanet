@@ -75,12 +75,20 @@
     <string name="female">أنثى</string>
     <string name="gender">الجنس</string>
     <string name="birth_date">تاريخ الميلاد</string>
+    <string name="birth_date_hint">مرّر إلى سنة وشهر ويوم ميلادك</string>
     <string name="phone_number">رقم الهاتف</string>
     <string name="language">اللغة</string>
     <string name="last_name">الاسم الأخير</string>
     <string name="version">%s الإصدار</string>
     <string name="middle_name">الاسم الأوسط</string>
     <string name="first_name">الاسم الأول</string>
+    <string name="first_name_asterisk">الاسم الأول *</string>
+    <string name="last_name_asterisk">الاسم الأخير *</string>
+    <string name="birth_date_asterisk">تاريخ الميلاد *</string>
+    <string name="first_name_is_required">الاسم الأول مطلوب</string>
+    <string name="last_name_is_required">الاسم الأخير مطلوب</string>
+    <string name="birth_date_is_required">تاريخ الميلاد مطلوب</string>
+    <string name="please_fill_required_fields">يرجى ملء الحقول المطلوبة: %1$s</string>
     <string name="search_dots">بحث…</string>
     <string name="download">تحميل</string>
     <string name="published_by">نشر بواسطة:</string>
@@ -597,6 +605,8 @@
     <string name="format_added_to_mylibrary">%1$s تمت الإضافة إلى myLibrary</string>
     <string name="format_removed_from_mylibrary">%1$s تمت إزالتها من myLibrary</string>
     <string name="added_to_my_courses">تمت الإضافة إلى myCourses</string>
+    <string name="removed_from_my_courses">تمت الإزالة من دوراتي</string>
+    <string name="confirm_leave_course">هل تريد مغادرة هذه الدورة؟ سيتم الاحتفاظ بتقدمك إذا انضممت مرة أخرى.</string>
     <string name="do_you_want_to_stay_online">هل ترغب في البقاء متصلاً على الإنترنت؟</string>
     <string name="all_files_downloaded_successfully">تم تنزيل جميع الملفات بنجاح</string>
     <string name="removed_from_mylibrary">تمت الإزالة من مكتبتي</string>
@@ -1465,6 +1475,7 @@
     <string name="add_cover_image">إضافة صورة الغلاف</string>
     <string name="change_cover_image">تغيير صورة الغلاف</string>
     <string name="team_cover_image">صورة غلاف الفريق</string>
+    <string name="course_details">تفاصيل الدورة</string>
     <string name="usage_access_title">السماح بالوصول إلى بيانات الاستخدام</string>
     <string name="usage_access_message">يُبلغ myPlanet منصة Planet الخاصة بمجتمعك بمدة استخدامه على هذا الجهاز، ليتمكن مجتمعك من معرفة كيفية استخدام التطبيق. يسمي Android هذا \"الوصول إلى بيانات الاستخدام\". في الشاشة التالية، ابحث عن myPlanet وفعّله.</string>
     <string name="open_settings">فتح الإعدادات</string>
