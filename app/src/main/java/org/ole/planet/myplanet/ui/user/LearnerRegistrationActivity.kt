@@ -4,7 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.MenuItem
+import android.widget.EditText
 import android.widget.ArrayAdapter
+import androidx.activity.addCallback
 import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
@@ -20,6 +23,7 @@ import org.ole.planet.myplanet.ui.components.BirthDatePicker
 import org.ole.planet.myplanet.ui.courses.CoursesFilterFragment
 import org.ole.planet.myplanet.ui.sync.LoginActivity
 import org.ole.planet.myplanet.utils.DialogUtils.CustomProgressDialog
+import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.EdgeToEdgeUtils
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectWhenStarted
@@ -73,15 +77,15 @@ class LearnerRegistrationActivity : BaseActivity() {
     private fun validateRegistrationInfo(info: LearnerRegistrationInfo): Boolean {
         return when {
             info.password.isEmpty() -> {
-                binding.etPassword.error = getString(R.string.please_enter_a_password)
+                showFieldError(binding.etPassword, getString(R.string.please_enter_a_password))
                 false
             }
             info.password != info.rePassword -> {
-                binding.etRePassword.error = getString(R.string.password_doesn_t_match)
+                showFieldError(binding.etRePassword, getString(R.string.password_doesn_t_match))
                 false
             }
             info.email.isNotEmpty() && !Utilities.isValidEmail(info.email) -> {
-                binding.etEmail.error = getString(R.string.invalid_email)
+                showFieldError(binding.etEmail, getString(R.string.invalid_email))
                 false
             }
             info.gender == null -> {
@@ -90,6 +94,42 @@ class LearnerRegistrationActivity : BaseActivity() {
             }
             else -> true
         }
+    }
+
+    private fun showFieldError(field: EditText, message: String) {
+        field.error = message
+        field.requestFocus()
+    }
+
+    private fun hasUnsavedInput(): Boolean {
+        val typedUsername = !guest && binding.etUsername.text.isNotBlank()
+        val typedFields = listOf(
+            binding.etPassword, binding.etRePassword, binding.etFname, binding.etMname,
+            binding.etLname, binding.etEmail, binding.etPhone
+        ).any { it.text.isNotBlank() }
+        return typedUsername || typedFields || dob.isNotEmpty() || selectedGender() != null
+    }
+
+    private fun leaveScreen() {
+        if (memberSetupStarted || !hasUnsavedInput()) {
+            finish()
+            return
+        }
+        confirmDialog(
+            title = getString(R.string.discard_changes_title),
+            message = getString(R.string.discard_changes_message),
+            positiveText = getString(R.string.discard),
+            negativeText = getString(R.string.keep_editing),
+            onPositive = { finish() },
+        )
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == android.R.id.home) {
+            leaveScreen()
+            return true
+        }
+        return super.onOptionsItemSelected(item)
     }
 
     private fun showProgress() {
@@ -144,6 +184,8 @@ class LearnerRegistrationActivity : BaseActivity() {
         EdgeToEdgeUtils.setupEdgeToEdgeWithKeyboard(this, binding.root)
         supportActionBar?.setHomeButtonEnabled(true)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        title = getString(R.string.become_a_member)
+        onBackPressedDispatcher.addCallback(this) { leaveScreen() }
         val languages = resources.getStringArray(R.array.language)
         val lnAadapter = ArrayAdapter(this, R.layout.become_a_member_spinner_layout, languages)
         binding.spnLang.adapter = lnAadapter
@@ -191,7 +233,7 @@ class LearnerRegistrationActivity : BaseActivity() {
         }
 
         binding.btnCancel.setOnClickListener {
-            finish()
+            leaveScreen()
         }
 
         binding.btnSubmit.setOnClickListener {
@@ -201,7 +243,7 @@ class LearnerRegistrationActivity : BaseActivity() {
                 val error = viewModel.validateUsername(info.username)
                 withContext(dispatcherProvider.main) {
                     if (error != null) {
-                        binding.etUsername.error = error
+                        showFieldError(binding.etUsername, error)
                         binding.btnSubmit.isEnabled = true
                     } else if (validateRegistrationInfo(info)) {
                         viewModel.register(info)
