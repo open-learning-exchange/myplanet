@@ -82,6 +82,13 @@
     <string name="version">Version %s</string>
     <string name="middle_name">Deuxième prénom</string>
     <string name="first_name">Prénom</string>
+    <string name="first_name_asterisk">Prénom *</string>
+    <string name="last_name_asterisk">Nom de famille *</string>
+    <string name="birth_date_asterisk">Date de naissance *</string>
+    <string name="first_name_is_required">Le prénom est requis</string>
+    <string name="last_name_is_required">Le nom de famille est requis</string>
+    <string name="birth_date_is_required">La date de naissance est requise</string>
+    <string name="please_fill_required_fields">Veuillez remplir les champs obligatoires : %1$s</string>
     <string name="search_dots">Rechercher…</string>
     <string name="download">Télécharger</string>
     <string name="published_by">Publié par:</string>

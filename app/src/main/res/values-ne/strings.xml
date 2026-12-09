@@ -82,6 +82,13 @@
     <string name="version">संस्करण %s</string>
     <string name="middle_name">विचारको नाम</string>
     <string name="first_name">नाम</string>
+    <string name="first_name_asterisk">नाम *</string>
+    <string name="last_name_asterisk">थर *</string>
+    <string name="birth_date_asterisk">जन्म मिति *</string>
+    <string name="first_name_is_required">नाम आवश्यक छ</string>
+    <string name="last_name_is_required">थर आवश्यक छ</string>
+    <string name="birth_date_is_required">जन्म मिति आवश्यक छ</string>
+    <string name="please_fill_required_fields">कृपया आवश्यक फिल्डहरू भर्नुहोस्: %1$s</string>
     <string name="search_dots">खोज्नुहोस्…</string>
     <string name="download">डाउनलोड गर्नुहोस्</string>
     <string name="published_by">प्रकाशित गर्ने:</string>

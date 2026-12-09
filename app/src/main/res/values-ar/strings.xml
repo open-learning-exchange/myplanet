@@ -82,6 +82,13 @@
     <string name="version">%s الإصدار</string>
     <string name="middle_name">الاسم الأوسط</string>
     <string name="first_name">الاسم الأول</string>
+    <string name="first_name_asterisk">الاسم الأول *</string>
+    <string name="last_name_asterisk">الاسم الأخير *</string>
+    <string name="birth_date_asterisk">تاريخ الميلاد *</string>
+    <string name="first_name_is_required">الاسم الأول مطلوب</string>
+    <string name="last_name_is_required">الاسم الأخير مطلوب</string>
+    <string name="birth_date_is_required">تاريخ الميلاد مطلوب</string>
+    <string name="please_fill_required_fields">يرجى ملء الحقول المطلوبة: %1$s</string>
     <string name="search_dots">بحث…</string>
     <string name="download">تحميل</string>
     <string name="published_by">نشر بواسطة:</string>
