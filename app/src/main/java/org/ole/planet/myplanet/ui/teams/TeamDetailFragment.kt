@@ -106,8 +106,6 @@ class TeamDetailFragment : BaseTeamFragment() {
         savedInstanceState?.getBundle(KEY_LAST_PAGES)?.let { saved ->
             saved.keySet().forEach { teamId -> saved.getString(teamId)?.let { teamLastPage[teamId] = it } }
         }
-        // One visit per opening of the team page. A restored instance (rotation, process restore) is the
-        // same visit, and returning through the back stack rebuilds only the view, so neither logs again.
         if (savedInstanceState == null) {
             createTeamLog()
         }
