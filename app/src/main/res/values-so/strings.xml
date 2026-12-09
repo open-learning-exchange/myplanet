@@ -75,6 +75,7 @@
     <string name="female">Naag</string>
     <string name="gender">Jinsi</string>
     <string name="birth_date">Taariikhda Dhalashada</string>
+    <string name="birth_date_hint">U rogrog sanadka, bisha iyo maalinta aad dhalatay</string>
     <string name="phone_number">Telefoon Number</string>
     <string name="language">Luuqad</string>
     <string name="last_name">Magaca Dambe</string>

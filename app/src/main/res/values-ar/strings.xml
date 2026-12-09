@@ -75,6 +75,7 @@
     <string name="female">أنثى</string>
     <string name="gender">الجنس</string>
     <string name="birth_date">تاريخ الميلاد</string>
+    <string name="birth_date_hint">مرّر إلى سنة وشهر ويوم ميلادك</string>
     <string name="phone_number">رقم الهاتف</string>
     <string name="language">اللغة</string>
     <string name="last_name">الاسم الأخير</string>

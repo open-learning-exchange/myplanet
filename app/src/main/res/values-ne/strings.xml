@@ -75,6 +75,7 @@
     <string name="female">महिला</string>
     <string name="gender">लिङ्ग</string>
     <string name="birth_date">जन्म मिति</string>
+    <string name="birth_date_hint">तपाईं जन्मेको वर्ष, महिना र दिनसम्म स्क्रोल गर्नुहोस्</string>
     <string name="phone_number">फोन नम्बर</string>
     <string name="language">भाषा</string>
     <string name="last_name">थर</string>
