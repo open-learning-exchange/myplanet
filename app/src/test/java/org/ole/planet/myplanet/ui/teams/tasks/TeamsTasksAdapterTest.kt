@@ -10,6 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.model.TeamTask
+import org.ole.planet.myplanet.utils.TestTimeProvider
 import org.ole.planet.myplanet.utils.TimeUtils.formatDate
 
 @RunWith(AndroidJUnit4::class)
@@ -17,11 +18,12 @@ class TeamsTasksAdapterTest {
 
     private lateinit var context: Context
     private lateinit var adapter: TeamsTasksAdapter
+    private val timeProvider = TestTimeProvider(currentTime = 1_800_000_000_000L)
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-        adapter = TeamsTasksAdapter(context, nonTeamMember = false)
+        adapter = TeamsTasksAdapter(context, nonTeamMember = false, timeProvider = timeProvider)
     }
 
     private fun bindDeadlineText(task: TeamTask): String {
@@ -66,9 +68,36 @@ class TeamsTasksAdapterTest {
     }
 
     @Test
+    fun openTaskPastDeadline_isMarkedOverdue() {
+        val deadline = timeProvider.currentTime - 60_000L
+        val task = TeamTask().apply { id = "t1"; title = "Task"; this.deadline = deadline }
+
+        assertEquals(context.getString(R.string.deadline_overdue, formatDate(deadline)), bindDeadlineText(task))
+    }
+
+    @Test
+    fun openTaskBeforeDeadline_isNotMarkedOverdue() {
+        val deadline = timeProvider.currentTime + 60_000L
+        val task = TeamTask().apply { id = "t1"; title = "Task"; this.deadline = deadline }
+
+        assertEquals(context.getString(R.string.deadline_colon, formatDate(deadline)), bindDeadlineText(task))
+    }
+
+    @Test
+    fun completedTaskPastDeadline_isNotMarkedOverdue() {
+        val deadline = timeProvider.currentTime - 60_000L
+        val task = TeamTask().apply {
+            id = "t1"; title = "Task"; this.deadline = deadline
+            completed = true; completedTime = 0
+        }
+
+        assertEquals(context.getString(R.string.deadline_colon, formatDate(deadline)), bindDeadlineText(task))
+    }
+
+    @Test
     fun rowBoundForNonMember_isUnlockedWhenReboundAfterJoining() {
         val task = TeamTask().apply { id = "t1"; title = "Task" }
-        val lockedAdapter = TeamsTasksAdapter(context, nonTeamMember = true)
+        val lockedAdapter = TeamsTasksAdapter(context, nonTeamMember = true, timeProvider = timeProvider)
         lockedAdapter.submitList(listOf(task))
         val holder = lockedAdapter.onCreateViewHolder(FrameLayout(context), 0)
         lockedAdapter.onBindViewHolder(holder, 0)
