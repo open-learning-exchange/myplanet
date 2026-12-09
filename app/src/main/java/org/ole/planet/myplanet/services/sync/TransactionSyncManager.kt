@@ -6,7 +6,9 @@ import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import com.google.gson.JsonArray
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -65,6 +67,7 @@ import org.ole.planet.myplanet.utils.TimeProvider
 import org.ole.planet.myplanet.utils.UrlUtils
 import org.ole.planet.myplanet.utils.toGson
 import org.ole.planet.myplanet.utils.toKotlinx
+import androidx.core.content.edit
 
 @Singleton
 class TransactionSyncManager @Inject constructor(
@@ -184,7 +187,7 @@ class TransactionSyncManager @Inject constructor(
                     val iv = getString("iv", jsonDoc)
 
                     if (key.isNotEmpty() || iv.isNotEmpty()) {
-                        userModel.id?.let {
+                        userModel.id.let {
                             userRepository.markUserKeyIvSaved(it, key, iv)
                         }
                     }
@@ -218,6 +221,7 @@ class TransactionSyncManager @Inject constructor(
     suspend fun syncDb(table: String, useCheckpoint: Boolean = false): Int = withContext(dispatcherProvider.io) {
         val syncStartTime = SystemClock.elapsedRealtime()
         val checkpointKey = "heavy_sync_skip_$table"
+        val startAfterKey = startAfterKey(table)
         Log.d("SyncPerf", "  ▶ Starting $table sync")
         // Where the pull stood when it broke, kept outside the try so the catch can report it
         var position = "before the first batch"
@@ -236,6 +240,7 @@ class TransactionSyncManager @Inject constructor(
                 if (saved > 0) Log.d("SyncPerf", "  ↻ Resuming $table from skip=$saved")
                 saved
             } else 0
+            var startAfter = if (useCheckpoint) sharedPrefManager.rawPreferences.getString(startAfterKey, null) else null
             var totalDocs = 0
             var batchNumber = if (useCheckpoint) skip / pageSize else 0
             var syncCompletedFully = false
@@ -250,14 +255,16 @@ class TransactionSyncManager @Inject constructor(
                 batchNumber++
                 position = "batch $batchNumber (skip=$skip, pageSize=$pageSize)"
                 if (useCheckpoint) {
-                    sharedPrefManager.rawPreferences.edit().putInt(checkpointKey, skip).apply()
+                    sharedPrefManager.rawPreferences.edit { putInt(checkpointKey, skip) }
                 }
                 val batchStartTime = SystemClock.elapsedRealtime()
                 val batchApiStartTime = SystemClock.elapsedRealtime()
+                val requestLimit = if (startAfter != null) pageSize + 1 else pageSize
+                val pageQuery = startAfter?.let { "startkey=${Uri.encode(JsonPrimitive(it).toString())}" } ?: "skip=$skip"
                 val response = apiInterface.postDoc(
                     authHeader,
                     "application/json",
-                    "$url/$table/_all_docs?include_docs=true&limit=$pageSize&skip=$skip",
+                    "$url/$table/_all_docs?include_docs=true&limit=$requestLimit&$pageQuery",
                     JsonObject().toKotlinx().jsonObject // Empty body for GET-style query
                 )
                 val batchApiDuration = SystemClock.elapsedRealtime() - batchApiStartTime
@@ -272,8 +279,13 @@ class TransactionSyncManager @Inject constructor(
                     }
                     break
                 }
-                val arr = getJsonArray("rows", response.body()?.toGson())
-                if (arr.isEmpty()) {
+                val rows = getJsonArray("rows", response.body()?.toGson())
+                val arr = if (startAfter != null && rows.size() > 0 && rowId(rows[0]) == startAfter) {
+                    JsonArray(rows.size() - 1).apply { for (i in 1 until rows.size()) add(rows[i]) }
+                } else {
+                    rows
+                }
+                if (arr.isEmpty) {
                     syncCompletedFully = true
                     break
                 }
@@ -305,10 +317,14 @@ class TransactionSyncManager @Inject constructor(
                 totalDocs += arr.size()
                 docsSynced = totalDocs
                 skip += arr.size()
+                startAfter = rowId(arr[arr.size() - 1])
                 // Persist progress immediately after a batch is committed so an interruption
                 // resumes past it rather than re-processing the just-inserted page.
                 if (useCheckpoint) {
-                    sharedPrefManager.rawPreferences.edit().putInt(checkpointKey, skip).apply()
+                    sharedPrefManager.rawPreferences.edit {
+                        putInt(checkpointKey, skip)
+                            .putString(startAfterKey, startAfter)
+                    }
                 }
                 val batchDuration = SystemClock.elapsedRealtime() - batchStartTime
                 Log.d("SyncPerf", "    $table batch $batchNumber: ${arr.size()} docs in ${batchDuration}ms (total: $totalDocs)")
@@ -316,14 +332,14 @@ class TransactionSyncManager @Inject constructor(
                 if (table in listOf("ratings", "submissions")) {
                     syncTimeLogger.logDetail(table, "Progress: $totalDocs documents synced so far...")
                 }
-                // If we got less than pageSize, we're done
-                if (arr.size() < pageSize) {
+                // A short page means the server has no more rows
+                if (rows.size() < requestLimit) {
                     syncCompletedFully = true
                     break
                 }
             }
             if (useCheckpoint && syncCompletedFully) {
-                sharedPrefManager.rawPreferences.edit().remove(checkpointKey).apply()
+                clearCheckpoint(table)
             }
             val totalDuration = SystemClock.elapsedRealtime() - syncStartTime
             if (syncFailed) return@withContext SYNC_FAILED
@@ -369,8 +385,16 @@ class TransactionSyncManager @Inject constructor(
     }
 
     fun clearCheckpoint(table: String) {
-        sharedPrefManager.rawPreferences.edit().remove("heavy_sync_skip_$table").apply()
+        sharedPrefManager.rawPreferences.edit {
+            remove("heavy_sync_skip_$table")
+                .remove(startAfterKey(table))
+        }
     }
+    
+    private fun startAfterKey(table: String) = "heavy_sync_skip_after_$table"
+
+    private fun rowId(row: JsonElement): String? =
+        row.asJsonObject.get("id")?.takeIf { it.isJsonPrimitive }?.asString
 
     private suspend fun timedBatchInsert(table: String, batchSize: Int, insert: suspend () -> Unit) {
         val insertStartTime = SystemClock.elapsedRealtime()

@@ -1,6 +1,7 @@
 package org.ole.planet.myplanet.services.sync
 
 import android.content.SharedPreferences
+import com.google.gson.JsonObject
 import dagger.Lazy
 import io.mockk.coEvery
 import io.mockk.every
@@ -74,12 +75,17 @@ class TransactionSyncManagerCheckpointTest {
     // flagging the CancellationException/RuntimeException these tests deliberately drive.
     private val dispatcherProvider: DispatcherProvider = mockk()
 
-    private fun rowsResponse(count: Int): Response<KJsonObject> {
+    private val putStrings = mutableMapOf<String, String?>()
+
+    private fun rowsResponse(count: Int): Response<KJsonObject> = idsResponse((0 until count).map { "rating_$it" })
+
+    private fun idsResponse(ids: List<String>): Response<KJsonObject> {
         val body = buildJsonObject {
             putJsonArray("rows") {
-                repeat(count) { i ->
+                ids.forEach { id ->
                     add(buildJsonObject {
-                        put("doc", buildJsonObject { put("_id", "rating_$i") })
+                        put("id", id)
+                        put("doc", buildJsonObject { put("_id", id) })
                     })
                 }
             }
@@ -115,8 +121,13 @@ class TransactionSyncManagerCheckpointTest {
 
         every { sharedPrefManager.rawPreferences } returns prefs
         every { prefs.getInt(any(), any()) } returns 0
+        every { prefs.getString(any(), any()) } returns null
         every { prefs.edit() } returns editor
         every { editor.putInt(any(), capture(putValues)) } returns editor
+        every { editor.putString(any(), any()) } answers {
+            putStrings[firstArg()] = secondArg()
+            editor
+        }
         every { editor.remove(any()) } returns editor
         every { editor.apply() } returns Unit
         coEvery {
@@ -276,7 +287,7 @@ class TransactionSyncManagerCheckpointTest {
     }
 
     @Test
-    fun `a checkpointed pull resumes from the saved page`() = runBlocking {
+    fun `a checkpoint saved before startkey paging resumes from its offset`() = runBlocking {
         val urls = mutableListOf<String>()
         every { prefs.getInt("heavy_sync_skip_notifications", 0) } returns 400
         coEvery { apiInterface.postDoc(any(), any(), capture(urls), any()) } returns rowsResponse(0)
@@ -300,5 +311,82 @@ class TransactionSyncManagerCheckpointTest {
         transactionSyncManager.clearCheckpoint("tablet_users")
 
         verify { editor.remove("heavy_sync_skip_tablet_users") }
+        verify { editor.remove("heavy_sync_skip_after_tablet_users") }
+    }
+
+    @Test
+    fun `pages after the first start from the last pulled id instead of an offset`() = runBlocking {
+        val urls = mutableListOf<String>()
+        val firstPage = (0 until 20).map { "rating_%02d".format(it) }
+        coEvery { apiInterface.postDoc(any(), any(), capture(urls), any()) } returnsMany
+            listOf(idsResponse(firstPage), idsResponse(listOf("rating_19")))
+        coEvery { ratingsRepository.insertRatingsFromSync(any()) } returns Unit
+
+        transactionSyncManager.syncDb("ratings")
+
+        assertTrue(urls[0], urls[0].contains("limit=20&skip=0"))
+        // startkey is inclusive, so the page asks for one row more and must not fall back to skip
+        assertTrue(urls[1], urls[1].contains("limit=21&startkey=%22rating_19%22"))
+        assertFalse(urls[1], urls[1].contains("skip="))
+    }
+
+    @Test
+    fun `the already-pulled start row is not inserted again`() = runBlocking {
+        val inserted = mutableListOf<List<JsonObject>>()
+        val firstPage = (0 until 20).map { "rating_%02d".format(it) }
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returnsMany
+            listOf(idsResponse(firstPage), idsResponse(listOf("rating_19", "rating_20", "rating_21")))
+        coEvery { ratingsRepository.insertRatingsFromSync(capture(inserted)) } returns Unit
+
+        val total = transactionSyncManager.syncDb("ratings")
+
+        assertEquals(22, total)
+        assertEquals(listOf("rating_20", "rating_21"), inserted[1].map { it.get("_id").asString })
+    }
+
+    @Test
+    fun `a page whose start row was deleted keeps every row it returns`() = runBlocking {
+        val inserted = mutableListOf<List<JsonObject>>()
+        val firstPage = (0 until 20).map { "rating_%02d".format(it) }
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returnsMany
+            listOf(idsResponse(firstPage), idsResponse(listOf("rating_20", "rating_21")))
+        coEvery { ratingsRepository.insertRatingsFromSync(capture(inserted)) } returns Unit
+
+        transactionSyncManager.syncDb("ratings")
+
+        assertEquals(listOf("rating_20", "rating_21"), inserted[1].map { it.get("_id").asString })
+    }
+
+    @Test
+    fun `the checkpoint records the last pulled id`() = runBlocking {
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returnsMany
+            listOf(rowsResponse(20), errorResponse(503))
+        coEvery { ratingsRepository.insertRatingsFromSync(any()) } returns Unit
+
+        transactionSyncManager.syncDb("ratings", useCheckpoint = true)
+
+        assertEquals("rating_19", putStrings["heavy_sync_skip_after_ratings"])
+    }
+
+    @Test
+    fun `a checkpointed pull resumes after the saved id`() = runBlocking {
+        val urls = mutableListOf<String>()
+        every { prefs.getInt("heavy_sync_skip_notifications", 0) } returns 400
+        every { prefs.getString("heavy_sync_skip_after_notifications", null) } returns "notif 399"
+        coEvery { apiInterface.postDoc(any(), any(), capture(urls), any()) } returns rowsResponse(0)
+
+        transactionSyncManager.syncDb("notifications", useCheckpoint = true)
+
+        assertTrue(urls.single(), urls.single().contains("limit=201&startkey=%22notif%20399%22"))
+    }
+
+    @Test
+    fun `a completed checkpointed pull clears the saved id`() = runBlocking {
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns rowsResponse(5)
+        coEvery { ratingsRepository.insertRatingsFromSync(any()) } returns Unit
+
+        transactionSyncManager.syncDb("ratings", useCheckpoint = true)
+
+        verify { editor.remove("heavy_sync_skip_after_ratings") }
     }
 }
