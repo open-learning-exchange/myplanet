@@ -668,6 +668,79 @@ class UploadCoordinatorTest {
     private fun sampleItem(localId: String): SampleItem =
         SampleItem(localId, JsonObject().apply { addProperty("localId", localId) })
 
+    private fun clientIdConfig(items: List<TestRoomItem>, payload: () -> JsonObject) = RoomUploadConfig(
+        endpoint = "courses_progress",
+        modelClassName = "CourseProgress",
+        fetchPendingItems = { items },
+        serializer = PayloadSerializer.Simple { payload() },
+        idExtractor = { it.id },
+        dbIdExtractor = { it.dbId },
+        clientDocId = true,
+        markUploaded = { emptyList() }
+    )
+
+    @Test
+    fun `clientDocId creates the doc under the local id`() = runTest {
+        uploadCoordinator = UploadCoordinator(uploadRepository, retryQueue, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        val sent = slot<JsonObject>()
+        coEvery { uploadRepository.postUpload("http://mock.url/courses_progress", capture(sent)) } returns successResponse("local-1", "1-a")
+
+        val result = uploadCoordinator.uploadRoom(clientIdConfig(listOf(TestRoomItem("local-1", null))) { JsonObject() })
+
+        assertTrue(result is UploadResult.Success)
+        assertEquals("local-1", sent.captured.get("_id").asString)
+    }
+
+    @Test
+    fun `clientDocId resend after a lost response overwrites its own doc instead of duplicating it`() = runTest {
+        uploadCoordinator = UploadCoordinator(uploadRepository, retryQueue, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        coEvery { uploadRepository.postUpload(any(), any()) } returns errorResponse(409)
+        coEvery { uploadRepository.fetchExistingDoc("http://mock.url/courses_progress/local-1") } returns Response.success(
+            JsonObject().apply {
+                addProperty("_id", "local-1")
+                addProperty("_rev", "1-first-send")
+                addProperty("passed", false)
+            }
+        )
+        val sent = slot<JsonObject>()
+        coEvery { uploadRepository.putUpload("http://mock.url/courses_progress/local-1", capture(sent)) } returns successResponse("local-1", "2-b")
+
+        val result = uploadCoordinator.uploadRoom(
+            clientIdConfig(listOf(TestRoomItem("local-1", null))) { JsonObject().apply { addProperty("passed", true) } }
+        )
+
+        assertTrue(result is UploadResult.Success)
+        val uploaded = (result as UploadResult.Success).items.single()
+        assertEquals("local-1", uploaded.remoteId)
+        assertEquals("2-b", uploaded.remoteRev)
+        assertEquals("1-first-send", sent.captured.get("_rev").asString)
+        assertEquals("The current local content wins", true, sent.captured.get("passed").asBoolean)
+        coVerify(exactly = 1) { uploadRepository.postUpload(any(), any()) }
+    }
+
+    @Test
+    fun `clientDocId leaves updates to existing docs untouched`() = runTest {
+        uploadCoordinator = UploadCoordinator(uploadRepository, retryQueue, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        val sent = slot<JsonObject>()
+        coEvery { uploadRepository.putUpload("http://mock.url/courses_progress/server-9", capture(sent)) } returns successResponse("server-9", "3-c")
+
+        uploadCoordinator.uploadRoom(clientIdConfig(listOf(TestRoomItem("local-1", "server-9"))) { JsonObject() })
+
+        assertFalse(sent.captured.has("_id"))
+        coVerify(exactly = 0) { uploadRepository.postUpload(any(), any()) }
+    }
+
+    @Test
+    fun `without clientDocId the server still picks the id`() = runTest {
+        uploadCoordinator = UploadCoordinator(uploadRepository, retryQueue, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        val sent = slot<JsonObject>()
+        coEvery { uploadRepository.postUpload(any(), capture(sent)) } returns successResponse("srv", "1-a")
+
+        uploadCoordinator.uploadRoom(clientIdConfig(listOf(TestRoomItem("local-1", null))) { JsonObject() }.copy(clientDocId = false))
+
+        assertFalse(sent.captured.has("_id"))
+    }
+
     private fun successResponse(id: String, rev: String): Response<JsonObject> =
         Response.success(JsonObject().apply {
             addProperty("id", id)

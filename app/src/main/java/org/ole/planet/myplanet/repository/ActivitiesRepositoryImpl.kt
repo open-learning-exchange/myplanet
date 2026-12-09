@@ -347,13 +347,28 @@ class ActivitiesRepositoryImpl @Inject constructor(
         ob.addDocumentOrigin()
         ob.addProperty("deviceName", NetworkUtils.getDeviceName())
         ob.addProperty("customDeviceName", deviceNameProvider.getCustomDeviceName())
-        if (!activity._id.isNullOrEmpty()) {
-            ob.addProperty("_id", activity._id)
-        }
+        // A new login is created under its local id, so re-sending it after a lost response answers 409
+        // instead of storing the same login twice.
+        ob.addProperty("_id", activity._id?.takeIf { it.isNotEmpty() } ?: activity.id)
         if (!activity._rev.isNullOrEmpty()) {
             ob.addProperty("_rev", activity._rev)
         }
         return ob
+    }
+
+    private suspend fun postLoginActivity(url: String, payload: JsonObject): JsonObject? {
+        val response = apiInterface.postDoc(UrlUtils.header, "application/json", url, payload.toKotlinx().jsonObject)
+        if (response.isSuccessful) return response.body()?.toGson()
+        if (response.code() != 409 || payload.has("_rev")) return null
+
+        // 409 on a create: an earlier send was stored but its response was lost. Overwrite our own doc.
+        val docUrl = "$url/${GsonUtils.getString("_id", payload)}"
+        val serverRev = apiInterface.getJsonObject(UrlUtils.header, docUrl).body()?.toGson()
+            ?.let { GsonUtils.getString("_rev", it) }.orEmpty()
+        if (serverRev.isEmpty()) return null
+        val update = payload.deepCopy().apply { addProperty("_rev", serverRev) }
+        val retry = apiInterface.putDoc(UrlUtils.header, "application/json", docUrl, update.toKotlinx().jsonObject)
+        return if (retry.isSuccessful) retry.body()?.toGson() else null
     }
 
     override suspend fun uploadActivities() {
@@ -368,10 +383,7 @@ class ActivitiesRepositoryImpl @Inject constructor(
                     async {
                         try {
                             val `object` = semaphore.withPermit {
-                                apiInterface.postDoc(
-                                    UrlUtils.header, "application/json",
-                                    "${UrlUtils.getUrl()}/login_activities", activityData.serialized.toKotlinx().jsonObject
-                                ).body()?.toGson()
+                                postLoginActivity("${UrlUtils.getUrl()}/login_activities", activityData.serialized)
                             }
                             activityData.id to `object`
                         } catch (e: IOException) {

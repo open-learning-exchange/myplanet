@@ -121,11 +121,20 @@ class UploadCoordinator @Inject constructor(
                 return@mapNotNull null
             }
 
+            val localId = config.idExtractor(item) ?: ""
+            val dbId = config.dbIdExtractor?.invoke(item)
+            val ownsDocId = config.clientDocId && dbId.isNullOrEmpty() && localId.isNotBlank() &&
+                getString("_id", serialized).isEmpty()
+            if (ownsDocId) {
+                serialized.addProperty("_id", localId)
+            }
+
             PreparedUpload(
                 item = item,
-                localId = config.idExtractor(item) ?: "",
-                dbId = config.dbIdExtractor?.invoke(item),
-                serialized = serialized
+                localId = localId,
+                dbId = dbId,
+                serialized = serialized,
+                ownsDocId = ownsDocId
             )
         }
     }
@@ -219,9 +228,11 @@ class UploadCoordinator @Inject constructor(
         baseUrl: String,
         semaphore: Semaphore
     ): BatchItemResult {
-        val merge = config.mergeConflict
+        // A 409 on a document created under our own id means an earlier send reached the server but its
+        // response was lost: the stored copy is ours, so overwrite it with the current local content.
+        val merge = (if (preparedItem.ownsDocId) { local: JsonObject, _: JsonObject -> local } else config.mergeConflict)
             ?: return conflictError(preparedItem, "Conflict (409): server holds a newer revision; left pending")
-        val docId = preparedItem.dbId
+        val docId = preparedItem.dbId?.takeIf { it.isNotEmpty() }
             ?: getString("_id", preparedItem.serialized).ifEmpty { preparedItem.localId }
         val docUrl = "$baseUrl/${config.endpoint}/$docId"
         return try {
@@ -341,7 +352,8 @@ private data class PreparedUpload<T : Any>(
     val item: T,
     val localId: String,
     val dbId: String?,
-    val serialized: JsonObject
+    val serialized: JsonObject,
+    val ownsDocId: Boolean = false
 )
 
 private sealed class BatchItemResult {

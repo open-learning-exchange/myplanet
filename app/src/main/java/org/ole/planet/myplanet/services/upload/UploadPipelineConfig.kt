@@ -22,6 +22,12 @@ interface UploadPipelineConfig<T : Any> {
     
     val mergeConflict: ((local: JsonObject, server: JsonObject) -> JsonObject?)?
 
+    /**
+     * When true, a new document is created under the local row's id instead of one CouchDB invents.
+     * Re-sending it after a lost response then answers 409 rather than storing a second copy.
+     */
+    val clientDocId: Boolean
+
     fun shouldFilter(item: T): Boolean = false
 
     suspend fun persistUploaded(
