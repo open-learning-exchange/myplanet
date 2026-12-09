@@ -219,4 +219,46 @@ class HealthExaminationActivityTest {
         assertEquals(setOf("Custom Typed Diagnosis"), customDiag(activity).toSet())
         assertEquals(1, activity.findViewById<android.view.ViewGroup>(R.id.container_other_diagnosis).childCount)
     }
+
+    @Test
+    fun leavingAnEmptyForm_closesWithoutAskingToDiscard() {
+        val activity = Robolectric.buildActivity(HealthExaminationActivity::class.java).create().get()
+
+        activity.finish()
+
+        assertTrue(activity.isFinishing)
+        assertEquals(null, org.robolectric.shadows.ShadowDialog.getLatestDialog())
+    }
+
+    @Test
+    fun leavingAFormWithTypedInput_asksBeforeDiscarding() {
+        val activity = Robolectric.buildActivity(HealthExaminationActivity::class.java).create().get()
+        activity.findViewById<android.widget.EditText>(R.id.et_allergies).setText("peanuts")
+
+        activity.finish()
+
+        assertFalse(activity.isFinishing)
+        assertTrue(org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true)
+    }
+
+    @Test
+    fun leavingALoadedExamination_asksOnlyOnceItWasEdited() {
+        val cls = HealthExaminationActivity::class.java
+        val untouched = Robolectric.buildActivity(cls).create().get()
+        untouched.findViewById<android.widget.EditText>(R.id.et_vision).setText("20/20")
+        cls.getDeclaredField("loadedForm").apply { isAccessible = true }
+            .set(untouched, cls.getDeclaredMethod("formSnapshot").apply { isAccessible = true }.invoke(untouched))
+
+        untouched.finish()
+        assertTrue(untouched.isFinishing)
+
+        val edited = Robolectric.buildActivity(cls).create().get()
+        edited.findViewById<android.widget.EditText>(R.id.et_vision).setText("20/20")
+        cls.getDeclaredField("loadedForm").apply { isAccessible = true }
+            .set(edited, cls.getDeclaredMethod("formSnapshot").apply { isAccessible = true }.invoke(edited))
+        edited.findViewById<android.widget.EditText>(R.id.et_vision).setText("20/40")
+
+        edited.finish()
+        assertFalse(edited.isFinishing)
+    }
 }
