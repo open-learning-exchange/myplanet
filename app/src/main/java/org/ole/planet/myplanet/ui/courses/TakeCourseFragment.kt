@@ -6,6 +6,8 @@ import android.view.View
 import android.widget.SeekBar
 import android.widget.SeekBar.OnSeekBarChangeListener
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
@@ -126,7 +128,9 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             binding.previousStep.visibility = View.GONE
         }
 
+        val joined = currentCourse?.userId?.contains(userModel?.id) == true
         position = when {
+            !joined -> 0
             lastPositionBeforeExam > 0 -> lastPositionBeforeExam
             restoredPosition >= 0 -> restoredPosition
             currentStep > 0 -> currentStep
@@ -220,9 +224,17 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         binding.tvStep.text = String.format(Locale.getDefault(), stepFormatPattern, currentStep, totalSteps)
     }
 
+    private fun updateJoinLeaveButton() {
+        val isGuest = userModel?.isGuest() == true
+        val joined = currentCourse?.userId?.contains(userModel?.id) == true
+        binding.btnRemove.isVisible = !isGuest && (!joined || position == 0)
+        binding.btnRemove.text = getString(if (joined) R.string.leave else R.string.join)
+    }
+
     private fun updateStepDisplay(position: Int) {
+        updateJoinLeaveButton()
         if (position == 0) {
-            binding.tvStep.text = "Course Details"
+            binding.tvStep.text = getString(R.string.course_details)
         } else {
             setStepText(position, steps.size)
         }
@@ -241,16 +253,10 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
     }
 
     private fun setCourseData() {
-        val isGuest = userModel?.isGuest() == true
         val containsUserId = currentCourse?.userId?.contains(userModel?.id) == true
         val stepsSize = steps.size
 
-        if (!isGuest && !containsUserId) {
-            binding.btnRemove.visibility = View.VISIBLE
-            binding.btnRemove.text = getString(R.string.join)
-        } else {
-            binding.btnRemove.visibility = View.GONE
-        }
+        updateJoinLeaveButton()
 
         binding.courseProgress.max = stepsSize
         binding.courseProgress.visibility = if (containsUserId) View.VISIBLE else View.GONE
@@ -421,7 +427,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             }
 
             R.id.finish_step -> onFinishStep()
-            R.id.btn_remove -> addRemoveCourse()
+            R.id.btn_remove -> onJoinLeaveClick()
         }
     }
 
@@ -482,6 +488,19 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         }
     }
 
+    private fun onJoinLeaveClick() {
+        val joined = currentCourse?.userId?.contains(userModel?.id) == true
+        if (!joined) {
+            addRemoveCourse()
+            return
+        }
+        AlertDialog.Builder(requireContext(), R.style.CustomAlertDialog)
+            .setMessage(R.string.confirm_leave_course)
+            .setPositiveButton(R.string.leave) { _, _ -> addRemoveCourse() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun showUnfinishedStepMessage(unfinished: UnfinishedStep) {
         if (_binding == null) return
         val messageRes = when (unfinished.requirement) {
@@ -532,13 +551,10 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
 
                 viewModel.loadCourse(cId, forceRefresh = true)
 
-                val statusMessage = if (isJoined) {
-                    getString(R.string.removed_from)
-                } else {
-                    getString(R.string.added_to)
-                }
-
-                Utilities.toast(activity, "course $statusMessage ${getString(R.string.my_courses)}")
+                Utilities.toast(
+                    activity,
+                    getString(if (isJoined) R.string.removed_from_my_courses else R.string.added_to_my_courses)
+                )
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 Log.w(TAG, "addRemoveCourse failed", e)
