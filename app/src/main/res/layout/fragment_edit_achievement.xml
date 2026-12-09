@@ -148,6 +148,7 @@
                                 app:drawableRightCompat="@drawable/ic_date"
                                 app:drawableTint="@color/daynight_textColor" />
                         </LinearLayout>
+
                         <com.google.android.material.textfield.TextInputLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
