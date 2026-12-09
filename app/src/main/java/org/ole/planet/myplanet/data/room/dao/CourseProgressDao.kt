@@ -3,6 +3,7 @@ package org.ole.planet.myplanet.data.room.dao
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.RawQuery
+import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
@@ -65,4 +66,28 @@ interface CourseProgressDao {
 
     @Upsert
     suspend fun upsertAll(progress: List<CourseProgress>)
+
+    @Query("DELETE FROM course_progress WHERE id IN (:ids)")
+    suspend fun deleteByIdsInternal(ids: List<String>): Int
+
+    suspend fun deleteByIds(ids: List<String>) {
+        ids.distinct().chunked(899).forEach { deleteByIdsInternal(it) }
+    }
+
+    @Query(
+        "UPDATE course_progress SET isUpdated = CASE WHEN passed = 0 THEN 1 ELSE isUpdated END, passed = 1 " +
+            "WHERE id IN (SELECT d._id FROM course_progress d WHERE d._id IS NOT NULL AND d.id != d._id AND d.passed = 1)"
+    )
+    suspend fun carryPassedFromSupersededRows(): Int
+
+    @Query("DELETE FROM course_progress WHERE _id IS NOT NULL AND id != _id AND _id IN (SELECT id FROM course_progress)")
+    suspend fun deleteSupersededRows(): Int
+    
+    @Transaction
+    suspend fun upsertFromSync(progress: List<CourseProgress>, replacedIds: List<String>) {
+        if (replacedIds.isNotEmpty()) deleteByIds(replacedIds)
+        if (progress.isNotEmpty()) upsertAll(progress)
+        carryPassedFromSupersededRows()
+        deleteSupersededRows()
+    }
 }
