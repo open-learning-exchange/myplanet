@@ -14,6 +14,7 @@ import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.TeamsRepository
 import org.ole.planet.myplanet.repository.UserRepository
 import org.ole.planet.myplanet.utils.TestDispatcherProvider
+import org.ole.planet.myplanet.utils.TestTimeProvider
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TeamsTasksViewModelFilterTest {
@@ -55,7 +56,7 @@ class TeamsTasksViewModelFilterTest {
         val testDispatcher = UnconfinedTestDispatcher()
         val mockTeamsRepository = mockk<TeamsRepository>()
         val mockUserRepository = mockk<UserRepository>()
-        val viewModel = TeamsTasksViewModel(mockTeamsRepository, mockUserRepository, TestDispatcherProvider(testDispatcher))
+        val viewModel = TeamsTasksViewModel(mockTeamsRepository, mockUserRepository, TestDispatcherProvider(testDispatcher), TestTimeProvider())
 
         val userWithName = UserEntity().apply {
             id = "1"
