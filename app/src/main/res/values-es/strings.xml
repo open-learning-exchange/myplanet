@@ -75,12 +75,20 @@
     <string name="female">Femenino</string>
     <string name="gender">Género</string>
     <string name="birth_date">Fecha de nacimiento</string>
+    <string name="birth_date_hint">Desliza hasta el año, mes y día en que naciste</string>
     <string name="phone_number">Número de teléfono</string>
     <string name="language">Idioma</string>
     <string name="last_name">Apellido</string>
     <string name="version">Versión %s</string>
     <string name="middle_name">Segundo nombre</string>
     <string name="first_name">Nombre de Pila</string>
+    <string name="first_name_asterisk">Nombre de Pila *</string>
+    <string name="last_name_asterisk">Apellido *</string>
+    <string name="birth_date_asterisk">Fecha de nacimiento *</string>
+    <string name="first_name_is_required">Se requiere el nombre de pila</string>
+    <string name="last_name_is_required">Se requiere el apellido</string>
+    <string name="birth_date_is_required">Se requiere la fecha de nacimiento</string>
+    <string name="please_fill_required_fields">Completa los campos obligatorios: %1$s</string>
     <string name="search_dots">Buscar…</string>
     <string name="download">Descargar</string>
     <string name="published_by">Publicado por:</string>
@@ -598,6 +606,8 @@
     <string name="format_added_to_mylibrary">%1$s agregado a myLibrary</string>
     <string name="format_removed_from_mylibrary">%1$s eliminado de myLibrary</string>
     <string name="added_to_my_courses">agregado a myCourses</string>
+    <string name="removed_from_my_courses">Eliminado de misCursos</string>
+    <string name="confirm_leave_course">¿Salir de este curso? Tu progreso se conserva si vuelves a unirte.</string>
     <string name="do_you_want_to_stay_online">¿Deseas permanecer en línea?</string>
     <string name="all_files_downloaded_successfully">Todos los archivos se han descargado correctamente.</string>
     <string name="removed_from_mylibrary">Eliminado de miBiblioteca.</string>
@@ -1188,8 +1198,8 @@
     <string name="remind_later">Recordar más tarde</string>
     <string name="remind_me_later">Recuérdame más tarde</string>
     <string name="remind_me_in">Recuérdame en:</string>
-    <string name="minutes">Minutos</string>
-    <string name="days">Días</string>
+    <string name="minutes">minutos</string>
+    <string name="days">días</string>
     <string name="set_reminder">Establecer recordatorio</string>
     <string name="reminder_surveys_to_complete">Recordatorio: Tienes %1$d %2$s por completar</string>
 
@@ -1449,6 +1459,7 @@
     <string name="add_cover_image">Añadir imagen de portada</string>
     <string name="change_cover_image">Cambiar imagen de portada</string>
     <string name="team_cover_image">Imagen de portada del equipo</string>
+    <string name="course_details">Detalles del curso</string>
     <string name="usage_access_title">Permitir acceso de uso</string>
     <string name="usage_access_message">myPlanet informa a la Planet de tu comunidad cuánto tiempo se usa en este dispositivo, para que tu comunidad vea cómo se usa la aplicación. Android lo llama \"Acceso de uso\". En la siguiente pantalla, busca myPlanet y actívalo.</string>
     <string name="open_settings">Abrir ajustes</string>

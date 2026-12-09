@@ -75,12 +75,20 @@
     <string name="female">female</string>
     <string name="gender">Gender</string>
     <string name="birth_date">Birth Date</string>
+    <string name="birth_date_hint">Scroll to the year, month and day you were born</string>
     <string name="phone_number">Phone Number</string>
     <string name="language">Language</string>
     <string name="last_name">Last Name</string>
     <string name="version">Version %s</string>
     <string name="middle_name">Middle Name</string>
     <string name="first_name">First Name</string>
+    <string name="first_name_asterisk">First Name *</string>
+    <string name="last_name_asterisk">Last Name *</string>
+    <string name="birth_date_asterisk">Birth Date *</string>
+    <string name="first_name_is_required">First name is required</string>
+    <string name="last_name_is_required">Last name is required</string>
+    <string name="birth_date_is_required">Birth date is required</string>
+    <string name="please_fill_required_fields">Please fill in the required fields: %1$s</string>
     <string name="search_dots">Search…</string>
     <string name="download">Download</string>
     <string name="published_by">Published By:</string>
@@ -616,6 +624,8 @@
     <string name="format_added_to_mylibrary">%1$s added to myLibrary</string>
     <string name="format_removed_from_mylibrary">%1$s removed from myLibrary</string>
     <string name="added_to_my_courses">added to myCourses</string>
+    <string name="removed_from_my_courses">Removed from myCourses</string>
+    <string name="confirm_leave_course">Leave this course? Your progress is kept if you join again.</string>
     <string name="do_you_want_to_stay_online">Do you want to stay online?</string>
     <string name="all_files_downloaded_successfully">All files downloaded successfully</string>
     <string name="removed_from_mylibrary">Removed from myLibrary</string>
@@ -1212,8 +1222,8 @@
     <string name="remind_later">Remind Later</string>
     <string name="remind_me_later">Remind Me Later</string>
     <string name="remind_me_in">Remind me in:</string>
-    <string name="minutes">Minutes</string>
-    <string name="days">Days</string>
+    <string name="minutes">minutes</string>
+    <string name="days">days</string>
     <string name="set_reminder">Set Reminder</string>
     <string name="reminder_surveys_to_complete">Reminder: You have %1$d %2$s to complete</string>
 
@@ -1468,6 +1478,7 @@
     <string name="add_cover_image">Add Cover Image</string>
     <string name="change_cover_image">Change Cover Image</string>
     <string name="team_cover_image">Team cover image</string>
+    <string name="course_details">Course details</string>
     <string name="usage_access_title">Allow usage access</string>
     <string name="usage_access_message">myPlanet reports how much time it is used on this device to your community\'s Planet, so your community can see how the app is used. Android calls this \"Usage access\". On the next screen, find myPlanet and turn it on.</string>
     <string name="open_settings">Open settings</string>
