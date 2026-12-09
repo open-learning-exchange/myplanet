@@ -244,6 +244,71 @@ class CoursesStepsViewModelTest {
     }
 
     @Test
+    fun loadStep_whenNextStepHasResourceWithoutFile_skipsItInPrefetch() = runTest {
+        val stepId = "step_1"
+        val nextStepId = "step_2"
+        val withFile = MyLibrary().apply {
+            id = "lib_2"
+            resourceId = "res_2"
+            resourceLocalAddress = "file2.pdf"
+        }
+        val withoutFile = MyLibrary().apply {
+            id = "lib_3"
+            resourceId = "res_3"
+        }
+
+        val stepData = CourseStepData(
+            step = CourseStep().apply { id = stepId },
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = emptyList(),
+            userHasCourse = false,
+            hasExam = false,
+            hasSurvey = false
+        )
+
+        coEvery { userRepository.getUserModel() } returns null
+        coEvery { coursesRepository.getCourseStepData(stepId, null) } returns stepData
+        coEvery { resourcesRepository.getAllStepResources(nextStepId) } returns listOf(withFile, withoutFile)
+
+        viewModel.loadStep(stepId, nextStepId)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            resourceDownloadCoordinator.startBackgroundDownload(arrayListOf("http://localhost:5984/db/resources/res_2/file2.pdf"))
+        }
+    }
+
+    @Test
+    fun loadStep_whenNextStepOnlyHasResourcesWithoutFiles_doesNotPrefetch() = runTest {
+        val stepId = "step_1"
+        val nextStepId = "step_2"
+        val withoutFile = MyLibrary().apply {
+            id = "lib_3"
+            resourceId = "res_3"
+        }
+
+        val stepData = CourseStepData(
+            step = CourseStep().apply { id = stepId },
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = emptyList(),
+            userHasCourse = false,
+            hasExam = false,
+            hasSurvey = false
+        )
+
+        coEvery { userRepository.getUserModel() } returns null
+        coEvery { coursesRepository.getCourseStepData(stepId, null) } returns stepData
+        coEvery { resourcesRepository.getAllStepResources(nextStepId) } returns listOf(withoutFile)
+
+        viewModel.loadStep(stepId, nextStepId)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { resourceDownloadCoordinator.startBackgroundDownload(any()) }
+    }
+
+    @Test
     fun saveCourseProgress_whenUserHasCourse_callsProgressRepository() = runTest {
         val stepId = "step_1"
         val courseId = "course_1"
