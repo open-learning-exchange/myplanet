@@ -311,6 +311,7 @@
     <string name="start_date">सुरु मिति</string>
     <string name="click_here_to_pick_time">समय चयन गर्न क्लिक गर्नुहोस्</string>
     <string name="start_time">सुरु समय</string>
+    <string name="start_time_asterisk">सुरु समय *</string>
     <string name="end_date">अन्त मिति</string>
     <string name="end_time">अन्त समय</string>
     <string name="daily">दैनिक</string>
