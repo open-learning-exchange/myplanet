@@ -24,6 +24,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.registerReceiver
 import androidx.core.graphics.createBitmap
@@ -645,9 +646,10 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
 
     private fun setupImageViewer() {
         binding.stubImage.visibility = View.VISIBLE
-        val imageFileName = binding.root.findViewById<TextView>(R.id.imageFileName)
+        val imageToolbar = binding.root.findViewById<Toolbar>(R.id.imageToolbar)
         val imageViewer = binding.root.findViewById<ImageView>(R.id.imageViewer)
-        imageFileName.text = title
+        imageToolbar.title = title
+        imageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
 
         isResourceFinished = true
 
