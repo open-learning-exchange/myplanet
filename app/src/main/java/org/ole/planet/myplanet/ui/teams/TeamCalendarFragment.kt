@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.Rect
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.LayoutInflater
@@ -12,6 +13,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -19,6 +21,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.applandeo.materialcalendarview.CalendarDay
 import com.applandeo.materialcalendarview.CalendarView
 import com.applandeo.materialcalendarview.listeners.OnCalendarDayClickListener
+import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.AndroidEntryPoint
 import java.net.MalformedURLException
 import java.net.URL
@@ -97,6 +100,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
     }
 
     private fun setupMeetupDialogPickers(addMeetupBinding: AddMeetupBinding) {
+        clearMeetupErrorsWhenFixed(addMeetupBinding)
         setDatePickerListener(addMeetupBinding.tvStartDate, start, end)
         setDatePickerListener(addMeetupBinding.tvEndDate, end, null)
         setTimePicker(addMeetupBinding.tvStartTime)
@@ -128,13 +132,13 @@ class TeamCalendarFragment : BaseTeamFragment() {
         val location = "${addMeetupBinding.etLocation.text.trim()}"
 
         if (title.isEmpty()) {
-            Utilities.toast(activity, getString(R.string.title_is_required))
+            showMeetupFieldError(addMeetupBinding.tilTitle, getString(R.string.title_is_required))
         } else if (description.isEmpty()) {
-            Utilities.toast(activity, getString(R.string.description_is_required))
+            showMeetupFieldError(addMeetupBinding.tilDescription, getString(R.string.description_is_required))
         } else if (!link.isValidWebLink() && link.isNotEmpty()) {
-            Utilities.toast(activity, getString(R.string.invalid_url))
+            showMeetupFieldError(addMeetupBinding.tilLink, getString(R.string.invalid_url))
         } else if (pickedTimeOrEmpty(addMeetupBinding.tvStartTime.text).isEmpty()) {
-            Utilities.toast(activity, getString(R.string.meetup_start_time_required))
+            showStartTimeRequired(addMeetupBinding)
         } else {
             if ("${addMeetupBinding.tvEndDate.text}" == getString(R.string.click_here_to_pick_date)) {
                 end = start.clone() as Calendar
@@ -194,6 +198,27 @@ class TeamCalendarFragment : BaseTeamFragment() {
         addMeetupBinding.btnSave.isEnabled = false
         pendingSaveButton = addMeetupBinding.btnSave
         viewModel.createMeetup(params)
+    }
+
+    private fun showMeetupFieldError(field: TextInputLayout, message: String) {
+        field.error = message
+        field.editText?.requestFocus()
+    }
+
+    private fun showStartTimeRequired(meetupBinding: AddMeetupBinding) {
+        val error = meetupBinding.tvStartTimeError
+        error.visibility = View.VISIBLE
+        error.post { error.requestRectangleOnScreen(Rect(0, 0, error.width, error.height)) }
+    }
+
+    private fun clearMeetupErrorsWhenFixed(meetupBinding: AddMeetupBinding) {
+        listOf(meetupBinding.tilTitle, meetupBinding.tilLink, meetupBinding.tilDescription).forEach { field ->
+            field.editText?.doAfterTextChanged {
+                field.error = null
+                field.isErrorEnabled = false
+            }
+        }
+        meetupBinding.tvStartTime.doAfterTextChanged { meetupBinding.tvStartTimeError.visibility = View.GONE }
     }
 
     private fun pickedTimeOrEmpty(text: CharSequence?): String {
@@ -324,6 +349,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
         }
         setTimePicker(dialogBinding.tvStartTime)
         setTimePicker(dialogBinding.tvEndTime)
+        clearMeetupErrorsWhenFixed(dialogBinding)
 
         val dialog = AlertDialog.Builder(requireActivity())
             .setView(dialogBinding.root)
@@ -333,11 +359,11 @@ class TeamCalendarFragment : BaseTeamFragment() {
         dialogBinding.btnSave.setOnClickListener {
             val newTitle = dialogBinding.etTitle.text.toString().trim()
             if (newTitle.isEmpty()) {
-                Utilities.toast(activity, getString(R.string.title_is_required))
+                showMeetupFieldError(dialogBinding.tilTitle, getString(R.string.title_is_required))
                 return@setOnClickListener
             }
             if (pickedTimeOrEmpty(dialogBinding.tvStartTime.text).isEmpty()) {
-                Utilities.toast(activity, getString(R.string.meetup_start_time_required))
+                showStartTimeRequired(dialogBinding)
                 return@setOnClickListener
             }
             if (endsBeforeStart(

@@ -135,7 +135,6 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
         registerReceiver()
 
         handleSyncAndUpdates()
-        checkUsagesPermission()
 
         setupAdditionalListeners()
         handleAutoLogin()

@@ -1,9 +1,9 @@
 [versions]
 gradle = "9.3.1"
 room = "2.8.5"
-hilt = "2.60.1"
+hilt = "2.61"
 ksp = "2.3.14"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 hiltWork = "1.4.0"
 media3 = "1.11.1"
 retrofit2 = "3.0.0"
@@ -43,7 +43,7 @@ webkit = "1.18.0"
 tink = "1.24.0"
 pdfbox = "2.0.27.0"
 junit = "4.13.2"
-mockk = "1.14.12"
+mockk = "1.14.13"
 robolectric = "4.18.1"
 rxjava = "2.2.21"
 testCoroutines = "1.11.0"
@@ -124,6 +124,7 @@ markwon-editor = { module = "io.noties.markwon:editor", version.ref = "markwon" 
 markwon-image-glide = { module = "io.noties.markwon:image-glide", version.ref = "markwon" }
 markwon-html = { module = "io.noties.markwon:html", version.ref = "markwon" }
 markwon-ext-tables = { module = "io.noties.markwon:ext-tables", version.ref = "markwon" }
+markwon-linkify = { module = "io.noties.markwon:linkify", version.ref = "markwon" }
 osmdroid-android = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroidAndroid" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }

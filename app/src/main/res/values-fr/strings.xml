@@ -75,12 +75,20 @@
     <string name="female">Femme</string>
     <string name="gender">Sexe</string>
     <string name="birth_date">Date de naissance</string>
+    <string name="birth_date_hint">Faites défiler jusqu\'à l\'année, le mois et le jour de votre naissance</string>
     <string name="phone_number">Numéro de téléphone</string>
     <string name="language">Langue</string>
     <string name="last_name">Nom de famille</string>
     <string name="version">Version %s</string>
     <string name="middle_name">Deuxième prénom</string>
     <string name="first_name">Prénom</string>
+    <string name="first_name_asterisk">Prénom *</string>
+    <string name="last_name_asterisk">Nom de famille *</string>
+    <string name="birth_date_asterisk">Date de naissance *</string>
+    <string name="first_name_is_required">Le prénom est requis</string>
+    <string name="last_name_is_required">Le nom de famille est requis</string>
+    <string name="birth_date_is_required">La date de naissance est requise</string>
+    <string name="please_fill_required_fields">Veuillez remplir les champs obligatoires : %1$s</string>
     <string name="search_dots">Rechercher…</string>
     <string name="download">Télécharger</string>
     <string name="published_by">Publié par:</string>
@@ -303,6 +311,7 @@
     <string name="start_date">Date de début</string>
     <string name="click_here_to_pick_time">Cliquez ici pour choisir l\'heure</string>
     <string name="start_time">Heure de début</string>
+    <string name="start_time_asterisk">Heure de début *</string>
     <string name="end_date">Date de fin</string>
     <string name="end_time">Heure de fin</string>
     <string name="daily">Quotidien</string>
@@ -596,6 +605,8 @@
     <string name="format_added_to_mylibrary">%1$s ajouté à myLibrary</string>
     <string name="format_removed_from_mylibrary">%1$s retiré de myLibrary</string>
     <string name="added_to_my_courses">ajouté à myCourses</string>
+    <string name="removed_from_my_courses">Retiré de mesCours</string>
+    <string name="confirm_leave_course">Quitter ce cours ? Votre progression est conservée si vous le rejoignez à nouveau.</string>
     <string name="do_you_want_to_stay_online">Voulez-vous rester en ligne ?</string>
     <string name="all_files_downloaded_successfully">Tous les fichiers ont été téléchargés avec succès</string>
     <string name="removed_from_mylibrary">Supprimé de ma bibliothèque</string>
@@ -1189,8 +1200,8 @@
     <string name="remind_later">Rappeler plus tard</string>
     <string name="remind_me_later">Me rappeler plus tard</string>
     <string name="remind_me_in">Me rappeler dans :</string>
-    <string name="minutes">Minutes</string>
-    <string name="days">Jours</string>
+    <string name="minutes">minutes</string>
+    <string name="days">jours</string>
     <string name="set_reminder">Définir un rappel</string>
     <string name="reminder_surveys_to_complete">Rappel : Vous avez %1$d %2$s à compléter</string>
 
@@ -1450,6 +1461,7 @@
     <string name="add_cover_image">Ajouter une image de couverture</string>
     <string name="change_cover_image">Changer l\'image de couverture</string>
     <string name="team_cover_image">Image de couverture de l\'équipe</string>
+    <string name="course_details">Détails du cours</string>
     <string name="usage_access_title">Autoriser l\'accès aux données d\'utilisation</string>
     <string name="usage_access_message">myPlanet indique à la Planet de votre communauté combien de temps il est utilisé sur cet appareil, afin que votre communauté voie comment l\'application est utilisée. Android appelle cela \"Accès aux données d\'utilisation\". Sur l\'écran suivant, trouvez myPlanet et activez-le.</string>
     <string name="open_settings">Ouvrir les paramètres</string>
