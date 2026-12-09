@@ -1194,13 +1194,13 @@
     <string name="full_conversation_response">Jawaabta wada hadalka oo dhameystiran</string>
     <string name="add_new_event">+ Dhacdo cusub</string>
     <string name="none">Midna</string>
-    <string name="remind_later">पछि सम्झाउनुहोस्</string>
-    <string name="remind_me_later">मलाई पछि सम्झाउनुहोस्</string>
-    <string name="remind_me_in">मलाई यसमा सम्झाउनुहोस्:</string>
-    <string name="minutes">मिनेटहरू</string>
-    <string name="days">दिनहरू</string>
-    <string name="set_reminder">रिमाइन्डर सेट गर्नुहोस्</string>
-    <string name="reminder_surveys_to_complete">रिमाइन्डर: तपाईंसँग %1$d %2$s पूरा गर्न बाँकी छ</string>
+    <string name="remind_later">Xasuusi hadhow</string>
+    <string name="remind_me_later">Xasuusi hadhow</string>
+    <string name="remind_me_in">Ixasuusi gudaha:</string>
+    <string name="minutes">daqiiqado</string>
+    <string name="days">maalmaha</string>
+    <string name="set_reminder">Deji xasuusin</string>
+    <string name="reminder_surveys_to_complete">Xasuusin: Waxaad haysataa %1$d %2$s oo la buuxinayo</string>
 
     <plurals name="minutes">
         <item quantity="one">%d मिनेट</item>
