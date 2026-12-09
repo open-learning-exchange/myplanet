@@ -49,7 +49,6 @@ class BellDashboardViewModel @Inject constructor(
     private val _surveyPrompt = Channel<SurveyPrompt>(Channel.BUFFERED)
     val surveyPrompt: Flow<SurveyPrompt> = _surveyPrompt.receiveAsFlow()
 
-    // The survey dialogs on screen, kept here so a rotation can show them again.
     var openSurveyPrompt: SurveyPrompt? = null
     var remindLaterRequest: RemindLaterRequest? = null
 
