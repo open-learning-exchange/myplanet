@@ -46,14 +46,12 @@ class EditAchievementFragmentTest {
         val themedContext = ContextThemeWrapper(baseContext, com.google.android.material.R.style.Theme_MaterialComponents)
         val binding = FragmentEditAchievementBinding.inflate(LayoutInflater.from(themedContext), null, false)
 
-        // TextInputLayout takes the hint over from its EditText
         fun EditText.label() = generateSequence(parent) { it.parent }
             .filterIsInstance<TextInputLayout>().first().hint.toString()
         assertEquals(baseContext.getString(R.string.first_name_asterisk), binding.etFname.label())
         assertEquals(baseContext.getString(R.string.last_name_asterisk), binding.etLname.label())
         assertEquals(baseContext.getString(R.string.birth_date_asterisk), binding.txtDob.text.toString())
         assertTrue(binding.txtDob.text.endsWith("*"))
-        // the label that carries the asterisk once a date replaces the placeholder
         assertEquals(baseContext.getString(R.string.birth_date_asterisk), binding.tvDobLabel.text.toString())
         assertEquals(View.GONE, binding.tvDobLabel.visibility)
     }
