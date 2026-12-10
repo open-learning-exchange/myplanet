@@ -39,7 +39,7 @@ object VoicesAdapterHelper {
         if (result.isSuccess) {
             Utilities.toast(context, context.getString(R.string.shared_to_community))
         } else {
-            Utilities.toast(context, "Failed to share news")
+            Utilities.toast(context, context.getString(R.string.failed_to_share_news))
         }
     }
 

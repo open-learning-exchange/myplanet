@@ -108,7 +108,7 @@ class UserInformationFragment : BaseDialogFragment(), View.OnClickListener {
                             "Error: Unable to save submission - no ID provided"
                         )
                     } else {
-                        Utilities.toast(requireContext(), "Error saving submission: ${result.message}")
+                        Utilities.toast(requireContext(), getString(R.string.error_saving_submission, result.message))
                     }
                     if (isAdded) dialog?.dismiss()
                 }

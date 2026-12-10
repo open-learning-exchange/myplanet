@@ -301,9 +301,9 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
                                 submitForm(username, password)
                             } else {
                                 val builder = AlertDialog.Builder(this@LoginActivity)
-                                builder.setMessage("member ${binding.inputName.text} is archived")
+                                builder.setMessage(getString(R.string.member_is_archived, binding.inputName.text))
                                 builder.setCancelable(false)
-                                builder.setPositiveButton("ok") { dialog: DialogInterface, _: Int ->
+                                builder.setPositiveButton(R.string.ok) { dialog: DialogInterface, _: Int ->
                                     dialog.dismiss()
                                     binding.inputName.setText(R.string.empty_text)
                                     binding.inputPassword.setText(R.string.empty_text)
@@ -636,11 +636,11 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
 
     internal fun showGuestDialog(username: String) {
         val builder = AlertDialog.Builder(this)
-        builder.setTitle("$username is already a guest")
-        builder.setMessage("Continue only if this is you")
+        builder.setTitle(getString(R.string.user_already_guest, username))
+        builder.setMessage(R.string.continue_only_if_you)
         builder.setCancelable(false)
-        builder.setNegativeButton("cancel") { dialog: DialogInterface, _: Int -> dialog.dismiss() }
-        builder.setPositiveButton("continue", null)
+        builder.setNegativeButton(R.string.cancel) { dialog: DialogInterface, _: Int -> dialog.dismiss() }
+        builder.setPositiveButton(R.string.continue_label, null)
         val dialog = builder.create()
         dialog.setOnShowListener {
             val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -663,11 +663,11 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
 
     internal fun showUserAlreadyMemberDialog(username: String) {
         val builder = AlertDialog.Builder(this)
-        builder.setTitle("$username is already a member")
-        builder.setMessage("Continue to login if this is you")
+        builder.setTitle(getString(R.string.user_already_member, username))
+        builder.setMessage(R.string.continue_login_if_you)
         builder.setCancelable(false)
-        builder.setNegativeButton("Cancel") { dialog: DialogInterface, _: Int -> dialog.dismiss() }
-        builder.setPositiveButton("login") { dialog: DialogInterface, _: Int ->
+        builder.setNegativeButton(R.string.cancel) { dialog: DialogInterface, _: Int -> dialog.dismiss() }
+        builder.setPositiveButton(R.string.login) { dialog: DialogInterface, _: Int ->
             dialog.dismiss()
             binding.inputName.setText(username)
         }
