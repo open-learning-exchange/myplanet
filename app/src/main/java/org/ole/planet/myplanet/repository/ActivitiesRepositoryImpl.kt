@@ -359,12 +359,10 @@ class ActivitiesRepositoryImpl @Inject constructor(
         if (response.isSuccessful) return response.code() to response.body()?.toGson()
         if (response.code() != 409 || payload.has("_rev")) return response.code() to null
 
-        // 409 on a create: an earlier send was stored but its response was lost. Overwrite our own doc.
         val docUrl = "$url/${GsonUtils.getString("_id", payload)}"
         val existing = apiInterface.getJsonObject(UrlUtils.header, docUrl)
         val serverRev = existing.body()?.toGson()?.let { GsonUtils.getString("_rev", it) }.orEmpty()
         if (serverRev.isEmpty()) return existing.code() to null
-        // Only overwrite an untouched first send (rev 1-); a later rev means someone edited it since.
         if (!serverRev.startsWith("1-")) return response.code() to null
         val update = payload.deepCopy().apply { addProperty("_rev", serverRev) }
         val retry = apiInterface.putDoc(UrlUtils.header, "application/json", docUrl, update.toKotlinx().jsonObject)
