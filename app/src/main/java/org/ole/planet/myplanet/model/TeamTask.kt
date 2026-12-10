@@ -78,7 +78,7 @@ class TeamTask {
                 put("completedTime", task.completedTime)
                 put("status", if (task.status == ARCHIVED_STATUS) ARCHIVED_STATUS else task.effectiveStatus())
                 when {
-                    user != null -> put("assignee", user.serialize().toKotlinx())
+                    user != null -> put("assignee", user.serializeForEmbedding().toKotlinx())
                     !task.assignee.isNullOrBlank() -> put("assignee", buildJsonObject { put("_id", task.assignee) })
                     else -> put("assignee", "")
                 }
