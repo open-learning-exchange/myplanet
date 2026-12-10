@@ -143,7 +143,7 @@ class AudioRecorder {
                             negativeText = activity.getString(R.string.cancel)
                         )
                     } else {
-                        Utilities.toast(context, "Microphone permission is required to record audio.")
+                        Utilities.toast(context, context.getString(R.string.microphone_permission_required))
                     }
                 }
             }
