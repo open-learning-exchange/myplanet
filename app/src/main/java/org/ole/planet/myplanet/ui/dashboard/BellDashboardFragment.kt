@@ -54,6 +54,7 @@ class BellDashboardFragment : BaseDashboardFragment() {
     private val viewModel: BellDashboardViewModel by viewModels()
     var user: UserEntity? = null
     private var surveyListDialog: AlertDialog? = null
+    private var remindLaterDialog: AlertDialog? = null
 
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -72,6 +73,7 @@ class BellDashboardFragment : BaseDashboardFragment() {
         (activity as DashboardActivity?)?.supportActionBar?.hide()
         observeCompletedCourses()
         observeSurveyReminders()
+        restoreSurveyDialogs()
         viewLifecycleOwner.lifecycleScope.launch {
             val wasUserNull = user == null
             user = viewModel.getUserModel()
@@ -128,55 +130,77 @@ class BellDashboardFragment : BaseDashboardFragment() {
     }
 
 
-    private fun showRemindLaterDialog(pendingSurveys: List<Submission>,previousDialog: AlertDialog) {
+    private fun showRemindLaterDialog(request: RemindLaterRequest) {
         val dialogView = LayoutInflater.from(requireActivity()).inflate(R.layout.dialog_remind_later, null)
         val radioGroup: RadioGroup = dialogView.findViewById(R.id.radioGroupRemindOptions)
         val numberPicker: NumberPicker = dialogView.findViewById(R.id.numberPickerTime)
         val unitTextView: TextView = dialogView.findViewById(R.id.textViewTimeUnit)
 
         numberPicker.minValue = 1
-        numberPicker.maxValue = 60
         numberPicker.wrapSelectorWheel = false
-
-        radioGroup.check(R.id.radioButtonMinutes)
-        unitTextView.text = getString(R.string.minutes)
+        applyTimeUnit(request.timeUnit, numberPicker, unitTextView)
+        radioGroup.check(
+            when (request.timeUnit) {
+                TimeUnit.HOURS -> R.id.radioButtonHours
+                TimeUnit.DAYS -> R.id.radioButtonDays
+                else -> R.id.radioButtonMinutes
+            }
+        )
+        numberPicker.value = request.value.coerceIn(numberPicker.minValue, numberPicker.maxValue)
+        updateUnitLabel(request.timeUnit, numberPicker.value, unitTextView)
 
         radioGroup.setOnCheckedChangeListener { _, checkedId ->
-            when (checkedId) {
-                R.id.radioButtonMinutes -> {
-                    numberPicker.maxValue = 60
-                    unitTextView.text = getString(R.string.minutes)
-                }
-                R.id.radioButtonHours -> {
-                    numberPicker.maxValue = 24
-                    unitTextView.text = getString(R.string.hours)
-                }
-                R.id.radioButtonDays -> {
-                    numberPicker.maxValue = 30
-                    unitTextView.text = getString(R.string.days)
-                }
+            request.timeUnit = when (checkedId) {
+                R.id.radioButtonHours -> TimeUnit.HOURS
+                R.id.radioButtonDays -> TimeUnit.DAYS
+                else -> TimeUnit.MINUTES
             }
+            applyTimeUnit(request.timeUnit, numberPicker, unitTextView)
+            request.value = numberPicker.value
+        }
+        numberPicker.setOnValueChangedListener { _, _, newValue ->
+            request.value = newValue
+            updateUnitLabel(request.timeUnit, newValue, unitTextView)
         }
 
-        AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme)
+        val host = requireActivity()
+        val dialogState = viewModel
+        remindLaterDialog?.dismiss()
+        dialogState.remindLaterRequest = request
+        remindLaterDialog = AlertDialog.Builder(host, R.style.AlertDialogTheme)
             .setTitle(getString(R.string.remind_me_later))
             .setView(dialogView)
             .setPositiveButton(getString(R.string.set_reminder)) { dialog, _ ->
-                val value = numberPicker.value
-                val timeUnit = when (radioGroup.checkedRadioButtonId) {
-                    R.id.radioButtonMinutes -> TimeUnit.MINUTES
-                    R.id.radioButtonHours -> TimeUnit.HOURS
-                    R.id.radioButtonDays -> TimeUnit.DAYS
-                    else -> TimeUnit.MINUTES
-                }
-
-                scheduleReminder(pendingSurveys, value, timeUnit)
-                previousDialog.dismiss()
+                scheduleReminder(request.pendingSurveys, numberPicker.value, request.timeUnit)
+                surveyListDialog?.dismiss()
                 dialog.dismiss()
             }
             .setNegativeButton(getString(R.string.cancel), null)
+            .setOnDismissListener {
+                if (!host.isChangingConfigurations && dialogState.remindLaterRequest === request) {
+                    dialogState.remindLaterRequest = null
+                }
+            }
             .show()
-            .window?.setBackgroundDrawableResource(R.color.card_bg)
+        remindLaterDialog?.window?.setBackgroundDrawableResource(R.color.card_bg)
+    }
+
+    private fun applyTimeUnit(timeUnit: TimeUnit, numberPicker: NumberPicker, unitTextView: TextView) {
+        numberPicker.maxValue = when (timeUnit) {
+            TimeUnit.HOURS -> 24
+            TimeUnit.DAYS -> 30
+            else -> 60
+        }
+        updateUnitLabel(timeUnit, numberPicker.value, unitTextView)
+    }
+
+    private fun updateUnitLabel(timeUnit: TimeUnit, value: Int, unitTextView: TextView) {
+        val unitPlural = when (timeUnit) {
+            TimeUnit.HOURS -> R.plurals.hours
+            TimeUnit.DAYS -> R.plurals.days
+            else -> R.plurals.minutes
+        }
+        unitTextView.text = resources.getQuantityString(unitPlural, value)
     }
 
     private fun scheduleReminder(pendingSurveys: List<Submission>, value: Int, timeUnit: TimeUnit) {
@@ -188,31 +212,23 @@ class BellDashboardFragment : BaseDashboardFragment() {
 
     private fun observeSurveyReminders() {
         collectWhenStarted(viewModel.surveyPrompt) { prompt ->
-            val pendingSurveys = prompt.pendingSurveys
-                val surveyTitles = prompt.surveyTitles
-                val title = if (prompt.isReminder) {
-                    getString(
-                        R.string.reminder_surveys_to_complete,
-                        pendingSurveys.size,
-                        if (pendingSurveys.size > 1) "surveys" else "survey"
-                    )
-                } else {
-                    getString(
-                        R.string.surveys_to_complete,
-                        pendingSurveys.size,
-                        if (pendingSurveys.size > 1) "surveys" else "survey"
-                    )
-                }
-                showSurveyListDialog(pendingSurveys, title, surveyTitles, dismissOnNeutral = prompt.isReminder)
+            showSurveyListDialog(prompt)
         }
     }
 
-    private fun showSurveyListDialog(
-        pendingSurveys: List<Submission>,
-        title: String,
-        surveyTitles: List<String>,
-        dismissOnNeutral: Boolean = false
-    ) {
+    private fun restoreSurveyDialogs() {
+        viewModel.openSurveyPrompt?.let { showSurveyListDialog(it) }
+        viewModel.remindLaterRequest?.let { showRemindLaterDialog(it) }
+    }
+
+    private fun showSurveyListDialog(prompt: SurveyPrompt) {
+        val pendingSurveys = prompt.pendingSurveys
+        val surveyWord = if (pendingSurveys.size > 1) "surveys" else "survey"
+        val title = getString(
+            if (prompt.isReminder) R.string.reminder_surveys_to_complete else R.string.surveys_to_complete,
+            pendingSurveys.size,
+            surveyWord
+        )
         val dialogView = LayoutInflater.from(requireActivity()).inflate(R.layout.dialog_survey_list, null)
         val recyclerView: RecyclerView = dialogView.findViewById(R.id.recyclerViewSurveys)
         recyclerView.layoutManager = LinearLayoutManager(requireActivity())
@@ -222,8 +238,11 @@ class BellDashboardFragment : BaseDashboardFragment() {
             viewModel.markSurveyDialogShown()
         }
 
+        val host = requireActivity()
+        val dialogState = viewModel
         surveyListDialog?.dismiss()
-        surveyListDialog = AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme)
+        dialogState.openSurveyPrompt = prompt
+        surveyListDialog = AlertDialog.Builder(host, R.style.AlertDialogTheme)
             .setTitle(title)
             .setView(dialogView)
             .setPositiveButton(getString(R.string.ok)) { dialog, _ ->
@@ -232,6 +251,11 @@ class BellDashboardFragment : BaseDashboardFragment() {
             }
             .setNeutralButton(getString(R.string.remind_later)) { _, _ -> }
             .setNegativeButton(getString(R.string.cancel)) { dialog, _ -> dialog.dismiss() }
+            .setOnDismissListener {
+                if (!host.isChangingConfigurations && dialogState.openSurveyPrompt === prompt) {
+                    dialogState.openSurveyPrompt = null
+                }
+            }
             .create()
 
         val dialog = surveyListDialog ?: return
@@ -240,13 +264,13 @@ class BellDashboardFragment : BaseDashboardFragment() {
             SubmissionsAdapter.openSurvey(homeItemClickListener, selectedSurvey.id, true, false, "")
         }, dialog)
         recyclerView.adapter = adapter
-        adapter.submitList(surveyTitles)
+        adapter.submitList(prompt.surveyTitles)
         dialog.show()
         dialog.window?.setBackgroundDrawableResource(R.color.card_bg)
 
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
-            showRemindLaterDialog(pendingSurveys, dialog)
-            if (dismissOnNeutral) dialog.dismiss()
+            showRemindLaterDialog(RemindLaterRequest(pendingSurveys))
+            if (prompt.isReminder) dialog.dismiss()
         }
     }
 
@@ -345,6 +369,9 @@ class BellDashboardFragment : BaseDashboardFragment() {
         binding.homeCardLibrary.myLibraryImageButton.setOnClickListener { openLibraryAction() }
         binding.homeCardCourses.myCoursesImageButton.setOnClickListener { openCoursesAction() }
         binding.fabMyActivity.setOnClickListener { openHelperFragment(ActivitiesFragment()) }
+        binding.cardProfileBell.railSyncNow?.setOnClickListener {
+            (activity as? DashboardElementActivity)?.logSyncInSharedPrefs()
+        }
         binding.homeCardMyLife.myLifeImageButton.setOnClickListener { homeItemClickListener?.openCallFragment(LifeFragment()) }
     }
 
@@ -391,12 +418,16 @@ class BellDashboardFragment : BaseDashboardFragment() {
     override fun onPause() {
         surveyListDialog?.dismiss()
         surveyListDialog = null
+        remindLaterDialog?.dismiss()
+        remindLaterDialog = null
         super.onPause()
     }
 
     override fun onDestroyView() {
         surveyListDialog?.dismiss()
         surveyListDialog = null
+        remindLaterDialog?.dismiss()
+        remindLaterDialog = null
         networkStatusJob?.cancel()
         lastSyncStatusJob?.cancel()
         super.onDestroyView()

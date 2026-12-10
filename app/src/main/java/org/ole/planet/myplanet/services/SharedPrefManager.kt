@@ -7,6 +7,7 @@ import androidx.preference.PreferenceManager
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import org.ole.planet.myplanet.model.User
@@ -56,6 +57,7 @@ class SharedPrefManager @Inject constructor(
         private const val AUTO_SYNC_INTERVAL = "autoSyncInterval"
         private const val AUTO_SYNC_POSITION = "autoSyncPosition"
         private const val FIRST_RUN = "firstRun"
+        private const val EMBEDDED_USER_SCRUB_DONE = "embeddedUserScrubDone"
         private const val LAST_USAGE_UPLOADED = "lastUsageUploaded"
         private const val LAST_SYNC = "LastSync"
         private const val LAST_WIFI_ID = "LastWifiID"
@@ -133,6 +135,16 @@ class SharedPrefManager @Inject constructor(
     fun setTeamName(teamName: String?) {
         pref.edit { putString(TEAM_NAME, teamName) }
     }
+
+    fun getCourseStepChatId(userName: String, stepId: String): String? =
+        pref.getString(courseStepChatKey(userName, stepId), null)
+
+    fun setCourseStepChatId(userName: String, stepId: String, chatId: String) = pref.edit {
+        putString(courseStepChatKey(userName, stepId), chatId)
+    }
+
+    private fun courseStepChatKey(userName: String, stepId: String) =
+        "course_step_chat_${userName}_${UUID.nameUUIDFromBytes(stepId.toByteArray())}"
 
     fun getNewLoginUsername(): String? {
         val encryptedUsername = pref.getString("new_login_username", null)
@@ -301,6 +313,9 @@ class SharedPrefManager @Inject constructor(
 
     fun getFirstRun(): Boolean = pref.getBoolean(FIRST_RUN, true)
     fun setFirstRun(value: Boolean) = pref.edit { putBoolean(FIRST_RUN, value) }
+
+    fun isEmbeddedUserScrubDone(): Boolean = pref.getBoolean(EMBEDDED_USER_SCRUB_DONE, false)
+    fun setEmbeddedUserScrubDone(value: Boolean) = pref.edit { putBoolean(EMBEDDED_USER_SCRUB_DONE, value) }
 
     fun getLastUsageUploaded(): Long = pref.getLong(LAST_USAGE_UPLOADED, 0L)
     fun setLastUsageUploaded(time: Long) = pref.edit { putLong(LAST_USAGE_UPLOADED, time) }

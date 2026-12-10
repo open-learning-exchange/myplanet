@@ -9,6 +9,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -243,6 +244,71 @@ class CoursesStepsViewModelTest {
     }
 
     @Test
+    fun loadStep_whenNextStepHasResourceWithoutFile_skipsItInPrefetch() = runTest {
+        val stepId = "step_1"
+        val nextStepId = "step_2"
+        val withFile = MyLibrary().apply {
+            id = "lib_2"
+            resourceId = "res_2"
+            resourceLocalAddress = "file2.pdf"
+        }
+        val withoutFile = MyLibrary().apply {
+            id = "lib_3"
+            resourceId = "res_3"
+        }
+
+        val stepData = CourseStepData(
+            step = CourseStep().apply { id = stepId },
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = emptyList(),
+            userHasCourse = false,
+            hasExam = false,
+            hasSurvey = false
+        )
+
+        coEvery { userRepository.getUserModel() } returns null
+        coEvery { coursesRepository.getCourseStepData(stepId, null) } returns stepData
+        coEvery { resourcesRepository.getAllStepResources(nextStepId) } returns listOf(withFile, withoutFile)
+
+        viewModel.loadStep(stepId, nextStepId)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            resourceDownloadCoordinator.startBackgroundDownload(arrayListOf("http://localhost:5984/db/resources/res_2/file2.pdf"))
+        }
+    }
+
+    @Test
+    fun loadStep_whenNextStepOnlyHasResourcesWithoutFiles_doesNotPrefetch() = runTest {
+        val stepId = "step_1"
+        val nextStepId = "step_2"
+        val withoutFile = MyLibrary().apply {
+            id = "lib_3"
+            resourceId = "res_3"
+        }
+
+        val stepData = CourseStepData(
+            step = CourseStep().apply { id = stepId },
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = emptyList(),
+            userHasCourse = false,
+            hasExam = false,
+            hasSurvey = false
+        )
+
+        coEvery { userRepository.getUserModel() } returns null
+        coEvery { coursesRepository.getCourseStepData(stepId, null) } returns stepData
+        coEvery { resourcesRepository.getAllStepResources(nextStepId) } returns listOf(withoutFile)
+
+        viewModel.loadStep(stepId, nextStepId)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { resourceDownloadCoordinator.startBackgroundDownload(any()) }
+    }
+
+    @Test
     fun saveCourseProgress_whenUserHasCourse_callsProgressRepository() = runTest {
         val stepId = "step_1"
         val courseId = "course_1"
@@ -284,6 +350,42 @@ class CoursesStepsViewModelTest {
                 true
             )
         }
+    }
+
+    private fun TestScope.saveProgressForSurveyStep(hasSurvey: Boolean) {
+        val stepId = "step_1"
+        val step = CourseStep().apply { id = stepId; courseId = "course_1" }
+        val user = UserEntity().apply { id = "user_1"; planetCode = "planet_1"; parentCode = "parent_1" }
+        val stepData = CourseStepData(
+            step = step,
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = listOf(StepExam(id = "survey_1")),
+            userHasCourse = true,
+            hasExam = false,
+            hasSurvey = hasSurvey
+        )
+        coEvery { userRepository.getUserModel() } returns user
+        coEvery { coursesRepository.getCourseStepData(stepId, user.id) } returns stepData
+
+        viewModel.loadStep(stepId, null)
+        advanceUntilIdle()
+        viewModel.saveCourseProgress(2)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun saveCourseProgress_surveyStepNotSubmitted_doesNotMarkPassed() = runTest {
+        saveProgressForSurveyStep(hasSurvey = false)
+
+        coVerify { progressRepository.saveCourseProgress("user_1", "planet_1", "parent_1", "course_1", 2, null) }
+    }
+
+    @Test
+    fun saveCourseProgress_surveyStepSubmitted_marksPassed() = runTest {
+        saveProgressForSurveyStep(hasSurvey = true)
+
+        coVerify { progressRepository.saveCourseProgress("user_1", "planet_1", "parent_1", "course_1", 2, true) }
     }
 
     @Test

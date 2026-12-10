@@ -361,7 +361,8 @@ class VoicesRepositoryImpl @Inject constructor(
     override suspend fun editPost(newsId: String, message: String, imagesToRemove: Set<String>, newImages: List<String>?): News? {
         if (message.isEmpty()) return null
         val news = newsDao.getById(newsId) ?: return null
-        val urls = (news.imageUrls ?: emptyList()).toMutableList()
+        val originalUrls = news.imageUrls ?: emptyList()
+        val urls = originalUrls.toMutableList()
         if (imagesToRemove.isNotEmpty()) {
             val updatedUrls = urls.filter { imageUrlJson ->
                 try {
@@ -376,6 +377,7 @@ class VoicesRepositoryImpl @Inject constructor(
             urls.addAll(updatedUrls)
         }
         newImages?.let { urls.addAll(it) }
+        if (message == news.message?.trim() && urls == originalUrls) return news
         news.imageUrls = urls
         news.updateMessage(message)
         news.isUpdated = true
@@ -456,7 +458,7 @@ class VoicesRepositoryImpl @Inject constructor(
         news.messagePlanetCode = GsonUtils.getString("messagePlanetCode", doc)
         news.replyTo = GsonUtils.getString("replyTo", doc)
         news.parentCode = GsonUtils.getString("parentCode", doc)
-        val user = GsonUtils.getJsonObject("user", doc)
+        val user = UserEntity.stripCredentials(GsonUtils.getJsonObject("user", doc))
         news.user = plainGson.toJson(user)
         news.userId = GsonUtils.getString("_id", user)
         news.userName = GsonUtils.getString("name", user)
@@ -523,7 +525,7 @@ class VoicesRepositoryImpl @Inject constructor(
         `object`.add("images", news.imagesArray)
         `object`.add("labels", news.labelsArray)
         news.reactions?.let { `object`.add("reactions", news.reactionsJson) }
-        `object`.add("user", plainGson.fromJson(news.user, JsonObject::class.java))
+        `object`.add("user", plainGson.fromJson(news.user, JsonObject::class.java)?.let(UserEntity::stripCredentials))
         val newsObject = JsonObject()
         newsObject.addProperty("_id", news.newsId)
         newsObject.addProperty("_rev", news.newsRev)

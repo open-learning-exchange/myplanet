@@ -64,7 +64,6 @@ import org.ole.planet.myplanet.databinding.CustomTabBinding
 import org.ole.planet.myplanet.model.MyLibrary
 import org.ole.planet.myplanet.model.StepExam
 import org.ole.planet.myplanet.model.UserEntity
-import org.ole.planet.myplanet.repository.ResourcesRepository
 import org.ole.planet.myplanet.services.ChallengePrompter
 import org.ole.planet.myplanet.services.ThemeManager
 import org.ole.planet.myplanet.services.UserSessionManager
@@ -74,7 +73,9 @@ import org.ole.planet.myplanet.ui.community.CommunityTabFragment
 import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.ui.components.showThemeModePicker
 import org.ole.planet.myplanet.ui.courses.CoursesFragment
+import org.ole.planet.myplanet.ui.courses.TakeCourseFragment
 import org.ole.planet.myplanet.ui.feedback.FeedbackListFragment
+import org.ole.planet.myplanet.ui.feedback.FeedbackStateResolver
 import org.ole.planet.myplanet.ui.notifications.NotificationsFragment
 import org.ole.planet.myplanet.ui.onboarding.OnboardingActivity
 import org.ole.planet.myplanet.ui.resources.ResourceDetailFragment
@@ -89,13 +90,11 @@ import org.ole.planet.myplanet.ui.teams.TeamPageConfig.JoinRequestsPage
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig.TasksPage
 import org.ole.planet.myplanet.ui.user.LearnerRegistrationActivity
 import org.ole.planet.myplanet.utils.DialogUtils.guestDialog
-import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.EdgeToEdgeUtils
 import org.ole.planet.myplanet.utils.KeyboardUtils.setupUI
 import org.ole.planet.myplanet.utils.LocaleUtils
 import org.ole.planet.myplanet.utils.NotificationUtils
 import org.ole.planet.myplanet.utils.ServerConfigUtils
-import org.ole.planet.myplanet.utils.TimeProvider
 import org.ole.planet.myplanet.utils.TimeUtils
 import org.ole.planet.myplanet.utils.Utilities.toast
 import org.ole.planet.myplanet.utils.collectWhenStarted
@@ -104,27 +103,25 @@ import org.ole.planet.myplanet.utils.collectWhenStarted
 class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, NavigationBarView.OnItemSelectedListener, OnNotificationsListener {
 
     private var isReady = false
+    var feedbackState: String? = null
+        private set
     private var isFirstLaunch = false
+    private var askedForNotifications = false
     private lateinit var binding: ActivityDashboardBinding
     private var backStackListener: FragmentManager.OnBackStackChangedListener? = null
     private var headerResult: AccountHeader? = null
     var user: UserEntity? = null
     var result: Drawer? = null
     private var tl: TabLayout? = null
+    private var syncingTopTab = false
+    private var topTabIndicator: Drawable? = null
     private var dl: DrawerLayout? = null
     private val dashboardViewModel: DashboardViewModel by viewModels()
     private lateinit var tabSelectedListener: OnTabSelectedListener
     @Inject
-    override lateinit var dispatcherProvider: DispatcherProvider
-    @Inject
     lateinit var userSessionManager: UserSessionManager
     @Inject
     lateinit var themeManager: ThemeManager
-    @Inject
-    override lateinit var timeProvider: TimeProvider
-
-    @Inject
-    override lateinit var resourcesRepository: ResourcesRepository
     @Inject
     lateinit var notificationManagerProvider: Lazy<NotificationUtils.NotificationManager>
     private val challengeManager: ChallengePrompter by lazy {
@@ -145,6 +142,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        feedbackState = savedInstanceState?.getString(KEY_FEEDBACK_STATE)
         postponeEnterTransition()
         initViews()
 
@@ -183,6 +181,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             initializeDashboard()
             isReady = true
             binding.root.invalidate()
+            if (isFirstLaunch) promptForPermissionsAfterLogin()
             notificationManager = withContext(dispatcherProvider.io) {
                 notificationManagerProvider.get()
             }
@@ -215,7 +214,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
     private fun collectUiState() {
         collectWhenStarted(dashboardViewModel.uiState) { state ->
             updateNotificationBadge(state.unreadNotifications) {
-                openNotificationsList(user?.id ?: "")
+                confirmLeavingUnfinishedAttempt { openNotificationsList(user?.id ?: "") }
             }
             if (state.newNotifications.isNotEmpty()) {
                 state.newNotifications.forEach { notificationManager?.showNotification(it) }
@@ -349,6 +348,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
                 else -> null
             }
             idToSelect?.let { result?.setSelection(it, false) }
+            syncTopTab()
         }
         backStackListener?.let { supportFragmentManager.addOnBackStackChangedListener(it) }
         result?.actionBarDrawerToggle?.isDrawerIndicatorEnabled = true
@@ -419,10 +419,18 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             result?.openDrawer()
         }
         binding.appBarBell.bellToolbar.setOnMenuItemClickListener { item ->
-            handleToolbarMenuItem(item.itemId)
+            if (item.itemId in staysOnScreenToolbarActions) {
+                handleToolbarMenuItem(item.itemId)
+            } else {
+                confirmLeavingUnfinishedAttempt { handleToolbarMenuItem(item.itemId) }
+            }
             true
         }
     }
+
+    private val staysOnScreenToolbarActions = setOf(
+        R.id.action_sync, R.id.action_settings, R.id.change_language, R.id.action_theme
+    )
 
     private fun handleToolbarMenuItem(itemId: Int) {
         when (itemId) {
@@ -439,6 +447,10 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             R.id.action_sync -> logSyncInSharedPrefs()
             R.id.action_feedback -> {
                 if (user?.id?.startsWith("guest") == false) {
+                    val current = supportFragmentManager.findFragmentById(R.id.fragment_container)
+                    if (current !is FeedbackListFragment) {
+                        feedbackState = FeedbackStateResolver.stateFor(current)
+                    }
                     openCallFragment(
                         FeedbackListFragment(),
                         FeedbackListFragment::class.java.simpleName
@@ -467,7 +479,8 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             override fun handleOnBackPressed() {
                 when {
                     result?.isDrawerOpen == true -> result?.closeDrawer()
-                    supportFragmentManager.backStackEntryCount > 0 && !isAtRootDashboard() -> FragmentNavigator.popBackStack(supportFragmentManager)
+                    supportFragmentManager.backStackEntryCount > 0 && !isAtRootDashboard() ->
+                        confirmLeavingUnfinishedAttempt { FragmentNavigator.popBackStack(supportFragmentManager) }
                     else -> promptLogout()
                 }
             }
@@ -813,6 +826,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         } else {
             View.GONE
         }
+        binding.appBarBell.appTitleName.visibility = if (isLandscape) View.GONE else View.VISIBLE
     }
 
     private fun topbarSetting() {
@@ -820,12 +834,12 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         val tabLayout = findViewById<TabLayout>(R.id.tab_layout)
         tabSelectedListener = object : OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
-                onClickTabItems(tab.position)
+                if (!syncingTopTab) onTopTabClicked(tab.position)
             }
 
             override fun onTabUnselected(tab: TabLayout.Tab) {}
             override fun onTabReselected(tab: TabLayout.Tab) {
-                onClickTabItems(tab.position)
+                if (!syncingTopTab) onTopTabClicked(tab.position)
             }
         }
         tabLayout.addOnTabSelectedListener(tabSelectedListener)
@@ -839,6 +853,33 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             tabLayout.getTabAt(i)?.customView = customTabBinding.root
         }
         tabLayout.isTabIndicatorFullWidth = false
+    }
+
+    private fun onTopTabClicked(position: Int) {
+        confirmLeavingUnfinishedAttempt(onStay = { syncTopTab() }) { onClickTabItems(position) }
+    }
+
+    private fun topTabFor(fragment: Fragment?): Int? = when (fragment) {
+        is BellDashboardFragment -> 0
+        is ResourcesFragment, is ResourceDetailFragment -> 1
+        is CoursesFragment, is TakeCourseFragment -> 2
+        is TeamFragment -> if (fragment.arguments?.getString("type") == "enterprise") 4 else 3
+        is TeamDetailFragment -> if (fragment.arguments?.getString("teamType") == "enterprise") 4 else 3
+        is CommunityTabFragment -> 5
+        else -> null
+    }
+
+    private fun syncTopTab() {
+        val tabLayout = tl ?: return
+        val tab = topTabFor(supportFragmentManager.findFragmentById(R.id.fragment_container))
+            ?.let { tabLayout.getTabAt(it) }
+
+        val indicator = topTabIndicator ?: tabLayout.tabSelectedIndicator.also { topTabIndicator = it }
+        tabLayout.setSelectedTabIndicator(if (tab == null) null else indicator)
+        if (tab != null && tab.isSelected) return
+        syncingTopTab = true
+        tabLayout.selectTab(tab)
+        syncingTopTab = false
     }
 
     private fun UITheme() {
@@ -903,9 +944,11 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
                 .addDrawerItems(*drawerItems).addStickyDrawerItems(*drawerItemsFooter)
                 .withOnDrawerItemClickListener { _: View?, _: Int, drawerItem: IDrawerItem<*, *>? ->
                     if (drawerItem != null) {
-                        result?.setSelection(drawerItem.identifier, false)
-                        menuAction((drawerItem as Nameable<*>).name.textRes)
-                        result?.recyclerView?.scrollToPosition(0)
+                        confirmLeavingUnfinishedAttempt {
+                            result?.setSelection(drawerItem.identifier, false)
+                            menuAction((drawerItem as Nameable<*>).name.textRes)
+                            result?.recyclerView?.scrollToPosition(0)
+                        }
                     }
                     false
                 }.withDrawerWidthDp(200).build()
@@ -1058,7 +1101,16 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
     }
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
-        item.isChecked = true
+        var navigatedNow = false
+        confirmLeavingUnfinishedAttempt {
+            navigatedNow = true
+            item.isChecked = true
+            navigateToBottomNavItem(item)
+        }
+        return navigatedNow
+    }
+
+    private fun navigateToBottomNavItem(item: MenuItem) {
         when (item.itemId) {
             R.id.menu_library -> {
                 openCallFragment(ResourcesFragment())
@@ -1087,7 +1139,6 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
                 openCallFragment(BellDashboardFragment())
             }
         }
-        return true
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -1095,10 +1146,16 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         return super.onCreateOptionsMenu(menu)
     }
 
+    private fun promptForPermissionsAfterLogin() {
+        askedForNotifications = requestNotificationPermissionOnce()
+        if (!askedForNotifications) checkUsagesPermission()
+    }
+
     override fun onResume() {
         super.onResume()
-        checkNotificationPermissionStatus()
+        if (!askedForNotifications && !isNotificationPromptPending()) checkNotificationPermissionStatus()
         updateLastSyncStatus()
+        syncTopTab()
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -1141,8 +1198,14 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         snackbar.show()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_FEEDBACK_STATE, feedbackState)
+    }
+
     companion object {
         private const val TAG = "DashboardActivity"
+        private const val KEY_FEEDBACK_STATE = "feedback_state"
         const val MESSAGE_PROGRESS = "message_progress"
         var isFromNotificationAction = false
         private const val LAST_SYNC_STATUS_REFRESH_INTERVAL_MS = 60_000L

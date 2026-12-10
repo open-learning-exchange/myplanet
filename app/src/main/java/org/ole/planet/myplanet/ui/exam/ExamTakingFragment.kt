@@ -18,6 +18,7 @@ import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -60,6 +61,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     private var isCertified = false
     private var isExplicitSubmission = false
     private var isSavingAnswer = false
+    private var awaitingResumeChoice = false
     private var examTakingTextWatcher: TextWatcher? = null
     private val answerCache = mutableMapOf<String, AnswerData>()
     @Inject
@@ -98,9 +100,11 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         setupListeners()
     }
 
+    fun isAttemptInProgress(): Boolean = _binding != null && sub != null && !isFinished
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_SUBMISSION_ID, sub?.id)
+        outState.putString(KEY_SUBMISSION_ID, submissionIdToSave(sub?.id, awaitingResumeChoice))
         outState.putInt(KEY_CURRENT_INDEX, currentIndex)
         outState.putBoolean(KEY_FINISHED, isFinished)
     }
@@ -176,7 +180,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                             } catch (e: Exception) {
                                 Log.e(TAG, "startExamSession (recreate) failed", e)
                                 withContext(dispatcherProvider.main) {
-                                    toast(requireContext(), "Failed to start exam session. Please retry.")
+                                    toast(requireContext(), getString(R.string.failed_to_start_exam_session))
                                 }
                             }
                         }
@@ -202,7 +206,12 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                                     sub = submissionsRepository.startExamSession(currentExam.id, parentId, user?.id, request, recreate = isTeam, deleteStale = false)
                                 }
                                 SurveyStart.ASK_RESUME -> {
-                                    val resume = askResumeOrRestart()
+                                    awaitingResumeChoice = true
+                                    val resume = try {
+                                        askResumeOrRestart()
+                                    } finally {
+                                        awaitingResumeChoice = false
+                                    }
                                     if (resume) {
                                         populateCacheFromSavedAnswers(sub)
                                         currentIndex = findFirstUnansweredIndex()
@@ -222,7 +231,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                             updateNavButtons()
                         } catch (e: Exception) {
                             Log.e(TAG, "startExamSession failed", e)
-                            toast(requireContext(), "Failed to start exam session. Please retry.")
+                            toast(requireContext(), getString(R.string.failed_to_start_exam_session))
                         }
                     }
                 }
@@ -437,6 +446,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
             }
         }
         binding.tvHeader.text = question?.header
+        binding.tvHeader.isVisible = !question?.header.isNullOrBlank()
         question?.body?.let { setMarkdownText(binding.tvBody, it) }
         binding.btnSubmit.setOnClickListener(this)
 
@@ -604,11 +614,8 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     }
 
     private fun setButtonText() {
-        if (currentIndex == (questions?.size?.minus(1) ?: 0)) {
-            binding.btnSubmit.setText(R.string.finish)
-        } else {
-            binding.btnSubmit.setText(R.string.submit)
-        }
+        val isLastQuestion = currentIndex == (questions?.size?.minus(1) ?: 0)
+        binding.btnSubmit.setText(submitButtonLabel(isLastQuestion, type))
     }
 
     private fun otherChoice(): JsonObject =
@@ -934,18 +941,28 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
 
     override fun saveCourseProgress(courseId: String?, stepNum: Int, isGraded: Boolean, userId: String?) {
         viewLifecycleOwner.lifecycleScope.launch {
-            coursesRepository.updateCourseProgress(courseId, stepNum, isGraded, userId)
+            coursesRepository.updateCourseProgress(courseId, stepNum, isGraded || type == "survey", userId)
         }
     }
 
     internal enum class SurveyStart { CONTINUE_RESTORED, START_SESSION, ASK_RESUME }
 
     internal companion object {
+        @StringRes
+        internal fun submitButtonLabel(isLastQuestion: Boolean, type: String?): Int = when {
+            isLastQuestion -> R.string.finish
+            type == "exam" -> R.string.submit
+            else -> R.string.next
+        }
+
         internal fun surveyStart(restored: Submission?, existing: Submission?, isTeam: Boolean): SurveyStart = when {
             restored != null -> SurveyStart.CONTINUE_RESTORED
             existing == null || isTeam -> SurveyStart.START_SESSION
             else -> SurveyStart.ASK_RESUME
         }
+        
+        internal fun submissionIdToSave(submissionId: String?, awaitingResumeChoice: Boolean): String? =
+            if (awaitingResumeChoice) null else submissionId
 
         const val TAG = "ExamTakingFragment"
         const val KEY_SUBMISSION_ID = "exam_submission_id"

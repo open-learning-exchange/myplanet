@@ -8,7 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
@@ -80,7 +82,15 @@ class DownloadService : Service() {
     private var currentDownloadUrl: String = ""
     private var originalDownloadUrl: String = ""
     private var fromSync = false
-    private var lastNotificationUpdateTime = 0L
+    @Volatile private var lastNotificationUpdateTime = 0L
+    private var lastProgressBroadcastTime = 0L
+    private val notificationHandler by lazy { Handler(Looper.getMainLooper()) }
+    @Volatile private var pendingNotification: NotificationCompat.Builder? = null
+    private val flushPendingNotification = Runnable {
+        val builder = pendingNotification ?: return@Runnable
+        pendingNotification = null
+        if (!stopped) postOngoingNotification(builder)
+    }
     private var currentFileProgress = 0
     private val processedUrls: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val completedUrls: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -227,10 +237,10 @@ class DownloadService : Service() {
             .addAction(DownloadStopReceiver.stopAction(this))
             .also { notificationBuilder = it }
 
-        builder.setContentText("Starting downloads (0/${cachedRemainingCount + 1})")
+        builder.setContentText(getString(R.string.starting_downloads_progress, 0, cachedRemainingCount + 1))
             .setProgress(100, 0, true)
 
-        notificationManager?.notify(ONGOING_NOTIFICATION_ID, builder.build())
+        postOngoingNotification(builder)
     }
 
     private suspend fun initDownload(url: String, fromSync: Boolean): Boolean {
@@ -375,9 +385,9 @@ class DownloadService : Service() {
         if (stopped) return
         val remaining = cachedRemainingCount
         notificationBuilder?.apply {
-            setContentText("Error: $message")
-            setSubText("$sessionCompletedCount completed, $remaining remaining")
-            notificationManager?.notify(ONGOING_NOTIFICATION_ID, build())
+            setContentText(getString(R.string.error, message))
+            setSubText(getString(R.string.download_counts, sessionCompletedCount, remaining))
+            postOngoingNotification(this)
         }
 
         val download = Download().apply {
@@ -525,11 +535,11 @@ class DownloadService : Service() {
                 }
 
                 val now = SystemClock.elapsedRealtime()
-                if (now - lastNotificationUpdateTime >= NOTIFICATION_UPDATE_INTERVAL_MS) {
+                if (now - lastProgressBroadcastTime >= NOTIFICATION_UPDATE_INTERVAL_MS) {
                     val current = (total / 1024.0).roundToInt()
                     download.currentFileSize = current
                     sendNotification(download)
-                    lastNotificationUpdateTime = now
+                    lastProgressBroadcastTime = now
                 }
                 output.write(data, 0, readCount)
             }
@@ -568,13 +578,13 @@ class DownloadService : Service() {
 
                 if (currentFileProgress in 0..100) {
                     setProgress(100, currentFileProgress, false)
-                    setSubText("$sessionCompletedCount completed, $remaining remaining")
+                    setSubText(getString(R.string.download_counts, sessionCompletedCount, remaining))
                 } else {
                     setProgress(100, 0, true)
-                    setSubText("$sessionCompletedCount completed, $remaining remaining")
+                    setSubText(getString(R.string.download_counts, sessionCompletedCount, remaining))
                 }
                 setContentText(progressText)
-                notificationManager?.notify(ONGOING_NOTIFICATION_ID, build())
+                postOngoingNotification(this)
             }
         }
     }
@@ -616,10 +626,22 @@ class DownloadService : Service() {
         if (stopped) return
         notificationBuilder?.apply {
             setProgress(sessionCompletedCount + remaining, sessionCompletedCount, false)
-            setContentText("Downloaded $fileName")
-            setSubText("$sessionCompletedCount completed, $remaining remaining")
-            notificationManager?.notify(ONGOING_NOTIFICATION_ID, build())
+            setContentText(getString(R.string.downloaded_file, fileName))
+            setSubText(getString(R.string.download_counts, sessionCompletedCount, remaining))
+            postOngoingNotification(this)
         }
+    }
+
+    private fun postOngoingNotification(builder: NotificationCompat.Builder) {
+        val now = SystemClock.elapsedRealtime()
+        val wait = NOTIFICATION_UPDATE_INTERVAL_MS - (now - lastNotificationUpdateTime)
+        if (lastNotificationUpdateTime != 0L && wait > 0) {
+            if (pendingNotification == null) notificationHandler.postDelayed(flushPendingNotification, wait)
+            pendingNotification = builder
+            return
+        }
+        lastNotificationUpdateTime = now
+        notificationManager?.notify(ONGOING_NOTIFICATION_ID, builder.build())
     }
 
     private fun showCompletionNotification(hadErrors: Boolean) {
@@ -636,6 +658,8 @@ class DownloadService : Service() {
 
     override fun onDestroy() {
         stopped = true
+        pendingNotification = null
+        notificationHandler.removeCallbacks(flushPendingNotification)
         currentJob?.cancel()
         activeBody?.let { body ->
             appScope.launch { runCatching { body.close() } }

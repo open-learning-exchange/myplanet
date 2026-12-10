@@ -16,6 +16,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -24,12 +25,14 @@ import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.TeamsRepository
 import org.ole.planet.myplanet.repository.UserRepository
 import org.ole.planet.myplanet.utils.TestDispatcherProvider
+import org.ole.planet.myplanet.utils.TestTimeProvider
 
 @ExperimentalCoroutinesApi
 class TeamsTasksViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private val dispatcherProvider = TestDispatcherProvider(testDispatcher)
+    private val timeProvider = TestTimeProvider()
 
     private val mockTeamsRepository = mockk<TeamsRepository>(relaxed = true)
     private val mockUserRepository = mockk<UserRepository>(relaxed = true)
@@ -39,7 +42,7 @@ class TeamsTasksViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = TeamsTasksViewModel(mockTeamsRepository, mockUserRepository, dispatcherProvider)
+        viewModel = TeamsTasksViewModel(mockTeamsRepository, mockUserRepository, dispatcherProvider, timeProvider)
     }
 
     @After
@@ -48,18 +51,16 @@ class TeamsTasksViewModelTest {
     }
 
     @Test
-    fun `initial state is null and getFormatted methods use current time fallback`() {
+    fun `initial state is null and getFormattedDeadlineWithTime uses current time fallback`() {
         assertNull(viewModel.deadline.value)
 
         val beforeMillis = Calendar.getInstance().timeInMillis
-        val formattedDate = viewModel.getFormattedDeadlineDate()
         val formattedTime = viewModel.getFormattedDeadlineWithTime()
 
         val deadlineMillis = viewModel.getDeadlineMillis()
         val afterMillis = Calendar.getInstance().timeInMillis
         assertTrue(deadlineMillis in beforeMillis..afterMillis)
 
-        assertNotNull(formattedDate)
         assertNotNull(formattedTime)
     }
 
@@ -96,6 +97,46 @@ class TeamsTasksViewModelTest {
         assertNotNull(deadline)
         assertEquals(14, deadline?.get(Calendar.HOUR_OF_DAY))
         assertEquals(30, deadline?.get(Calendar.MINUTE))
+    }
+
+    @Test
+    fun `isDeadlineTimeInPast is true for an earlier time on the same day`() {
+        val now = Calendar.getInstance().apply { set(2026, 11, 9, 18, 33, 20) }
+        timeProvider.currentTime = now.timeInMillis
+        viewModel.setDeadlineDate(2026, 11, 9)
+
+        assertTrue(viewModel.isDeadlineTimeInPast(18, 32))
+    }
+
+    @Test
+    fun `isDeadlineTimeInPast is false for the current minute and later`() {
+        val now = Calendar.getInstance().apply { set(2026, 11, 9, 18, 33, 20) }
+        timeProvider.currentTime = now.timeInMillis
+        viewModel.setDeadlineDate(2026, 11, 9)
+
+        assertFalse(viewModel.isDeadlineTimeInPast(18, 33))
+        assertFalse(viewModel.isDeadlineTimeInPast(19, 0))
+    }
+
+    @Test
+    fun `isDeadlineTimeInPast is false for an earlier hour on a later day`() {
+        val now = Calendar.getInstance().apply { set(2026, 11, 9, 18, 33, 20) }
+        timeProvider.currentTime = now.timeInMillis
+        viewModel.setDeadlineDate(2026, 11, 10)
+
+        assertFalse(viewModel.isDeadlineTimeInPast(8, 0))
+    }
+
+    @Test
+    fun `isDeadlineTimeInPast leaves the stored deadline unchanged`() {
+        timeProvider.currentTime = Calendar.getInstance().apply { set(2026, 11, 9, 18, 33, 20) }.timeInMillis
+        viewModel.setDeadlineDate(2026, 11, 10)
+        viewModel.setDeadlineTime(9, 15)
+
+        viewModel.isDeadlineTimeInPast(7, 0)
+
+        assertEquals(9, viewModel.deadline.value?.get(Calendar.HOUR_OF_DAY))
+        assertEquals(15, viewModel.deadline.value?.get(Calendar.MINUTE))
     }
 
     @Test

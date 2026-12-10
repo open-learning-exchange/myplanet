@@ -76,4 +76,10 @@ interface RatingDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setRatingPrompted(prompt: RatingPromptLog)
+
+    @Query("SELECT id, user FROM rating WHERE user LIKE '%derived_key%' OR user LIKE '%\"salt\"%' OR user LIKE '%\"password%' OR user LIKE '%\"iterations\"%'")
+    suspend fun getRowsWithEmbeddedCredentials(): List<EmbeddedUserRow>
+
+    @Query("UPDATE rating SET user = :user WHERE id = :id")
+    suspend fun updateEmbeddedUser(id: String, user: String)
 }

@@ -87,6 +87,8 @@
                     android:id="@+id/container"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
+                    android:fadingEdgeLength="32dp"
+                    android:requiresFadingEdge="vertical"
                     android:layout_margin="@dimen/padding_large"
                     android:layout_weight="1"
                     android:background="@color/card_bg">
@@ -94,6 +96,7 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
+                        android:paddingHorizontal="@dimen/_10dp"
                         android:orientation="vertical">
 
                         <LinearLayout
@@ -143,6 +146,25 @@
                             android:orientation="vertical"
                             android:padding="@dimen/padding_large"
                             android:visibility="gone" />
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tl_answer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:padding="@dimen/padding_normal"
+                            android:textColorHint="@color/hint_color">
+
+                            <EditText
+                                android:id="@+id/et_answer"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:backgroundTint="@color/hint_color"
+                                android:gravity="top|start"
+                                android:hint="@string/your_ans"
+                                android:inputType="textMultiLine|textCapSentences"
+                                android:minLines="3"
+                                android:textColor="@color/daynight_textColor"
+                                android:visibility="gone" />
+                        </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
                 </androidx.core.widget.NestedScrollView>
 
@@ -150,26 +172,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@color/card_bg"
+                    android:gravity="end"
                     android:padding="@dimen/padding_small">
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tl_answer"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:layout_weight="1"
-                        android:padding="@dimen/padding_normal"
-                        android:textColorHint="@color/hint_color">
-
-                        <EditText
-                            android:id="@+id/et_answer"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
-                            android:backgroundTint="@color/hint_color"
-                            android:hint="@string/your_ans"
-                            android:textColor="@color/daynight_textColor" />
-                    </com.google.android.material.textfield.TextInputLayout>
 
                     <Button
                         android:id="@+id/btn_submit"

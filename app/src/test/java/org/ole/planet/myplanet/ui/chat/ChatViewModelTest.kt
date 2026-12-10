@@ -63,7 +63,60 @@ class ChatViewModelTest {
         dispatcherProvider = TestDispatcherProvider(testDispatcher)
         realtimeSyncManager = mockk(relaxed = true)
         io.mockk.every { realtimeSyncManager.updatesFor("chats") } returns dataUpdateFlow
+        io.mockk.every { chatRepository.getCachedAiProviders() } returns null
         viewModel = ChatViewModel(chatRepository, userRepository, teamsRepository, voicesRepository, dispatcherProvider, realtimeSyncManager, configurationsRepository)
+    }
+
+    @Test
+    fun `restoreChat loads the user's saved conversation into the selection`() = runTest(testDispatcher) {
+        val turn = Conversation().apply { query = "What is Planet?"; response = "A learning platform" }
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns listOf(
+            ChatHistory().apply { _id = "chat1"; _rev = "2-abc"; aiProvider = "openai"; conversations = listOf(turn) }
+        )
+
+        assertTrue(viewModel.restoreChat("chat1", "shika"))
+
+        assertEquals(listOf(turn), viewModel.selectedChatHistory.value)
+        assertEquals("chat1", viewModel.selectedId.value)
+        assertEquals("2-abc", viewModel.selectedRev.value)
+        assertEquals("openai", viewModel.selectedAiProvider.value)
+    }
+
+    @Test
+    fun `restoreChat can hide the course context sent with the first question`() = runTest(testDispatcher) {
+        val first = Conversation().apply {
+            query = "[Context: Course \"Challenge course\", Step 3: \"Report\". Content: Write ![](img.png)]\n\nWhat should my report include?"
+            response = "Describe what you learned"
+        }
+        val second = Conversation().apply { query = "Thanks"; response = "You're welcome" }
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns listOf(
+            ChatHistory().apply { _id = "chat1"; conversations = listOf(first, second) }
+        )
+
+        viewModel.restoreChat("chat1", "shika", hideCourseContext = true)
+
+        assertEquals(
+            listOf("What should my report include?", "Thanks"),
+            viewModel.selectedChatHistory.value?.map { it.query }
+        )
+        assertEquals("Describe what you learned", viewModel.selectedChatHistory.value?.first()?.response)
+    }
+
+    @Test
+    fun `stripCourseContext leaves ordinary questions untouched`() {
+        assertEquals("What is [this]?", ChatViewModel.stripCourseContext("What is [this]?"))
+        assertEquals("[Context: unterminated", ChatViewModel.stripCourseContext("[Context: unterminated"))
+        assertNull(ChatViewModel.stripCourseContext(null))
+    }
+
+    @Test
+    fun `restoreChat leaves the selection empty when the conversation is not the user's`() = runTest(testDispatcher) {
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns emptyList()
+
+        assertFalse(viewModel.restoreChat("chat1", "shika"))
+
+        assertNull(viewModel.selectedChatHistory.value)
+        assertEquals("", viewModel.selectedId.value)
     }
 
     @Test
@@ -657,14 +710,14 @@ class ChatViewModelTest {
     fun `sendChat keeps the request alive and reports the result through chatRequest`() = runTest(testDispatcher) {
         val aiProvider = AiProvider("model1", "provider1")
         val reply = CompletableDeferred<ChatResult>()
-        coEvery { chatRepository.sendNewChatRequest("[ctx] hi", "User", aiProvider) } coAnswers { reply.await() }
+        coEvery { chatRepository.sendNewChatRequest("hi", "User", aiProvider, "Course \"Intro\"", any()) } coAnswers { reply.await() }
 
-        assertTrue(viewModel.sendChat("[ctx] hi", "hi", "User", aiProvider, "", "", refreshRev = false))
+        assertTrue(viewModel.sendChat("hi", "Course \"Intro\"", "User", aiProvider, "", "", refreshRev = false))
         testDispatcher.scheduler.advanceUntilIdle()
 
         val sending = viewModel.chatRequest.value as ChatRequestState.Sending
         assertEquals("hi", sending.query)
-        assertFalse(viewModel.sendChat("again", "again", "User", aiProvider, "", "", refreshRev = false))
+        assertFalse(viewModel.sendChat("again", null, "User", aiProvider, "", "", refreshRev = false))
 
         val success = ChatResult.Success("hello", "chat1", "1-a")
         reply.complete(success)
@@ -677,19 +730,19 @@ class ChatViewModelTest {
 
         viewModel.consumeChatResult(done.requestId)
         assertEquals(ChatRequestState.Idle, viewModel.chatRequest.value)
-        coVerify(exactly = 1) { chatRepository.sendNewChatRequest(any(), any(), any()) }
+        coVerify(exactly = 1) { chatRepository.sendNewChatRequest("hi", "User", aiProvider, "Course \"Intro\"", any()) }
     }
 
     @Test
     fun `sendChat continues with the latest rev and falls back to the known rev`() = runTest(testDispatcher) {
         val aiProvider = AiProvider("model1", "provider1")
         coEvery { chatRepository.getLatestRev("chat1") } throws RuntimeException("offline")
-        coEvery { chatRepository.sendContinueChatRequest(any(), any(), any(), any(), any()) } returns ChatResult.Success("r", "chat1", "3-c")
+        coEvery { chatRepository.sendContinueChatRequest(any(), any(), any(), any(), any(), any()) } returns ChatResult.Success("r", "chat1", "3-c")
 
-        viewModel.sendChat("q", "q", "User", aiProvider, "chat1", "2-b", refreshRev = true)
+        viewModel.sendChat("q", null, "User", aiProvider, "chat1", "2-b", refreshRev = true)
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify(exactly = 1) { chatRepository.sendContinueChatRequest("q", "User", aiProvider, "chat1", "2-b") }
+        coVerify(exactly = 1) { chatRepository.sendContinueChatRequest("q", "User", aiProvider, "chat1", "2-b", any()) }
         assertTrue(viewModel.chatRequest.value is ChatRequestState.Done)
     }
 
@@ -697,12 +750,91 @@ class ChatViewModelTest {
     fun `sendChat turns an exception into an error result`() = runTest(testDispatcher) {
         val aiProvider = AiProvider("model1", "provider1")
 
-        viewModel.sendChat("q", "q", "User", aiProvider, "", "", refreshRev = false) {
+        viewModel.sendChat("q", null, "User", aiProvider, "", "", refreshRev = false) {
             throw IllegalStateException("no server")
         }
         testDispatcher.scheduler.advanceUntilIdle()
 
         val done = viewModel.chatRequest.value as ChatRequestState.Done
         assertEquals(ChatResult.Error("no server"), done.result)
+    }
+
+    @Test
+    fun `fetchAiProviders shows the saved list at once and refreshes it without loading`() = runTest(testDispatcher) {
+        val fresh = CompletableDeferred<Map<String, Boolean>?>()
+        io.mockk.every { chatRepository.getCachedAiProviders() } returns mapOf("openai" to true)
+        coEvery { chatRepository.fetchAiProviders("https://example.com") } coAnswers { fresh.await() }
+
+        viewModel.fetchAiProviders("https://example.com")
+
+        assertEquals(mapOf("openai" to true), viewModel.aiProviders.value)
+        assertFalse(viewModel.aiProvidersLoading.value)
+
+        fresh.complete(mapOf("openai" to true, "gemini" to true))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(mapOf("openai" to true, "gemini" to true), viewModel.aiProviders.value)
+        assertFalse(viewModel.aiProvidersLoading.value)
+    }
+
+    @Test
+    fun `fetchAiProviders keeps the saved list when the refresh fails`() = runTest(testDispatcher) {
+        io.mockk.every { chatRepository.getCachedAiProviders() } returns mapOf("openai" to true)
+        coEvery { chatRepository.fetchAiProviders(any()) } returns null
+
+        viewModel.fetchAiProviders("https://example.com")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(mapOf("openai" to true), viewModel.aiProviders.value)
+        assertFalse(viewModel.aiProvidersError.value)
+    }
+
+    @Test
+    fun `fetchAiProviders without a saved list loads and reports a failure`() = runTest(testDispatcher) {
+        val fresh = CompletableDeferred<Map<String, Boolean>?>()
+        coEvery { chatRepository.fetchAiProviders(any()) } coAnswers { fresh.await() }
+
+        viewModel.fetchAiProviders("https://example.com")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.aiProvidersLoading.value)
+
+        fresh.complete(null)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.aiProvidersLoading.value)
+        assertTrue(viewModel.aiProvidersError.value)
+    }
+
+    @Test
+    fun `fetchAiProviders refreshes once`() = runTest(testDispatcher) {
+        coEvery { chatRepository.fetchAiProviders(any()) } returns mapOf("openai" to true)
+
+        viewModel.fetchAiProviders("https://example.com")
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.fetchAiProviders("https://example.com")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { chatRepository.fetchAiProviders(any()) }
+    }
+
+    @Test
+    fun `sendChat carries the streamed reply so far in Sending`() = runTest(testDispatcher) {
+        val aiProvider = AiProvider("openai", "gpt")
+        val reply = CompletableDeferred<ChatResult>()
+        coEvery { chatRepository.sendNewChatRequest("hi", "User", aiProvider, null, any()) } coAnswers {
+            arg<(String) -> Unit>(4).invoke("Hel")
+            arg<(String) -> Unit>(4).invoke("Hello")
+            reply.await()
+        }
+
+        viewModel.sendChat("hi", null, "User", aiProvider, "", "", refreshRev = false)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Hello", (viewModel.chatRequest.value as ChatRequestState.Sending).reply)
+
+        reply.complete(ChatResult.Success("Hello", "chat1", "1-a"))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.chatRequest.value is ChatRequestState.Done)
     }
 }

@@ -10,7 +10,12 @@ data class ChatRequest(
 data class ContentData(
     @SerializedName("user") var user: String,
     @SerializedName("content") val content: String,
-    @SerializedName("aiProvider") val aiProvider: AiProvider
+    @SerializedName("aiProvider") val aiProvider: AiProvider,
+    @SerializedName("context") val context: ChatContext? = null
+)
+
+data class ChatContext(
+    @SerializedName("data") val data: String
 )
 
 data class ContinueChatRequest(

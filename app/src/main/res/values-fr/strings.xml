@@ -75,18 +75,27 @@
     <string name="female">Femme</string>
     <string name="gender">Sexe</string>
     <string name="birth_date">Date de naissance</string>
+    <string name="birth_date_hint">Faites défiler jusqu\'à l\'année, le mois et le jour de votre naissance</string>
     <string name="phone_number">Numéro de téléphone</string>
     <string name="language">Langue</string>
     <string name="last_name">Nom de famille</string>
     <string name="version">Version %s</string>
     <string name="middle_name">Deuxième prénom</string>
     <string name="first_name">Prénom</string>
+    <string name="first_name_asterisk">Prénom *</string>
+    <string name="last_name_asterisk">Nom de famille *</string>
+    <string name="birth_date_asterisk">Date de naissance *</string>
+    <string name="first_name_is_required">Le prénom est requis</string>
+    <string name="last_name_is_required">Le nom de famille est requis</string>
+    <string name="birth_date_is_required">La date de naissance est requise</string>
+    <string name="please_fill_required_fields">Veuillez remplir les champs obligatoires : %1$s</string>
     <string name="search_dots">Rechercher…</string>
     <string name="download">Télécharger</string>
     <string name="published_by">Publié par:</string>
     <string name="author">Auteur:</string>
     <string name="language_with_colon">Langue:</string>
     <string name="subject">Sujet(s)*:</string>
+    <string name="subjects_colon">Sujet(s):</string>
     <string name="license">Licence:</string>
     <string name="type">Type:</string>
     <string name="resource_colon">Ressource:</string>
@@ -124,6 +133,8 @@
     <string name="date">Date</string>
     <string name="birth_place">Lieu de naissance</string>
     <string name="clear_tags">Effacer</string>
+    <string name="clear_search">Effacer la recherche</string>
+    <string name="clear_filters">Effacer les filtres</string>
     <string name="add_an_achievement">Ajouter une réalisation</string>
     <string name="add_a_reference">Ajouter une référence</string>
     <string name="subjects">Sujets</string>
@@ -143,7 +154,7 @@
     <string name="edit_post">Modifier la publication</string>
     <string name="delete_post">Supprimer la publication</string>
     <string name="notifications">Notifications</string>
-    <string name="get_started">COMMENCER</string>
+    <string name="get_started">Commencer</string>
     <string name="year">Année</string>
     <string name="publisher">Éditeur</string>
     <string name="link_to_license">Lien vers la licence</string>
@@ -214,6 +225,7 @@
         <item>Graphique/Images</item>
         <item>Audio/Musique/Livre</item>
         <item>Vidéo</item>
+        <item>Jeu</item>
     </string-array>
 
     <string-array name="resource_type">
@@ -299,6 +311,7 @@
     <string name="start_date">Date de début</string>
     <string name="click_here_to_pick_time">Cliquez ici pour choisir l\'heure</string>
     <string name="start_time">Heure de début</string>
+    <string name="start_time_asterisk">Heure de début *</string>
     <string name="end_date">Date de fin</string>
     <string name="end_time">Heure de fin</string>
     <string name="daily">Quotidien</string>
@@ -319,6 +332,8 @@
     <string name="condition_and_treatment">État et traitement</string>
     <string name="observation">Observations et notes</string>
     <string name="diagnosis">Diagnostic</string>
+    <string name="search_diagnoses">Rechercher un diagnostic</string>
+    <string name="no_diagnosis_matches">Aucun diagnostic ne correspond. Ajoutez-le dans Autres diagnostics ci-dessous.</string>
     <string name="treatments">Traitements</string>
     <string name="medications">Médicaments</string>
     <string name="immunization">Dates de vaccination</string>
@@ -496,7 +511,7 @@
     <string name="submit">Soumettre</string>
     <string name="our_courses">Nos cours</string>
     <string name="file">Fichier : %s</string>
-    <string name="recording_audio">Enregistrement audio en cours…</string>
+    <string name="recording_audio_elapsed">Enregistrement audio en cours… %1$s</string>
     <string name="selected">Sélectionné : </string>
     <string name="last_sync">Dernière synchronisation avec le serveur : %s</string>
     <string name="last_syncs">Dernière synchronisation</string>
@@ -590,11 +605,12 @@
     <string name="format_added_to_mylibrary">%1$s ajouté à myLibrary</string>
     <string name="format_removed_from_mylibrary">%1$s retiré de myLibrary</string>
     <string name="added_to_my_courses">ajouté à myCourses</string>
+    <string name="removed_from_my_courses">Retiré de mesCours</string>
+    <string name="confirm_leave_course">Quitter ce cours ? Votre progression est conservée si vous le rejoignez à nouveau.</string>
     <string name="do_you_want_to_stay_online">Voulez-vous rester en ligne ?</string>
     <string name="all_files_downloaded_successfully">Tous les fichiers ont été téléchargés avec succès</string>
     <string name="removed_from_mylibrary">Supprimé de ma bibliothèque</string>
     <string name="removed_from_mycourse">Supprimé de mon cours</string>
-    <string name="please_allow_usages_permission_to_myplanet_app">Veuillez autoriser les permissions d\'utilisation pour l\'application myPlanet.</string>
     <string name="title_is_required">Le titre est requis</string>
     <string name="no_data_available">Aucune donnée disponible</string>
     <string name="are_you_sure_you_want_to_leave_these_courses">Êtes-vous sûr de vouloir quitter ces cours ?</string>
@@ -623,6 +639,8 @@
     <string name="description_is_required">La description est requise</string>
     <string name="meetup_added">Rencontre ajoutée</string>
     <string name="meetup_not_added">Rencontre non ajoutée</string>
+    <string name="meetup_end_before_start">La réunion ne peut pas se terminer avant de commencer</string>
+    <string name="meetup_start_time_required">L\'heure de début est requise</string>
     <string name="add_transaction">Ajouter une transaction</string>
     <string name="from_date">Date de début</string>
     <string name="to_date">Date de fin</string>
@@ -661,7 +679,11 @@
     <string name="self_examination">%s\nAuto-examen</string>
     <string name="pending_survey_notification">vous avez une enquête en attente :</string>
     <string name="task_notification">%1$s est dû le %2$s</string>
-    <string name="resource_notification">Vous avez %1$d ressources non téléchargées</string>
+    <plurals name="resource_notification">
+        <item quantity="one">Vous avez %d ressource non téléchargée</item>
+        <item quantity="many">Vous avez %d ressources non téléchargées</item>
+        <item quantity="other">Vous avez %d ressources non téléchargées</item>
+    </plurals>
 
     <string name="vitals_format">
         Température : %1$s\n
@@ -791,6 +813,10 @@
     <string name="audio_file_saved_in_database">Fichier audio enregistré dans la base de données.</string>
     <string name="connection_failed_reason">"Échec de la connexion: raison "</string>
     <string name="are_you_sure">Êtes-vous sûr ?</string>
+    <string name="discard_changes_title">Abandonner les modifications ?</string>
+    <string name="discard_changes_message">Vos modifications non enregistrées seront perdues.</string>
+    <string name="discard">Abandonner</string>
+    <string name="keep_editing">Continuer la modification</string>
     <string name="data_cleared">Données effacées</string>
     <string name="are_you_sure_want_to_delete_all_the_files">Êtes-vous sûr de vouloir supprimer tous les fichiers ?</string>
     <string name="unable_to_clear_files">Impossible de supprimer les fichiers</string>
@@ -980,7 +1006,7 @@
     <string name="social_and_web">Réseaux sociaux et web</string>
     <string name="user_requested_to_join_team">%1$s a demandé à rejoindre %2$s</string>
     <string name="join_request_prefix">Demande d\'adhésion :</string>
-    <string name="no_news">aucune nouvelle disponible</string>
+    <string name="no_news">Aucun message pour le moment</string>
     <string name="no_surveys">aucun sondage disponible</string>
     <string name="edit_image">modifier l\'image de profil</string>
     <string name="compulsory_first_name">prénom requis</string>
@@ -1022,13 +1048,13 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d total</string>
+    <string name="no_ratings_yet">Pas encore de notes</string>
     <string name="step_progress">Étape actuelle : %1$d sur %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">Ce test comporte %d questions</string>
     <string name="course_progress">Progression %1$s sur %2$s</string>
     <string name="tag_selected">Sélectionné : %s</string>
     <string name="resources_size">Ressources [%d]</string>
-    <string name="user_role">- %s</string>
     <string name="user_name">%1$s (%2$s)</string>
     <string name="two_strings">%1$s %2$s</string>
     <string name="three_strings">%1$s %2$s %3$s</string>
@@ -1119,7 +1145,7 @@
     <string name="most_opened_resource">Ressource La Plus Consultée : </string>
     <string name="number_of_resources_opened">Nombre de Ressources Ouvertes : </string>
     <string name="kindly_enter_reply_message">Veuillez entrer le message de réponse</string>
-    <string name="start">démarrer</string>
+    <string name="start">Démarrer</string>
     <string name="continuation">continuer</string>
     <string name="please_complete_survey">veuillez compléter le sondage pour terminer le cours</string>
     <string name="export_cancelled">exportation annulée.</string>
@@ -1174,27 +1200,27 @@
     <string name="remind_later">Rappeler plus tard</string>
     <string name="remind_me_later">Me rappeler plus tard</string>
     <string name="remind_me_in">Me rappeler dans :</string>
-    <string name="minutes">Minutes</string>
-    <string name="days">Jours</string>
+    <string name="minutes">minutes</string>
+    <string name="days">jours</string>
     <string name="set_reminder">Définir un rappel</string>
     <string name="reminder_surveys_to_complete">Rappel : Vous avez %1$d %2$s à compléter</string>
 
     <plurals name="minutes">
-        <item quantity="one">%d minute</item>
-        <item quantity="many">%d minutes</item>
-        <item quantity="other">%d minutes</item>
+        <item quantity="one">minute</item>
+        <item quantity="many">minutes</item>
+        <item quantity="other">minutes</item>
     </plurals>
 
     <plurals name="hours">
-        <item quantity="one">%d heure</item>
-        <item quantity="many">%d heures</item>
-        <item quantity="other">%d heures</item>
+        <item quantity="one">heure</item>
+        <item quantity="many">heures</item>
+        <item quantity="other">heures</item>
     </plurals>
 
     <plurals name="days">
-        <item quantity="one">%d jour</item>
-        <item quantity="many">%d jours</item>
-        <item quantity="other">%d jours</item>
+        <item quantity="one">jour</item>
+        <item quantity="many">jours</item>
+        <item quantity="other">jours</item>
     </plurals>
 
     <string name="your_health_data_will_appear_here_as_you_continue_tracking_it">Vos données de santé apparaîtront ici au fur et à mesure que vous continuez à les suivre</string>
@@ -1264,7 +1290,7 @@
     <string name="image_already_added">Cette image a déjà été ajoutée</string>
     <string name="voice_image_gif_too_large">Les GIF de plus de 2 Mo ne peuvent pas être joints</string>
     <string name="voice_image_unreadable">Impossible de lire cette image</string>
-    <string name="debug_retry_queue">File de réessai (Debug)</string>
+    <string name="debug_retry_queue">File de réessai</string>
     <string name="debug_retry_queue_summary">Afficher et gérer les tentatives de téléversement échouées</string>
     <string name="retry_queue_status">Statut de la file de réessai</string>
     <string name="pending_retries">Réessais en attente : %d</string>
@@ -1410,6 +1436,7 @@
     <string name="view_list">Vue en liste</string>
     <string name="steps_done_of_total">%1$d sur %2$d terminées</string>
     <string name="course_steps_count">%d étapes</string>
+    <string name="course_grade_number">Niveau %s</string>
     <string name="subject_label_mathematics">Mathématiques</string>
     <string name="subject_label_literacy">Alphabétisation</string>
     <string name="subject_label_health">Santé</string>
@@ -1434,4 +1461,120 @@
     <string name="add_cover_image">Ajouter une image de couverture</string>
     <string name="change_cover_image">Changer l\'image de couverture</string>
     <string name="team_cover_image">Image de couverture de l\'équipe</string>
+    <string name="course_details">Détails du cours</string>
+    <string name="usage_access_title">Autoriser l\'accès aux données d\'utilisation</string>
+    <string name="usage_access_message">myPlanet indique à la Planet de votre communauté combien de temps il est utilisé sur cet appareil, afin que votre communauté voie comment l\'application est utilisée. Android appelle cela \"Accès aux données d\'utilisation\". Sur l\'écran suivant, trouvez myPlanet et activez-le.</string>
+    <string name="open_settings">Ouvrir les paramètres</string>
+    <string name="not_now">Plus tard</string>
+    <plurals name="reply_count">
+        <item quantity="one">%d réponse</item>
+        <item quantity="many">%d réponses</item>
+        <item quantity="other">%d réponses</item>
+    </plurals>
+    <plurals name="most_opened_resource_value">
+        <item quantity="one">%1$s (ouvert %2$d fois)</item>
+        <item quantity="many">%1$s (ouvert %2$d fois)</item>
+        <item quantity="other">%1$s (ouvert %2$d fois)</item>
+    </plurals>
+
+    <string name="enable_notifications">Activer les notifications</string>
+    <string name="notification_rationale_message">Les notifications vous tiennent informé des :\n\n• Nouveaux sondages et devoirs\n• Échéances et rappels de tâches\n• Demandes d\'adhésion à l\'équipe\n• Mises à jour du système et alertes de stockage\n\nVous pouvez toujours les désactiver plus tard dans les Paramètres.</string>
+    <string name="allow">Autoriser</string>
+    <string name="media_access">Accès aux médias</string>
+    <string name="media_permissions_denied_message">L\'accès à %1$s a été refusé. Vous pouvez :\n\n• Continuer à utiliser l\'application avec des fonctionnalités limitées\n• Accorder les autorisations plus tard dans les Paramètres\n• Réessayer maintenant\n\nRemarque : certaines fonctionnalités peuvent ne pas fonctionner sans ces autorisations.</string>
+    <string name="try_again">Réessayer</string>
+    <string name="continue_label">Continuer</string>
+    <string name="notifications_disabled">Notifications désactivées</string>
+    <string name="notifications_disabled_message">Les notifications sont désactivées dans les paramètres de votre appareil. Pour recevoir des mises à jour importantes sur les sondages, les tâches et les activités d\'équipe, veuillez activer les notifications pour cette application.</string>
+    <string name="enable_notifications_message">Restez informé des nouveaux sondages, des tâches assignées, des demandes d\'équipe et des mises à jour importantes. Les notifications vous aident à ne jamais manquer les activités importantes.</string>
+    <string name="enable">Activer</string>
+    <string name="why_enable_notifications">Pourquoi activer les notifications ?</string>
+    <string name="notifications_essential_message">Les notifications sont essentielles pour :\n\n📋 Les nouveaux sondages et formulaires\n✅ Les tâches assignées et les échéances\n👥 Les demandes d\'adhésion à l\'équipe\n⚠️ Les alertes de stockage et du système\n📚 Les mises à jour des cours et de la bibliothèque\n\nVous pourrez personnaliser les types de notifications plus tard dans les Paramètres.</string>
+    <string name="allow_notifications">Autoriser les notifications</string>
+    <string name="permission_camera">Appareil photo</string>
+    <string name="permission_microphone">Microphone</string>
+    <string name="permission_photos">Photos</string>
+    <string name="permission_videos">Vidéos</string>
+    <string name="permission_audio">Audio</string>
+    <string name="permission_storage">Stockage</string>
+    <string name="permission_name_required">Autorisation requise</string>
+    <string name="notifications_enabled_toast">Notifications activées ! Vous recevrez les mises à jour importantes.</string>
+    <string name="notifications_enable_later_toast">Vous pouvez activer les notifications plus tard dans les Paramètres pour recevoir les mises à jour importantes.</string>
+    <string name="notifications_disabled_toast">Les notifications sont désactivées. Vous pouvez les activer dans les Paramètres pour recevoir les mises à jour importantes.</string>
+    <string name="member_is_archived">Le membre %1$s est archivé</string>
+    <string name="user_already_guest">%1$s est déjà un invité</string>
+    <string name="continue_only_if_you">Continuez uniquement s\'il s\'agit de vous</string>
+    <string name="user_already_member">%1$s est déjà membre</string>
+    <string name="continue_login_if_you">Continuez pour vous connecter s\'il s\'agit de vous</string>
+    <string name="edit_report">Modifier le rapport</string>
+    <string name="start_date_required">La date de début est obligatoire</string>
+    <string name="end_date_required">La date de fin est obligatoire</string>
+    <string name="summary_required">Le résumé est obligatoire</string>
+    <string name="beginning_balance_required">Le solde initial est obligatoire</string>
+    <string name="sales_required">Les ventes sont obligatoires</string>
+    <string name="other_income_required">Les autres revenus sont obligatoires</string>
+    <string name="personnel_required">Le personnel est obligatoire</string>
+    <string name="non_personnel_required">Les dépenses hors personnel sont obligatoires</string>
+    <string name="failed_to_save_achievement">Échec de l\'enregistrement de la réalisation : %1$s</string>
+    <string name="failed_to_save_cv">Échec de l\'enregistrement du CV : %1$s</string>
+    <string name="failed_to_update_course">Échec de la mise à jour du cours : %1$s</string>
+    <string name="failed_to_start_exam_session">Échec du démarrage de la session d\'examen. Veuillez réessayer.</string>
+    <string name="error_saving_submission">Erreur lors de l\'enregistrement de la soumission : %1$s</string>
+    <string name="pdf_saved_to">PDF enregistré dans %1$s</string>
+    <string name="failed_to_generate_pdf">Échec de la génération du PDF</string>
+    <string name="no_submissions_to_report">Aucune soumission à inclure dans le rapport</string>
+    <string name="user_details_updated">Informations de l\'utilisateur mises à jour avec succès</string>
+    <string name="view_task">Voir la tâche</string>
+    <string name="storage_settings">Paramètres de stockage</string>
+    <string name="review">Examiner</string>
+    <string name="view_resource">Voir la ressource</string>
+    <string name="channel_download_service">Service de téléchargement</string>
+    <string name="channel_download_service_description">Affiche la progression du téléchargement des fichiers</string>
+    <string name="channel_download_completion">Fin des téléchargements</string>
+    <string name="channel_download_completion_description">Vous avertit lorsque les téléchargements sont terminés</string>
+    <string name="channel_background_downloads">Téléchargements en arrière-plan</string>
+    <string name="channel_background_downloads_description">Affiche la progression des téléchargements en arrière-plan</string>
+    <string name="channel_server_connectivity">Connectivité au serveur</string>
+    <string name="channel_server_connectivity_description">Notifications sur l\'état de la connexion au serveur</string>
+    <string name="starting_downloads_progress">Démarrage des téléchargements (%1$d/%2$d)</string>
+    <string name="downloaded_file">Téléchargé : %1$s</string>
+    <string name="download_counts">%1$d terminés, %2$d restants</string>
+    <string name="invalid_link">Lien invalide</string>
+    <string name="no_file_selected">Aucun fichier sélectionné</string>
+    <string name="recording_error">Erreur d\'enregistrement : %1$s</string>
+    <string name="unsupported_file_type">Type de fichier non pris en charge</string>
+    <string name="cannot_clear_while_processing">Impossible d\'effacer pendant le traitement</string>
+    <string name="retry_already_in_progress">Une nouvelle tentative est déjà en cours</string>
+    <string name="rating_submitted_thanks">Merci, votre évaluation a été envoyée.</string>
+    <string name="error_leaving_team">Erreur lors du départ de l\'équipe : %1$s</string>
+    <string name="error_removing_member">Erreur lors de la suppression du membre : %1$s</string>
+    <string name="error_making_leader">Erreur lors de la nomination du responsable : %1$s</string>
+    <string name="upload_complete">Envoi terminé</string>
+    <string name="failed_to_share_news">Échec du partage de l\'actualité</string>
+    <string name="an_error_occurred">Une erreur s\'est produite : %1$s</string>
+    <string name="apk_file_not_found">Fichier APK introuvable</string>
+    <string name="no_app_to_handle_installation">Aucune application pour gérer l\'installation</string>
+    <string name="could_not_open_pdf">Impossible d\'ouvrir le PDF. Fichier enregistré dans : %1$s</string>
+    <string name="enter_type_detail">Saisissez les détails de %1$s</string>
+    <string name="downloading_progress_complete">Téléchargement… %1$d%% terminé</string>
+    <string name="device_not_synced_warning">Plus de %1$d jours se sont écoulés depuis la dernière synchronisation de cet appareil. Connectez-le au serveur via le wifi et synchronisez-le pour réactiver cette tablette.</string>
+    <string name="edited_label">(modifié)</string>
+    <string name="relationship_label">Lien de parenté :</string>
+    <string name="phone_no_label">N° de téléphone :</string>
+    <string name="email_label">E-mail :</string>
+    <string name="close_dialog">Fermer la boîte de dialogue</string>
+    <string name="markdown_image">Image Markdown</string>
+    <string name="album_art">Pochette de l\'album</string>
+    <string name="team_icon">Icône de l\'équipe</string>
+
+    <string name="course_not_finished_test">L\'étape %1$d a encore un test à passer. Terminez-le pour finir le cours.</string>
+    <string name="course_not_finished_survey">L\'étape %1$d a encore un sondage à remplir. Terminez-le pour finir le cours.</string>
+    <string name="course_not_finished_step">L\'étape %1$d n\'est pas encore terminée. Terminez-la pour finir le cours.</string>
+    <string name="go_to_step">Aller à l\'étape</string>
+    <string name="resource_has_no_file">Cette ressource n\'a aucun fichier joint : il n\'y a rien à ouvrir ni à télécharger. Ses détails sont ci-dessous.</string>
+    <string name="deadline_time_in_past">L\'heure limite est déjà passée. Choisissez une heure plus tardive.</string>
+    <string name="leave_unfinished_title">Quitter sans terminer ?</string>
+    <string name="leave_unfinished_message">Cette tentative ne sera pas envoyée si vous quittez maintenant.</string>
+    <string name="keep_going">Continuer</string>
+    <string name="visits_syncing">Synchronisation des visites</string>
 </resources>

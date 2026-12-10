@@ -9,6 +9,8 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -198,6 +200,12 @@ class CourseStepFragment : BaseContainerFragment(), ImageCaptureCallback {
         viewModel.saveCourseProgress(stepNumber)
     }
 
+    fun stepActivityButton(exam: Boolean): Button? {
+        if (view == null || !::fragmentCourseStepBinding.isInitialized) return null
+        val button = if (exam) fragmentCourseStepBinding.btnTakeTest else fragmentCourseStepBinding.btnTakeSurvey
+        return button.takeIf { it.isVisible }
+    }
+
     private fun setListeners() {
         fragmentCourseStepBinding.btnTakeTest.setOnClickListener {
             if (stepExams.isNotEmpty()) {
@@ -213,7 +221,7 @@ class CourseStepFragment : BaseContainerFragment(), ImageCaptureCallback {
 
         fragmentCourseStepBinding.btnTakeSurvey.setOnClickListener {
             if (stepSurvey.isNotEmpty()) {
-                SubmissionsAdapter.openSurvey(homeItemClickListener, stepSurvey[0].id, false, false, "")
+                SubmissionsAdapter.openSurvey(homeItemClickListener, stepSurvey[0].id, false, false, "", stepNumber)
             }
         }
         fragmentCourseStepBinding.btnResources.visibility = View.GONE
@@ -229,6 +237,7 @@ class CourseStepFragment : BaseContainerFragment(), ImageCaptureCallback {
                 putString(ChatDetailFragment.ARG_STEP_TITLE, step.stepTitle)
                 putString(ChatDetailFragment.ARG_STEP_DESCRIPTION, step.description)
                 putInt(ChatDetailFragment.ARG_STEP_NUMBER, stepNumber)
+                putString(ChatDetailFragment.ARG_STEP_ID, stepId)
                 putString(ChatDetailFragment.ARG_SELECTED_TEXT, selectedText)
             }
         }

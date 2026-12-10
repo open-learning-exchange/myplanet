@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.core.view.doOnLayout
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import java.util.UUID
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.callback.OnChatItemClickListener
 import org.ole.planet.myplanet.databinding.ItemAiResponseMessageBinding
@@ -17,6 +18,7 @@ import org.ole.planet.myplanet.databinding.ItemChatLoadMoreBinding
 import org.ole.planet.myplanet.databinding.ItemUserMessageBinding
 import org.ole.planet.myplanet.model.ChatMessage
 import org.ole.planet.myplanet.utils.DiffUtils
+import org.ole.planet.myplanet.utils.MarkdownUtils
 import org.ole.planet.myplanet.utils.Utilities
 
 class ChatAdapter(
@@ -72,11 +74,13 @@ class ChatAdapter(
             textAiMessageBinding.textGchatMessageOther.visibility = View.VISIBLE
             cancelAnimation?.invoke()
             if (responseSource == ChatMessage.RESPONSE_SOURCE_NETWORK) {
+                val rendered = MarkdownUtils.parseMarkdown(context, response)
                 if (shouldAnimate) {
                     textAiMessageBinding.textGchatMessageOther.text = context.getString(R.string.empty_text)
                     var lastLineCount = -1
                     cancelAnimation = onAnimateTyping(response, { text ->
-                        textAiMessageBinding.textGchatMessageOther.text = text
+                        textAiMessageBinding.textGchatMessageOther.text =
+                            rendered.subSequence(0, revealedLength(text.length, response.length, rendered.length))
                         textAiMessageBinding.textGchatMessageOther.doOnLayout { view ->
                             val lines = (view as android.widget.TextView).lineCount
                             if (lines != lastLineCount || text.length == response.length) {
@@ -87,14 +91,19 @@ class ChatAdapter(
                             }
                         }
                     }, {
+                        MarkdownUtils.setParsedMarkdown(textAiMessageBinding.textGchatMessageOther, rendered)
                         markAnimated()
                     })
                 } else {
-                    textAiMessageBinding.textGchatMessageOther.text = response
+                    MarkdownUtils.setParsedMarkdown(textAiMessageBinding.textGchatMessageOther, rendered)
                 }
+            } else if (responseSource == ChatMessage.RESPONSE_SOURCE_STREAM) {
+                MarkdownUtils.setParsedMarkdown(
+                    textAiMessageBinding.textGchatMessageOther, MarkdownUtils.parseMarkdown(context, response)
+                )
             } else if (responseSource == ChatMessage.RESPONSE_SOURCE_SHARED_VIEW_MODEL) {
                 if (response.isNotEmpty()) {
-                    textAiMessageBinding.textGchatMessageOther.text = response
+                    MarkdownUtils.setMarkdownText(textAiMessageBinding.textGchatMessageOther, response)
                 } else {
                     textAiMessageBinding.textGchatMessageOther.visibility = View.GONE
                 }
@@ -103,6 +112,13 @@ class ChatAdapter(
                 copyToClipboard(response)
                 true
             }
+        }
+    }
+
+    companion object {
+        internal fun revealedLength(revealed: Int, rawLength: Int, renderedLength: Int): Int {
+            if (rawLength <= 0 || revealed >= rawLength) return renderedLength
+            return (revealed.toLong() * renderedLength / rawLength).toInt().coerceIn(0, renderedLength)
         }
     }
 
@@ -133,7 +149,34 @@ class ChatAdapter(
         }
     }
 
+    private var streamingId: String? = null
+
+    fun showStreamingReply(reply: String) {
+        val id = streamingId ?: UUID.randomUUID().toString().also { streamingId = it }
+        val message = ChatMessage(reply, ChatMessage.RESPONSE, ChatMessage.RESPONSE_SOURCE_STREAM, id)
+        val list = currentList.toMutableList()
+        val index = list.indexOfLast { it.id == id }
+        if (index >= 0) list[index] = message else list.add(message)
+        submitList(list) { scrollToLastItem() }
+    }
+
+    fun hasStreamingReply(): Boolean = streamingId != null
+
+    fun finishStreamingReply(reply: String): Boolean {
+        if (streamingId == null) return false
+        showStreamingReply(reply)
+        streamingId = null
+        return true
+    }
+
+    fun dropStreamingReply() {
+        val id = streamingId ?: return
+        streamingId = null
+        submitList(currentList.filterNot { it.id == id })
+    }
+
     fun clearData() {
+        streamingId = null
         animatedMessages.clear()
         lastAnimatedPosition = -1
         submitList(emptyList())

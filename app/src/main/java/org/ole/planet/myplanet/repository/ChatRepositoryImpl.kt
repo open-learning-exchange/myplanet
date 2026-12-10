@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.reflect.TypeToken
 import java.util.Date
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -12,9 +13,11 @@ import kotlinx.coroutines.CancellationException
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.ole.planet.myplanet.data.api.ChatApiService
+import org.ole.planet.myplanet.data.api.ChatStreamResult
 import org.ole.planet.myplanet.data.room.dao.ChatDao
 import org.ole.planet.myplanet.di.PlainGson
 import org.ole.planet.myplanet.model.AiProvider
+import org.ole.planet.myplanet.model.ChatContext
 import org.ole.planet.myplanet.model.ChatHistory
 import org.ole.planet.myplanet.model.ChatRequest
 import org.ole.planet.myplanet.model.ChatResponse
@@ -47,43 +50,31 @@ class ChatRepositoryImpl @Inject constructor(
     override suspend fun sendNewChatRequest(
         query: String,
         user: String?,
-        aiProvider: AiProvider
+        aiProvider: AiProvider,
+        context: String?,
+        onText: (String) -> Unit
     ): ChatResult {
-        return try {
-            val chatData = ChatRequest(data = ContentData(user ?: "", query, aiProvider), save = true)
-            val jsonContent = gson.toJson(chatData)
-            val requestBody = jsonContent.toRequestBody("application/json".toMediaTypeOrNull())
-            val response = chatApiService.sendChatRequest(requestBody)
-            val responseBody = response.body()
-            if (response.isSuccessful && responseBody != null && responseBody.status == "Success") {
-                val chatResponse = responseBody.chat ?: ""
-                val id = responseBody.couchDBResponse?.id ?: ""
-                val rev = responseBody.couchDBResponse?.rev ?: ""
-                val jsonObject = JsonObject().apply {
-                    addProperty("_rev", rev)
-                    addProperty("_id", id)
-                    addProperty("aiProvider", aiProvider.name)
-                    addProperty("user", user)
-                    addProperty("title", query)
-                    addProperty("createdDate", Date().time)
-                    addProperty("updatedDate", Date().time)
-                    val conversationsArray = JsonArray()
-                    val conversationObject = JsonObject().apply {
-                        addProperty("query", query)
-                        addProperty("response", chatResponse)
-                    }
-                    conversationsArray.add(conversationObject)
-                    add("conversations", conversationsArray)
+        val chatContext = context?.takeIf { it.isNotBlank() }?.let { ChatContext(it) }
+        val data = ContentData(user ?: "", query, aiProvider, chatContext)
+        return requestChat(data, ChatRequest(data = data, save = true), onText) { reply ->
+            val jsonObject = JsonObject().apply {
+                addProperty("_rev", reply.rev)
+                addProperty("_id", reply.id)
+                addProperty("aiProvider", aiProvider.name)
+                addProperty("user", user)
+                addProperty("title", query)
+                addProperty("createdDate", Date().time)
+                addProperty("updatedDate", Date().time)
+                val conversationsArray = JsonArray()
+                val conversationObject = JsonObject().apply {
+                    addProperty("query", query)
+                    addProperty("response", reply.text)
                 }
-                saveNewChat(jsonObject)
-                ChatResult.Success(chatResponse, id, rev)
-            } else {
-                ChatResult.Error(errorMessageOf(response))
+                conversationsArray.add(conversationObject)
+                add("conversations", conversationsArray)
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            ChatResult.Error(e.message?.takeIf { it.isNotBlank() } ?: REQUEST_FAILED)
+            saveNewChat(jsonObject)
+            ChatResult.Success(reply.text, reply.id, reply.rev)
         }
     }
 
@@ -92,21 +83,43 @@ class ChatRepositoryImpl @Inject constructor(
         user: String?,
         aiProvider: AiProvider,
         id: String,
-        rev: String
+        rev: String,
+        onText: (String) -> Unit
+    ): ChatResult {
+        val data = Data(user ?: "", message, aiProvider, id, rev)
+        return requestChat(data, ContinueChatRequest(data = data, save = true), onText) { reply ->
+            val newRev = reply.rev.ifEmpty { rev }
+            continueConversation(id, message, reply.text, newRev)
+            ChatResult.Success(reply.text, id, newRev)
+        }
+    }
+
+    private class Reply(val text: String, val id: String, val rev: String)
+
+    private suspend fun requestChat(
+        data: Any,
+        request: Any,
+        onText: (String) -> Unit,
+        onReply: suspend (Reply) -> ChatResult
     ): ChatResult {
         return try {
-            val continueChatData = ContinueChatRequest(data = Data(user ?: "", message, aiProvider, id, rev), save = true)
-            val jsonContent = gson.toJson(continueChatData)
-            val requestBody = jsonContent.toRequestBody("application/json".toMediaTypeOrNull())
-            val response = chatApiService.sendChatRequest(requestBody)
-            val responseBody = response.body()
-            if (response.isSuccessful && responseBody != null && responseBody.status == "Success") {
-                val chatResponse = responseBody.chat ?: ""
-                val newRev = responseBody.couchDBResponse?.rev ?: rev
-                continueConversation(id, message, chatResponse, newRev)
-                ChatResult.Success(chatResponse, id, newRev)
-            } else {
-                ChatResult.Error(errorMessageOf(response))
+            when (val streamed = chatApiService.streamChat(gson.toJson(data), onText)) {
+                is ChatStreamResult.Final -> onReply(Reply(streamed.text, streamed.id, streamed.rev))
+                is ChatStreamResult.Failed -> ChatResult.Error(streamed.message)
+                else -> {
+                    val requestBody = gson.toJson(request).toRequestBody("application/json".toMediaTypeOrNull())
+                    val response = chatApiService.sendChatRequest(requestBody)
+                    val responseBody = response.body()
+                    if (response.isSuccessful && responseBody != null && responseBody.status == "Success") {
+                        onReply(Reply(
+                            responseBody.chat ?: "",
+                            responseBody.couchDBResponse?.id ?: "",
+                            responseBody.couchDBResponse?.rev ?: ""
+                        ))
+                    } else {
+                        ChatResult.Error(errorMessageOf(response))
+                    }
+                }
             }
         } catch (e: CancellationException) {
             throw e
@@ -130,7 +143,28 @@ class ChatRepositoryImpl @Inject constructor(
         serverUrlMapper.updateServerIfNecessary(mapping, sharedPrefManager.rawPreferences) { url ->
             reachabilityCheck(url)
         }
-        return chatApiService.fetchAiProviders()
+        val providers = chatApiService.fetchAiProviders()
+        if (providers != null && providers.values.any { it }) {
+            sharedPrefManager.setRawString(PROVIDERS_KEY, gson.toJson(providers))
+        }
+        return providers
+    }
+
+    override fun getCachedAiProviders(): Map<String, Boolean>? {
+        return readMap<Boolean>(PROVIDERS_KEY)?.takeIf { it.values.any { configured -> configured } }
+            ?: readMap<String>(MODELS_KEY)?.keys
+                ?.filter { it.isNotBlank() }
+                ?.associateWith { true }
+                ?.takeIf { it.isNotEmpty() }
+    }
+
+    private inline fun <reified V> readMap(key: String): Map<String, V>? {
+        val json = sharedPrefManager.getRawString(key).takeIf { it.isNotBlank() } ?: return null
+        return try {
+            gson.fromJson<Map<String, V>>(json, object : TypeToken<Map<String, V>>() {}.type)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     override suspend fun getChatHistoryForUser(userName: String?): List<ChatHistory> {
@@ -251,5 +285,7 @@ class ChatRepositoryImpl @Inject constructor(
 
     private companion object {
         const val REQUEST_FAILED = "Request failed"
+        const val PROVIDERS_KEY = "ai_providers"
+        const val MODELS_KEY = "ai_models"
     }
 }

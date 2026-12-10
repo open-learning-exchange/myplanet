@@ -39,7 +39,10 @@ import java.util.LinkedHashMap
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.R
@@ -204,6 +207,18 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
                 setupStatsRecycler()
             }
         }
+
+        val statsRefreshTicker = flow {
+            while (true) {
+                delay(10.seconds)
+                emit(Unit)
+            }
+        }
+        collectWhenStarted(statsRefreshTicker) {
+            if (isAdded) {
+                setupStatsRecycler()
+            }
+        }
     }
 
     private fun initializeDependencies() {
@@ -232,7 +247,7 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
         collectWhenStarted(viewModel.updateState) { state ->
             when (state) {
                 ProfileUpdateState.Success -> {
-                    Utilities.toast(requireContext(), "User details updated successfully")
+                    Utilities.toast(requireContext(), getString(R.string.user_details_updated))
                     editProfileDialog?.dismiss()
                     editProfileDialog = null
                     viewModel.resetUpdateState()
@@ -509,8 +524,14 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
             getString(R.string.community_name) to StringUtils.checkNA(communityCode()),
             getString(R.string.last_login) to viewModel.lastVisit.value?.let { TimeUtils.getRelativeTime(requireContext(), it, timeProvider) },
             getString(R.string.total_visits_overall) to viewModel.offlineVisits.value.toString(),
-            getString(R.string.most_opened_resource) to StringUtils.checkNA(viewModel.maxOpenedResource.value),
-            getString(R.string.number_of_resources_opened) to StringUtils.checkNA(viewModel.numberOfResourceOpen.value)
+            getString(R.string.most_opened_resource) to StringUtils.checkNA(
+                viewModel.maxOpenedResource.value?.let { (title, opens) ->
+                    resources.getQuantityString(R.plurals.most_opened_resource_value, opens, title, opens)
+                }
+            ),
+            getString(R.string.number_of_resources_opened) to StringUtils.checkNA(
+                viewModel.numberOfResourceOpen.value.takeIf { it > 0 }?.toString()
+            )
         )
     }
 

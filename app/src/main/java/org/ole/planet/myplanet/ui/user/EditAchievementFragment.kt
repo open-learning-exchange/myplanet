@@ -15,11 +15,13 @@ import android.view.ViewGroup
 import android.widget.DatePicker
 import android.widget.EditText
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
@@ -62,6 +64,7 @@ import org.ole.planet.myplanet.ui.components.CheckboxAdapter
 import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.ui.viewer.ResourceViewerActivity
 import org.ole.planet.myplanet.ui.viewer.ResourceViewerFragment
+import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.DialogUtils.getDialog
 import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.GsonUtils
@@ -92,6 +95,7 @@ class EditAchievementFragment : BaseContainerFragment() {
     private var pendingCvFilename: String? = null
     private var deleteCv = false
     private var selectedDobIso: String? = null
+    private var loadedFormState: FormState? = null
     private lateinit var pickCvLauncher: ActivityResultLauncher<String>
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -130,45 +134,84 @@ class EditAchievementFragment : BaseContainerFragment() {
             val loaded = viewModel.achievement.filterNotNull().first()
             achievement = loaded
             populateAchievementData()
+            loadedFormState = currentFormState()
         }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = leaveScreen()
+        })
+    }
+
+    private data class FormState(
+        val fields: List<String>,
+        val achievements: String,
+        val references: String,
+        val sendToNation: Boolean,
+        val cv: String,
+    )
+
+    private fun currentFormState() = FormState(
+        fields = listOf(
+            binding.etFname, binding.etMname, binding.etLname, binding.etBirthplace,
+            binding.etPurpose, binding.etGoals, binding.etAchievement,
+        ).map { it.text.toString().trim() } + binding.txtDob.text.toString(),
+        achievements = achievementArray?.toString().orEmpty(),
+        references = referenceArray?.toString().orEmpty(),
+        sendToNation = binding.cbSendToNation.isChecked,
+        cv = "$selectedCvUri|$deleteCv",
+    )
+
+    private fun hasUnsavedChanges(): Boolean {
+        val loaded = loadedFormState ?: return false
+        return loaded != currentFormState()
+    }
+
+    private fun leaveScreen() {
+        if (!hasUnsavedChanges()) {
+            FragmentNavigator.popBackStack(parentFragmentManager)
+            return
+        }
+        requireContext().confirmDialog(
+            title = getString(R.string.discard_changes_title),
+            message = getString(R.string.discard_changes_message),
+            positiveText = getString(R.string.discard),
+            negativeText = getString(R.string.keep_editing),
+            onPositive = { FragmentNavigator.popBackStack(parentFragmentManager) },
+        )
     }
 
     private fun setListeners() {
-        binding.toolbar.setNavigationOnClickListener {
-            FragmentNavigator.popBackStack(parentFragmentManager)
-        }
+        binding.toolbar.setNavigationOnClickListener { leaveScreen() }
         binding.btnUpdate.setOnClickListener {
             val firstName = binding.etFname.text.toString().trim()
             val lastName = binding.etLname.text.toString().trim()
-            val birthDate = binding.txtDob.text.toString().trim()
 
             val missingFields = mutableListOf<String>()
 
             // Validation FIRST
             if (firstName.isEmpty()) {
-                binding.etFname.error = "First name is required"
-                missingFields.add("First Name")
+                binding.etFname.error = getString(R.string.first_name_is_required)
+                missingFields.add(getString(R.string.first_name))
             } else {
                 binding.etFname.error = null
             }
 
             if (lastName.isEmpty()) {
-                binding.etLname.error = "Last name is required"
-                missingFields.add("Last Name")
+                binding.etLname.error = getString(R.string.last_name_is_required)
+                missingFields.add(getString(R.string.last_name))
             } else {
                 binding.etLname.error = null
             }
 
-            if (birthDate.isEmpty() || birthDate == getString(R.string.birth_date)) {
-                binding.txtDob.error = "Birth date is required"
-                missingFields.add("Birth Date")
+            if ((selectedDobIso ?: user?.dob).isNullOrBlank()) {
+                binding.txtDob.error = getString(R.string.birth_date_is_required)
+                missingFields.add(getString(R.string.birth_date))
             } else {
                 binding.txtDob.error = null
             }
 
             // STOP here if there are missing fields
             if (missingFields.isNotEmpty()) {
-                val message = "Please fill required fields: ${missingFields.joinToString(", ")}"
+                val message = getString(R.string.please_fill_required_fields, missingFields.joinToString(", "))
                 Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
                 return@setOnClickListener  // DON'T SAVE
             }
@@ -219,7 +262,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to save achievement", e)
-                    Utilities.toast(activity, "Failed to save achievement: ${e.message}")
+                    Utilities.toast(activity, getString(R.string.failed_to_save_achievement, e.message))
                     _binding?.btnUpdate?.isEnabled = true
                     return@launch
                 }
@@ -233,9 +276,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                 }
             }
         }
-        binding.btnCancel.setOnClickListener {
-            FragmentNavigator.popBackStack(parentFragmentManager)
-        }
+        binding.btnCancel.setOnClickListener { leaveScreen() }
         binding.btnAchievement.setOnClickListener {
             showAddAchievementAlert(null)
         }
@@ -395,7 +436,7 @@ class EditAchievementFragment : BaseContainerFragment() {
             .setIcon(R.drawable.ic_edit)
             .setView(alertAddAttachmentView)
             .setCancelable(false)
-            .setPositiveButton("Submit") { _: DialogInterface?, _: Int ->
+            .setPositiveButton(R.string.submit) { _: DialogInterface?, _: Int ->
                 val desc = alertAddAttachmentBinding.etDesc.text.toString().trim { it <= ' ' }
                 val title = alertAddAttachmentBinding.etTitle.text.toString().trim { it <= ' ' }
                 if (title.isEmpty()) {
@@ -451,7 +492,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                 val myLibraryAlertdialogView: View = myLibraryAlertdialogBinding.root
                 val lv = createResourceList(myLibraryAlertdialogBinding, list, prevList)
                 builder.setView(myLibraryAlertdialogView)
-                builder.setPositiveButton("Ok") { _: DialogInterface?, _: Int ->
+                builder.setPositiveButton(R.string.ok) { _: DialogInterface?, _: Int ->
                     val items = (lv.adapter as CheckboxAdapter).selectedItemsList
                     val selectedIds = items.map { list[it].id }
                     fetchResourcesJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -464,7 +505,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                             }
                         }
                     }
-                }.setNegativeButton("Cancel", null).show()
+                }.setNegativeButton(R.string.cancel, null).show()
             }
         }
     }
@@ -472,6 +513,8 @@ class EditAchievementFragment : BaseContainerFragment() {
     private fun onBirthDatePicked(i: Int, i1: Int, i2: Int) {
         val iso = String.format(Locale.US, "%04d-%02d-%02d", i, i1 + 1, i2)
         binding.txtDob.text = iso
+        binding.txtDob.error = null
+        binding.tvDobLabel.isVisible = true
         selectedDobIso = iso
     }
 
@@ -482,7 +525,8 @@ class EditAchievementFragment : BaseContainerFragment() {
         binding.etPurpose.setText(achievement?.purpose)
         binding.etGoals.setText(achievement?.goals)
         binding.cbSendToNation.isChecked = achievement?.sendToNation.toBoolean()
-        binding.txtDob.text = if (TextUtils.isEmpty(user?.dob)) getString(R.string.birth_date) else getFormattedDate(user?.dob, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+        binding.txtDob.text = if (TextUtils.isEmpty(user?.dob)) getString(R.string.birth_date_asterisk) else getFormattedDate(user?.dob, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+        binding.tvDobLabel.isVisible = !TextUtils.isEmpty(user?.dob)
         resourceArray = JsonArray()
         binding.etFname.setText(user?.firstName)
         binding.etMname.setText(user?.middleName)
@@ -516,7 +560,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to save CV", e)
-                    Utilities.toast(activity, "Failed to save CV: ${e.message}")
+                    Utilities.toast(activity, getString(R.string.failed_to_save_cv, e.message))
                     false
                 }
             }

@@ -6,6 +6,8 @@ import android.view.View
 import android.widget.SeekBar
 import android.widget.SeekBar.OnSeekBarChangeListener
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
@@ -35,6 +37,7 @@ import org.ole.planet.myplanet.utils.collectLatestWhenStarted
 class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(FragmentTakeCourseBinding::inflate), ViewPager.OnPageChangeListener, View.OnClickListener {
     private var isNextStepLocked = false
     private var lockedStepMessage = ""
+    private var lockedStepIsExam = false
     private var blockingStepIndex = -1
     @Inject
     lateinit var userSessionManager: UserSessionManager
@@ -125,7 +128,9 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             binding.previousStep.visibility = View.GONE
         }
 
+        val joined = currentCourse?.userId?.contains(userModel?.id) == true
         position = when {
+            !joined -> 0
             lastPositionBeforeExam > 0 -> lastPositionBeforeExam
             restoredPosition >= 0 -> restoredPosition
             currentStep > 0 -> currentStep
@@ -219,9 +224,17 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         binding.tvStep.text = String.format(Locale.getDefault(), stepFormatPattern, currentStep, totalSteps)
     }
 
+    private fun updateJoinLeaveButton() {
+        val isGuest = userModel?.isGuest() == true
+        val joined = currentCourse?.userId?.contains(userModel?.id) == true
+        binding.btnRemove.isVisible = !isGuest && (!joined || position == 0)
+        binding.btnRemove.text = getString(if (joined) R.string.leave else R.string.join)
+    }
+
     private fun updateStepDisplay(position: Int) {
+        updateJoinLeaveButton()
         if (position == 0) {
-            binding.tvStep.text = "Course Details"
+            binding.tvStep.text = getString(R.string.course_details)
         } else {
             setStepText(position, steps.size)
         }
@@ -240,16 +253,10 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
     }
 
     private fun setCourseData() {
-        val isGuest = userModel?.isGuest() == true
         val containsUserId = currentCourse?.userId?.contains(userModel?.id) == true
         val stepsSize = steps.size
 
-        if (!isGuest && !containsUserId) {
-            binding.btnRemove.visibility = View.VISIBLE
-            binding.btnRemove.text = getString(R.string.join)
-        } else {
-            binding.btnRemove.visibility = View.GONE
-        }
+        updateJoinLeaveButton()
 
         binding.courseProgress.max = stepsSize
         binding.courseProgress.visibility = if (containsUserId) View.VISIBLE else View.GONE
@@ -340,6 +347,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
                     isNextStepLocked = false
                 } else if (hasExam || hasSurvey) {
                     isNextStepLocked = true
+                    lockedStepIsExam = hasExam
                     lockedStepMessage = when {
                         hasExam -> getString(R.string.please_complete_test)
                         else -> getString(R.string.please_complete_survey)
@@ -390,10 +398,14 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
     }
 
     override fun onClick(view: View) {
+        val isStepNavigation = view.id == R.id.next_step || view.id == R.id.previous_step
+        if (isStepNavigation && binding.viewPager2.scrollState != ViewPager2.SCROLL_STATE_IDLE) {
+            return
+        }
         when (view.id) {
             R.id.next_step -> {
                 if (isNextStepLocked) {
-                    Snackbar.make(binding.root, lockedStepMessage, Snackbar.LENGTH_SHORT).show()
+                    showLockedStepMessage()
                     return
                 }
                 if (CoursesStepsGate.isPageLocked(binding.viewPager2.currentItem + 1, blockingStepIndex)) {
@@ -415,7 +427,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             }
 
             R.id.finish_step -> onFinishStep()
-            R.id.btn_remove -> addRemoveCourse()
+            R.id.btn_remove -> onJoinLeaveClick()
         }
     }
 
@@ -439,6 +451,19 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         }
     }
 
+    private fun showLockedStepMessage() {
+        val snackbar = Snackbar.make(binding.root, lockedStepMessage, Snackbar.LENGTH_LONG)
+        currentStepFragment()?.stepActivityButton(lockedStepIsExam)?.let { button ->
+            snackbar.setAction(button.text) { button.performClick() }
+        }
+        snackbar.show()
+    }
+
+    private fun currentStepFragment(): CourseStepFragment? {
+        val itemId = coursesPagerAdapter?.getItemId(binding.viewPager2.currentItem) ?: return null
+        return childFragmentManager.findFragmentByTag("f$itemId") as? CourseStepFragment
+    }
+
     private fun onFinishStep() {
         viewLifecycleOwner.lifecycleScope.launch {
             val hasUnfinishedSurvey = courseId?.let {
@@ -447,10 +472,56 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
 
             if (hasUnfinishedSurvey && courseId == MANDATORY_SURVEY_COURSE_ID) {
                 Toast.makeText(context, getString(R.string.please_complete_survey), Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val isJoined = currentCourse?.userId?.contains(userModel?.id) == true
+            val unfinished = if (isJoined && this@TakeCourseFragment::steps.isInitialized) {
+                viewModel.findUnfinishedStep(steps, userModel?.id, courseId)
+            } else {
+                null
+            }
+            if (unfinished != null) {
+                showUnfinishedStepMessage(unfinished)
             } else {
                 showCourseRatingDialogAndFinish()
             }
         }
+    }
+
+    private fun onJoinLeaveClick() {
+        val joined = currentCourse?.userId?.contains(userModel?.id) == true
+        if (!joined) {
+            addRemoveCourse()
+            return
+        }
+        AlertDialog.Builder(requireContext(), R.style.CustomAlertDialog)
+            .setMessage(R.string.confirm_leave_course)
+            .setPositiveButton(R.string.leave) { _, _ -> addRemoveCourse() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun showUnfinishedStepMessage(unfinished: UnfinishedStep) {
+        if (_binding == null) return
+        val messageRes = when (unfinished.requirement) {
+            StepRequirement.TEST -> R.string.course_not_finished_test
+            StepRequirement.SURVEY -> R.string.course_not_finished_survey
+            StepRequirement.VISIT -> R.string.course_not_finished_step
+        }
+        val snackbar = Snackbar.make(binding.root, getString(messageRes, unfinished.stepNumber), Snackbar.LENGTH_LONG)
+        val activityButton = if (binding.viewPager2.currentItem == unfinished.stepNumber) {
+            currentStepFragment()?.stepActivityButton(unfinished.requirement == StepRequirement.TEST)
+        } else {
+            null
+        }
+        if (activityButton != null) {
+            snackbar.setAction(activityButton.text) { activityButton.performClick() }
+        } else {
+            snackbar.setAction(R.string.go_to_step) {
+                if (_binding != null) binding.viewPager2.currentItem = unfinished.stepNumber
+            }
+        }
+        snackbar.show()
     }
 
     private fun addRemoveCourse() {
@@ -480,17 +551,14 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
 
                 viewModel.loadCourse(cId, forceRefresh = true)
 
-                val statusMessage = if (isJoined) {
-                    getString(R.string.removed_from)
-                } else {
-                    getString(R.string.added_to)
-                }
-
-                Utilities.toast(activity, "course $statusMessage ${getString(R.string.my_courses)}")
+                Utilities.toast(
+                    activity,
+                    getString(if (isJoined) R.string.removed_from_my_courses else R.string.added_to_my_courses)
+                )
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 Log.w(TAG, "addRemoveCourse failed", e)
-                Utilities.toast(activity, "Failed to update course: ${e.message}")
+                Utilities.toast(activity, getString(R.string.failed_to_update_course, e.message))
             }
         }
     }

@@ -1,5 +1,6 @@
 package org.ole.planet.myplanet.ui.teams
 
+import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -15,10 +16,7 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.ole.planet.myplanet.MainApplication
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.base.BaseTeamFragment
 import org.ole.planet.myplanet.databinding.FragmentTeamDetailBinding
@@ -37,6 +35,8 @@ import org.ole.planet.myplanet.ui.teams.TeamPageConfig.ReportsPage
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig.ResourcesPage
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig.SurveyPage
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig.TasksPage
+import org.ole.planet.myplanet.ui.teams.members.MembersFragment
+import org.ole.planet.myplanet.ui.teams.members.RequestsFragment
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectWhenStarted
 
@@ -56,7 +56,6 @@ class TeamDetailFragment : BaseTeamFragment() {
     private val teamLastPage = mutableMapOf<String, String>()
     private var pageConfigs: List<TeamPageConfig> = emptyList()
     private var canAddDocuments = false
-    private val pagesWithOwnFab = setOf(DocumentsPage.id, ResourcesPage.id, TasksPage.id, FinancesPage.id, SurveyPage.id)
 
     private fun pageIndexById(pageId: String?): Int? {
         pageId ?: return null
@@ -91,10 +90,24 @@ class TeamDetailFragment : BaseTeamFragment() {
         return pages
     }
 
+    override fun onAttach(context: Context) {
+        super.onAttach(context)
+        childFragmentManager.addFragmentOnAttachListener { _, page ->
+            when (page) {
+                is MembersFragment -> page.setOnMemberChangeListener { onMemberChanged() }
+                is RequestsFragment -> page.setOnMemberChangeListener { onMemberChanged() }
+                is PlanFragment -> page.setTeamUpdateListener { onTeamDetailsUpdated() }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         savedInstanceState?.getBundle(KEY_LAST_PAGES)?.let { saved ->
             saved.keySet().forEach { teamId -> saved.getString(teamId)?.let { teamLastPage[teamId] = it } }
+        }
+        if (savedInstanceState == null) {
+            createTeamLog()
         }
     }
 
@@ -155,7 +168,6 @@ class TeamDetailFragment : BaseTeamFragment() {
     private fun setupViewPager(isMyTeam: Boolean, restorePageId: String? = null) {
         pageConfigs = buildPages(isMyTeam)
         binding.viewPager2.apply {
-            isSaveEnabled = false
             offscreenPageLimit = 2
             isUserInputEnabled = true
             setPageTransformer { page, position ->
@@ -252,35 +264,14 @@ class TeamDetailFragment : BaseTeamFragment() {
         }
 
         binding.fabAddDoc.setOnClickListener {
-            MainApplication.showDownload = true
-            val isEnterprise = team?.type == "enterprise"
-            val targetPageId = if (isEnterprise) DocumentsPage.id else CoursesPage.id
-            val targetPageIndex = pageIndexById(targetPageId)
-            val isAlreadyOnTargetPage = targetPageIndex != null && binding.viewPager2.currentItem == targetPageIndex
-
-            selectPage(targetPageId)
-            MainApplication.showDownload = false
-
-            val delayMs = if (isAlreadyOnTargetPage) 50L else 300L
-
-            viewLifecycleOwner.lifecycleScope.launch {
-                delay(delayMs.milliseconds)
-                val pageListener = resolveTeamPageListener(childFragmentManager.fragments, targetPageId)
-                if (pageListener != null) {
-                    if (isEnterprise) {
-                        pageListener.onAddDocument()
-                    } else {
-                        pageListener.onAddCourse()
-                    }
-                }
-            }
+            resolveTeamPageListener(childFragmentManager.fragments, CoursesPage.id)?.onAddCourse()
         }
     }
 
     private fun updateAddDocFabVisibility() {
         val currentPageId = (binding.viewPager2.adapter as? TeamPagerAdapter)
             ?.getPageConfig(binding.viewPager2.currentItem)?.id
-        binding.fabAddDoc.isVisible = canAddDocuments && currentPageId !in pagesWithOwnFab
+        binding.fabAddDoc.isVisible = canAddDocuments && currentPageId == CoursesPage.id
     }
 
     private fun refreshTeamDetails() {
@@ -308,7 +299,6 @@ class TeamDetailFragment : BaseTeamFragment() {
         super.onViewCreated(view, savedInstanceState)
         observeViewModel()
         setupRealtimeSync()
-        createTeamLog()
     }
 
     private fun updateJoinButtonState(state: TeamJoinState, user: UserEntity?) {
@@ -420,7 +410,7 @@ class TeamDetailFragment : BaseTeamFragment() {
     }
 
     private fun createTeamLog() {
-        viewLifecycleOwner.lifecycleScope.launch {
+        lifecycleScope.launch {
             val userModel = userSessionManager.getUserModel() ?: return@launch
             val userName = userModel.name
             val userPlanetCode = userModel.planetCode
