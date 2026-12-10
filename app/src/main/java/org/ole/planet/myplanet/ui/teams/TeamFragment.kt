@@ -374,6 +374,16 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
                     team._id?.let { teamId ->
                         viewModel.requestToJoin(teamId, user?.id, user?.planetCode, team.teamType)
                     }
+                },
+                onWithdrawRequestClick = { team ->
+                    AlertDialog.Builder(requireContext(), R.style.CustomAlertDialog)
+                        .setMessage(R.string.confirm_withdraw_join_request)
+                        .setPositiveButton(R.string.yes) { _, _ ->
+                            val teamId = team._id ?: return@setPositiveButton
+                            viewModel.cancelJoinRequest(teamId, user?.id)
+                        }
+                        .setNegativeButton(R.string.no, null)
+                        .show()
                 }
             ).apply {
                 setType(type)

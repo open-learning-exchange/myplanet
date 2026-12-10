@@ -653,6 +653,19 @@ class TeamsRepositoryImpl @Inject constructor(
         teamDao.upsert(request)
     }
 
+    override suspend fun cancelJoinRequest(teamId: String, userId: String?) {
+        if (teamId.isBlank() || userId.isNullOrBlank()) return
+        val request = findPendingRequest(teamId, userId) ?: return
+        if (request._rev.isNullOrBlank()) {
+            teamDao.deleteById(request._id)
+        } else {
+            teamDao.upsert(request.apply {
+                isDeletePending = true
+                updated = true
+            })
+        }
+    }
+
     override suspend fun respondToMemberRequest(
         teamId: String,
         userId: String,

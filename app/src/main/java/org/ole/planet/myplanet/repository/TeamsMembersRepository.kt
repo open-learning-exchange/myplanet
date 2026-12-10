@@ -8,6 +8,7 @@ interface TeamsMembersRepository {
     suspend fun isTeamLeader(teamId: String, userId: String?): Boolean
     suspend fun hasPendingRequest(teamId: String, userId: String?): Boolean
     suspend fun requestToJoin(teamId: String, userId: String?, userPlanetCode: String?, teamType: String?)
+    suspend fun cancelJoinRequest(teamId: String, userId: String?)
     suspend fun leaveTeam(teamId: String, userId: String?)
     suspend fun removeMember(teamId: String, userId: String)
     suspend fun respondToMemberRequest(teamId: String, userId: String, accept: Boolean): Result<Unit>
