@@ -15,7 +15,7 @@ import org.ole.planet.myplanet.repository.ConfigurationsRepository
 import org.ole.planet.myplanet.repository.RatingsRepository
 import org.ole.planet.myplanet.repository.ResourcesRepository
 import org.ole.planet.myplanet.repository.UserRepository
-import org.ole.planet.myplanet.services.ResourceDownloadCoordinator
+import org.ole.planet.myplanet.services.ResourceStreamCache
 import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.PdfTextExtractor
@@ -30,7 +30,7 @@ class ResourceViewerViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val sharedPrefManager: SharedPrefManager,
     private val storagePathResolver: StoragePathResolver,
-    private val resourceDownloadCoordinator: ResourceDownloadCoordinator,
+    private val resourceStreamCache: ResourceStreamCache,
     private val pdfTextExtractor: PdfTextExtractor,
     private val dispatcherProvider: DispatcherProvider,
     @ApplicationScope private val appScope: CoroutineScope
@@ -119,8 +119,8 @@ class ResourceViewerViewModel @Inject constructor(
         storagePathResolver.resolveExternalFilesDir()
     }
 
-    suspend fun downloadResource(url: String) {
-        resourceDownloadCoordinator.downloadIfMissing(url)
+    fun saveStreamedResource(url: String, authCookie: String) {
+        resourceStreamCache.saveForOffline(url, authCookie)
     }
 
     suspend fun extractPdfText(file: File): String = pdfTextExtractor.extractText(file)

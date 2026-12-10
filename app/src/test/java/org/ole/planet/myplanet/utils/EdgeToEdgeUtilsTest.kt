@@ -2,6 +2,7 @@ package org.ole.planet.myplanet.utils
 
 import android.app.Application
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.View
@@ -147,5 +148,44 @@ class EdgeToEdgeUtilsTest {
         assertEquals(Color.WHITE, (background.getDrawable(0) as ColorDrawable).color)
         assertEquals(Color.BLUE, (background.getDrawable(1) as ColorDrawable).color)
         assertEquals(24, background.getLayerHeight(1))
+    }
+
+    @Test
+    fun `statusBarColor also paints the sides beside a landscape cutout down to the navigation bar`() {
+        root.setBackgroundColor(Color.WHITE)
+
+        EdgeToEdgeUtils.setupEdgeToEdge(activity, root, statusBarColor = Color.BLUE)
+        ViewCompat.dispatchApplyWindowInsets(root, insets(Insets.of(0, 24, 0, 10), cutout = Insets.of(30, 0, 12, 0)))
+
+        val background = root.background as LayerDrawable
+        assertEquals(Color.BLUE, (background.getDrawable(2) as ColorDrawable).color)
+        assertEquals(30, background.getLayerWidth(2))
+        assertEquals(10, background.getLayerInsetBottom(2))
+        assertEquals(Color.BLUE, (background.getDrawable(3) as ColorDrawable).color)
+        assertEquals(12, background.getLayerWidth(3))
+        assertEquals(10, background.getLayerInsetBottom(3))
+    }
+
+    @Test
+    fun `side strips stay empty without a side inset`() {
+        EdgeToEdgeUtils.setupEdgeToEdge(activity, root, statusBarColor = Color.BLUE)
+        ViewCompat.dispatchApplyWindowInsets(root, insets(Insets.of(0, 24, 0, 10)))
+
+        val background = root.background as LayerDrawable
+        assertEquals(0, background.getLayerWidth(2))
+        assertEquals(0, background.getLayerWidth(3))
+    }
+
+    @Test
+    fun `side strips follow the cutout to the other side when the size stays the same`() {
+        EdgeToEdgeUtils.setupEdgeToEdge(activity, root, statusBarColor = Color.BLUE)
+        val background = root.background as LayerDrawable
+        background.setBounds(0, 0, 400, 200)
+
+        ViewCompat.dispatchApplyWindowInsets(root, insets(Insets.of(0, 24, 0, 10), cutout = Insets.of(30, 0, 0, 0)))
+        ViewCompat.dispatchApplyWindowInsets(root, insets(Insets.of(0, 24, 0, 10), cutout = Insets.of(0, 0, 30, 0)))
+
+        assertEquals(0, background.getDrawable(2).bounds.width())
+        assertEquals(Rect(370, 0, 400, 190), background.getDrawable(3).bounds)
     }
 }

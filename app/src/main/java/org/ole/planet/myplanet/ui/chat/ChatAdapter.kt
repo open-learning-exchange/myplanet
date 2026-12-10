@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.core.view.doOnLayout
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import java.util.UUID
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.callback.OnChatItemClickListener
 import org.ole.planet.myplanet.databinding.ItemAiResponseMessageBinding
@@ -96,6 +97,10 @@ class ChatAdapter(
                 } else {
                     MarkdownUtils.setParsedMarkdown(textAiMessageBinding.textGchatMessageOther, rendered)
                 }
+            } else if (responseSource == ChatMessage.RESPONSE_SOURCE_STREAM) {
+                MarkdownUtils.setParsedMarkdown(
+                    textAiMessageBinding.textGchatMessageOther, MarkdownUtils.parseMarkdown(context, response)
+                )
             } else if (responseSource == ChatMessage.RESPONSE_SOURCE_SHARED_VIEW_MODEL) {
                 if (response.isNotEmpty()) {
                     MarkdownUtils.setMarkdownText(textAiMessageBinding.textGchatMessageOther, response)
@@ -144,7 +149,34 @@ class ChatAdapter(
         }
     }
 
+    private var streamingId: String? = null
+
+    fun showStreamingReply(reply: String) {
+        val id = streamingId ?: UUID.randomUUID().toString().also { streamingId = it }
+        val message = ChatMessage(reply, ChatMessage.RESPONSE, ChatMessage.RESPONSE_SOURCE_STREAM, id)
+        val list = currentList.toMutableList()
+        val index = list.indexOfLast { it.id == id }
+        if (index >= 0) list[index] = message else list.add(message)
+        submitList(list) { scrollToLastItem() }
+    }
+
+    fun hasStreamingReply(): Boolean = streamingId != null
+
+    fun finishStreamingReply(reply: String): Boolean {
+        if (streamingId == null) return false
+        showStreamingReply(reply)
+        streamingId = null
+        return true
+    }
+
+    fun dropStreamingReply() {
+        val id = streamingId ?: return
+        streamingId = null
+        submitList(currentList.filterNot { it.id == id })
+    }
+
     fun clearData() {
+        streamingId = null
         animatedMessages.clear()
         lastAnimatedPosition = -1
         submitList(emptyList())

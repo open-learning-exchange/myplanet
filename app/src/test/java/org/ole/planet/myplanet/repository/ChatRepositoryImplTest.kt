@@ -22,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.ole.planet.myplanet.data.api.ChatApiService
+import org.ole.planet.myplanet.data.api.ChatStreamResult
 import org.ole.planet.myplanet.data.room.dao.ChatDao
 import org.ole.planet.myplanet.model.AiProvider
 import org.ole.planet.myplanet.model.ChatHistory
@@ -47,6 +48,8 @@ class ChatRepositoryImplTest {
     @Before
     fun setup() {
         every { sharedPrefManager.rawPreferences } returns mockk(relaxed = true)
+        every { sharedPrefManager.getRawString(any(), any()) } returns ""
+        coEvery { chatApiService.streamChat(any(), any()) } returns ChatStreamResult.Unavailable
         chatRepository = ChatRepositoryImpl(chatDao, chatApiService, serverUrlMapper, sharedPrefManager,
             serverReachabilityProvider, Gson())
     }
@@ -412,5 +415,73 @@ class ChatRepositoryImplTest {
         val result = chatRepository.getLatestRev(id)
 
         assertNull(result)
+    }
+
+    @Test
+    fun sendNewChatRequest_whenStreamed_passesTheReplySoFarAndSavesTheFinalReply() = runTest {
+        val sentData = slot<String>()
+        coEvery { chatApiService.streamChat(capture(sentData), any()) } coAnswers {
+            secondArg<(String) -> Unit>().invoke("Hel")
+            secondArg<(String) -> Unit>().invoke("Hello")
+            ChatStreamResult.Final("Hello", "chat-1", "1-a")
+        }
+        val saved = slot<List<ChatHistory>>()
+        coEvery { chatDao.upsertAll(capture(saved)) } returns Unit
+        val replies = mutableListOf<String>()
+
+        val result = chatRepository.sendNewChatRequest("hi", "asake", AiProvider("openai", "gpt")) { replies += it }
+
+        assertEquals(ChatResult.Success("Hello", "chat-1", "1-a"), result)
+        assertEquals(listOf("Hel", "Hello"), replies)
+        assertEquals("hi", Gson().fromJson(sentData.captured, JsonObject::class.java).get("content").asString)
+        assertEquals("Hello", saved.captured.first().conversations?.first()?.response)
+        coVerify(exactly = 0) { chatApiService.sendChatRequest(any()) }
+    }
+
+    @Test
+    fun sendContinueChatRequest_whenStreamFails_reportsItWithoutPostingTheTurnAgain() = runTest {
+        coEvery { chatApiService.streamChat(any(), any()) } returns ChatStreamResult.Failed("The AI provider could not answer")
+
+        val result = chatRepository.sendContinueChatRequest("hi", "asake", AiProvider("openai", "gpt"), "chat-1", "1-a")
+
+        assertEquals(ChatResult.Error("The AI provider could not answer"), result)
+        coVerify(exactly = 0) { chatApiService.sendChatRequest(any()) }
+    }
+
+    @Test
+    fun fetchAiProviders_savesAListWithAConfiguredProvider() = runTest {
+        coEvery { chatApiService.fetchAiProviders() } returns mapOf("openai" to true, "gemini" to false)
+
+        chatRepository.fetchAiProviders("http://example.com")
+
+        verify { sharedPrefManager.setRawString("ai_providers", """{"openai":true,"gemini":false}""") }
+    }
+
+    @Test
+    fun fetchAiProviders_keepsTheSavedListWhenNoProviderIsConfigured() = runTest {
+        coEvery { chatApiService.fetchAiProviders() } returns mapOf("openai" to false)
+
+        chatRepository.fetchAiProviders("http://example.com")
+
+        verify(exactly = 0) { sharedPrefManager.setRawString("ai_providers", any()) }
+    }
+
+    @Test
+    fun getCachedAiProviders_returnsTheSavedList() {
+        every { sharedPrefManager.getRawString("ai_providers", any()) } returns """{"openai":true,"gemini":false}"""
+
+        assertEquals(mapOf("openai" to true, "gemini" to false), chatRepository.getCachedAiProviders())
+    }
+
+    @Test
+    fun getCachedAiProviders_withoutASavedList_usesTheConfiguredModels() {
+        every { sharedPrefManager.getRawString("ai_models", any()) } returns """{"openai":"gpt-4o","deepseek":"deepseek-chat"}"""
+
+        assertEquals(mapOf("openai" to true, "deepseek" to true), chatRepository.getCachedAiProviders())
+    }
+
+    @Test
+    fun getCachedAiProviders_withNothingSaved_returnsNull() {
+        assertNull(chatRepository.getCachedAiProviders())
     }
 }

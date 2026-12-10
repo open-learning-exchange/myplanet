@@ -7,6 +7,7 @@ import android.text.style.ClickableSpan
 import android.view.View
 import android.widget.Toast
 import androidx.core.net.toUri
+import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.ui.viewer.WebViewActivity
 
 class CustomClickableSpan(private val url: String, private val title: String, private val context: Context) : ClickableSpan() {
@@ -16,7 +17,7 @@ class CustomClickableSpan(private val url: String, private val title: String, pr
 
     private fun openLink(link: String?, title: String) {
         if (link.isNullOrBlank()) {
-            Toast.makeText(context, "Invalid link", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, R.string.invalid_link, Toast.LENGTH_SHORT).show()
             return
         }
         val normalized = normalizeWebLink(link.trim())
