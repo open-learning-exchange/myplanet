@@ -94,6 +94,7 @@ class TeamResourcesFragment : BaseTeamFragment(), OnTeamPageListener, OnResource
             binding.rvResource.adapter = adapterLibrary
         }
 
+        adapterLibrary.canRemoveResources = state.canRemove
         adapterLibrary.submitList(state.resources) {
             checkAndShowNoData()
         }
