@@ -94,7 +94,7 @@ class RatingsRepositoryImpl @Inject constructor(
         if (documentList.isEmpty()) return
         val locallyUpdatedIds = ratingDao.getUpdatedIds().toHashSet()
         val entities = documentList.filterNot { GsonUtils.getString("_id", it) in locallyUpdatedIds }.map { act ->
-            val userObject = GsonUtils.getJsonObject("user", act).apply { remove("_attachments") }
+            val userObject = UserEntity.stripCredentials(GsonUtils.getJsonObject("user", act).apply { remove("_attachments") })
             Rating().apply {
                 _rev = GsonUtils.getString("_rev", act)
                 _id = GsonUtils.getString("_id", act)
@@ -159,7 +159,7 @@ class RatingsRepositoryImpl @Inject constructor(
             createdOn = resolvedUser.parentCode
             parentCode = resolvedUser.parentCode
             planetCode = resolvedUser.planetCode
-            user = gson.toJson(resolvedUser.serialize())
+            user = gson.toJson(resolvedUser.serializeForEmbedding())
             this.type = type
             item = itemId
             this.title = title

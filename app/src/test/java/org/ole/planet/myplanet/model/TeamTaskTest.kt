@@ -44,7 +44,7 @@ class TeamTaskTest {
 
         val userEntity = mockk<UserEntity>()
         val userJson = JsonObject().apply { addProperty("userName", "John Doe") }
-        every { userEntity.serialize() } returns userJson
+        every { userEntity.serializeForEmbedding() } returns userJson
 
         val result = TeamTask.serialize(task, userEntity)
 

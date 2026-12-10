@@ -1565,5 +1565,8 @@
     <string name="course_not_finished_step">चरण %1$d अझै पूरा भएको छैन। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
     <string name="go_to_step">चरणमा जानुहोस्</string>
     <string name="deadline_time_in_past">अन्तिम समय पहिले नै बितिसकेको छ। पछिको समय छान्नुहोस्।</string>
+    <string name="leave_unfinished_title">पूरा नगरी छोड्ने?</string>
+    <string name="leave_unfinished_message">अहिले छोड्नुभयो भने यो प्रयास पेश हुने छैन।</string>
+    <string name="keep_going">जारी राख्नुहोस्</string>
     <string name="visits_syncing">भ्रमणहरू सिंक हुँदैछन्</string>
 </resources>
