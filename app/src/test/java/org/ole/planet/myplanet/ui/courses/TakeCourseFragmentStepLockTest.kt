@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.os.Looper
 import android.view.View
 import android.widget.SeekBar
+import android.widget.TextView
 import androidx.viewpager2.widget.ViewPager2
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -11,6 +12,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -21,8 +23,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.data.room.dao.CourseStepDao
+import org.ole.planet.myplanet.data.room.dao.ExamDao
 import org.ole.planet.myplanet.model.CourseStep
+import org.ole.planet.myplanet.model.CourseStepData
 import org.ole.planet.myplanet.model.MyCourse
+import org.ole.planet.myplanet.model.StepExam
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.ui.dashboard.TestDashboardElementActivity
@@ -45,6 +50,9 @@ class TakeCourseFragmentStepLockTest {
 
     @Inject
     lateinit var courseStepDao: CourseStepDao
+
+    @Inject
+    lateinit var examDao: ExamDao
 
     private val viewModel: TakeCourseViewModel = mockk(relaxed = true)
 
@@ -107,11 +115,102 @@ class TakeCourseFragmentStepLockTest {
         assertEquals(1, viewPager(fragment).currentItem)
     }
 
-    private fun launchFragment(blockingStepIndex: Int, savedProgress: Int): TakeCourseFragment {
+    @Test
+    fun rotation_staysOnTheStepTheLearnerWasViewing_andReloadsTheCourse() {
+        val fragment = launchFragment(blockingStepIndex = -1, savedProgress = 1)
+        clickNext(fragment)
+        assertEquals(2, viewPager(fragment).currentItem)
+        val savedState = fragment.parentFragmentManager.saveFragmentInstanceState(fragment)
+
+        val restored = launchFragment(blockingStepIndex = -1, savedProgress = 1, savedState = savedState)
+
+        assertEquals(2, viewPager(restored).currentItem)
+        verify { viewModel.loadCourse(COURSE_ID, true) }
+    }
+
+    @Test
+    fun rotation_stillStopsAtTheStepThatMustBePassed() {
+        val fragment = launchFragment(blockingStepIndex = -1, savedProgress = 3)
+        assertEquals(3, viewPager(fragment).currentItem)
+        val savedState = fragment.parentFragmentManager.saveFragmentInstanceState(fragment)
+
+        val restored = launchFragment(blockingStepIndex = 0, savedProgress = 3, savedState = savedState)
+
+        assertEquals(1, viewPager(restored).currentItem)
+    }
+
+    @Test
+    fun next_onAStepWithAnUnfinishedSurvey_offersTheStepsSurveyButton() {
+        val fragment = launchSurveyLockedStep()
+        val surveyButton = stepSurveyButton(fragment)
+        surveyButton.visibility = View.VISIBLE
+
+        clickNext(fragment)
+
+        val activity = fragment.requireActivity()
+        assertEquals(
+            activity.getString(R.string.please_complete_survey),
+            activity.findViewById<TextView>(com.google.android.material.R.id.snackbar_text).text.toString()
+        )
+        val action = activity.findViewById<TextView>(com.google.android.material.R.id.snackbar_action)
+        assertEquals(activity.getString(R.string.record_survey), action.text.toString())
+        assertEquals(View.VISIBLE, action.visibility)
+        assertEquals(1, viewPager(fragment).currentItem)
+    }
+
+    @Test
+    fun next_onASurveyStepWithoutItsButton_showsTheMessageAlone() {
+        val fragment = launchSurveyLockedStep()
+        stepSurveyButton(fragment).visibility = View.GONE
+
+        clickNext(fragment)
+
+        val action = fragment.requireActivity().findViewById<TextView>(com.google.android.material.R.id.snackbar_action)
+        assertEquals(View.GONE, action.visibility)
+    }
+
+    private fun launchSurveyLockedStep(): TakeCourseFragment {
+        val surveySteps = listOf(
+            CourseStep(id = "survey_step_1", courseId = SURVEY_COURSE_ID, stepTitle = "Survey step"),
+            CourseStep(id = "survey_step_2", courseId = SURVEY_COURSE_ID, stepTitle = "After")
+        )
+        val survey = StepExam(id = "survey_1", courseId = SURVEY_COURSE_ID, stepId = "survey_step_1", type = "surveys")
+        runBlocking {
+            courseStepDao.upsertAll(surveySteps)
+            examDao.upsert(survey)
+        }
+        coEvery { viewModel.getCourseStepData("survey_step_1", any()) } returns
+            CourseStepData(surveySteps[0], emptyList(), emptyList(), listOf(survey), true, false, false)
+        coEvery { viewModel.isStepCompleted(any(), any()) } returns false
+        val fragment = launchFragment(
+            blockingStepIndex = -1, savedProgress = 1, courseId = SURVEY_COURSE_ID, courseSteps = surveySteps
+        )
+        val surveyButton = stepSurveyButton(fragment)
+        val recordSurvey = fragment.getString(R.string.record_survey)
+        val deadline = System.currentTimeMillis() + 5_000
+        while (surveyButton.text.toString() != recordSurvey && System.currentTimeMillis() < deadline) {
+            Thread.sleep(20)
+            idle()
+        }
+        return fragment
+    }
+
+    private fun stepSurveyButton(fragment: TakeCourseFragment): TextView =
+        fragment.childFragmentManager.fragments
+            .filterIsInstance<CourseStepFragment>().single { it.isResumed }
+            .requireView().findViewById(R.id.btnTakeSurvey)
+
+    private fun launchFragment(
+        blockingStepIndex: Int,
+        savedProgress: Int,
+        savedState: androidx.fragment.app.Fragment.SavedState? = null,
+        courseId: String = COURSE_ID,
+        courseSteps: List<CourseStep> = steps
+    ): TakeCourseFragment {
         val user = UserEntity().apply { id = USER_ID }
-        val course = MyCourse(id = COURSE_ID, courseId = COURSE_ID, courseTitle = "Course", userId = listOf(USER_ID))
+        val course = MyCourse(id = courseId, courseId = courseId, courseTitle = "Course", userId = listOf(USER_ID))
         every { viewModel.uiState } returns MutableStateFlow(
-            TakeCourseUiState.Success(course, steps, user, savedProgress, blockingStepIndex)
+            TakeCourseUiState.Success(course, courseSteps, user, savedProgress, blockingStepIndex)
         )
         // The fragment re-reads both on every page change
         coEvery { viewModel.getBlockingStepIndex(any(), any(), any()) } returns blockingStepIndex
@@ -119,7 +218,8 @@ class TakeCourseFragmentStepLockTest {
 
         val activity = Robolectric.buildActivity(TestDashboardElementActivity::class.java).setup().get()
         val fragment = TakeCourseFragment()
-        fragment.arguments = Bundle().apply { putString("id", COURSE_ID) }
+        fragment.arguments = Bundle().apply { putString("id", courseId) }
+        savedState?.let { fragment.setInitialSavedState(it) }
         TakeCourseFragment::class.java.getDeclaredField("viewModel\$delegate").apply {
             isAccessible = true
             set(fragment, lazyOf(viewModel))
@@ -151,5 +251,6 @@ class TakeCourseFragmentStepLockTest {
     companion object {
         private const val COURSE_ID = "course_lock"
         private const val USER_ID = "user_1"
+        private const val SURVEY_COURSE_ID = "4e6b78800b6ad18b4e8b0e1e38a98cac"
     }
 }

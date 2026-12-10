@@ -152,6 +152,111 @@ class SyncManagerTest {
     }
 
     @Test
+    fun `a successful sync notifies the listener that it completed`() = runTest {
+        coEvery { transactionSyncManager.authenticate() } returns true
+        coEvery { transactionSyncManager.syncDb(any(), any()) } returns 0
+        mockkObject(HeavyTableSyncWorker.Companion)
+        every { HeavyTableSyncWorker.schedule(any(), any()) } just Runs
+
+        syncManager.start(listener, "sync", listOf())
+
+        verify(exactly = 1) { listener.onSyncComplete() }
+        verify(exactly = 0) { listener.onSyncFailed(any()) }
+        verify { sharedPrefManager.setLastSync(any()) }
+        assertEquals(SyncManager.SyncStatus.Success("Sync completed"), syncManager.syncStatus.value)
+    }
+
+    @Test
+    fun `a failed table pull is retried once and does not fail the sync when the retry succeeds`() = runTest {
+        coEvery { transactionSyncManager.authenticate() } returns true
+        coEvery { transactionSyncManager.syncDb(any(), any()) } returns 0
+        coEvery { transactionSyncManager.syncDb("notifications", any()) } returnsMany
+            listOf(TransactionSyncManager.SYNC_FAILED, 2584)
+        mockkObject(HeavyTableSyncWorker.Companion)
+        every { HeavyTableSyncWorker.schedule(any(), any()) } just Runs
+
+        syncManager.start(listener, "sync", listOf())
+
+        coVerify(exactly = 2) { transactionSyncManager.syncDb("notifications", any()) }
+        coVerify(exactly = 1) { transactionSyncManager.syncDb("news", any()) }
+        verify(exactly = 0) { listener.onSyncFailed(any()) }
+        assertEquals(SyncManager.SyncStatus.Success("Sync completed"), syncManager.syncStatus.value)
+        verify { sharedPrefManager.setLastSync(any()) }
+    }
+
+    @Test
+    fun `a full sync clears each table's checkpoint and the retry resumes from it`() = runTest {
+        coEvery { transactionSyncManager.authenticate() } returns true
+        coEvery { transactionSyncManager.syncDb(any(), any()) } returns 0
+        coEvery { transactionSyncManager.syncDb("notifications", any()) } returnsMany
+            listOf(TransactionSyncManager.SYNC_FAILED, 2584)
+        mockkObject(HeavyTableSyncWorker.Companion)
+        every { HeavyTableSyncWorker.schedule(any(), any()) } just Runs
+
+        syncManager.start(listener, "sync", listOf())
+
+        verify(exactly = 1) { transactionSyncManager.clearCheckpoint("notifications") }
+        verify(exactly = 1) { transactionSyncManager.clearCheckpoint("tablet_users") }
+        coVerifyOrder {
+            transactionSyncManager.clearCheckpoint("notifications")
+            transactionSyncManager.syncDb("notifications", true)
+            transactionSyncManager.syncDb("notifications", true)
+        }
+        coVerify(exactly = 0) { transactionSyncManager.syncDb(any(), false) }
+    }
+
+    @Test
+    fun `only tables that fail their retry are reported`() = runTest {
+        coEvery { transactionSyncManager.authenticate() } returns true
+        coEvery { transactionSyncManager.syncDb(any(), any()) } returns 0
+        coEvery { transactionSyncManager.syncDb("tablet_users", any()) } returns TransactionSyncManager.SYNC_FAILED
+        coEvery { transactionSyncManager.syncDb("notifications", any()) } returnsMany
+            listOf(TransactionSyncManager.SYNC_FAILED, 2584)
+        mockkObject(HeavyTableSyncWorker.Companion)
+        every { HeavyTableSyncWorker.schedule(any(), any()) } just Runs
+        val expectedMessage = context.getString(org.ole.planet.myplanet.R.string.sync_tables_failed, "tablet_users")
+
+        syncManager.start(listener, "sync", listOf())
+
+        coVerify(exactly = 2) { transactionSyncManager.syncDb("tablet_users", any()) }
+        verify { listener.onSyncFailed(expectedMessage) }
+        verify(exactly = 0) { sharedPrefManager.setLastSync(any()) }
+    }
+
+    @Test
+    fun `a failed resource page fails the sync and does not stamp last sync`() = runTest {
+        coEvery { transactionSyncManager.authenticate() } returns true
+        coEvery { transactionSyncManager.syncDb(any(), any()) } returns 0
+        coEvery { syncRepository.fetchResourceTotalRows() } returns 10
+        coEvery { syncRepository.fetchResourceRows(any(), any()) } returns null
+        mockkObject(HeavyTableSyncWorker.Companion)
+        every { HeavyTableSyncWorker.schedule(any(), any()) } just Runs
+        val expectedMessage = context.getString(org.ole.planet.myplanet.R.string.sync_tables_failed, "resources")
+
+        syncManager.start(listener, "sync", listOf())
+
+        verify { listener.onSyncFailed(expectedMessage) }
+        verify(exactly = 0) { listener.onSyncComplete() }
+        verify(exactly = 0) { sharedPrefManager.setLastSync(any()) }
+    }
+
+    @Test
+    fun `a failed library pull fails the sync and does not stamp last sync`() = runTest {
+        coEvery { transactionSyncManager.authenticate() } returns true
+        coEvery { transactionSyncManager.syncDb(any(), any()) } returns 0
+        coEvery { syncRepository.getShelvesWithData() } throws IllegalStateException("shelf index unreadable")
+        mockkObject(HeavyTableSyncWorker.Companion)
+        every { HeavyTableSyncWorker.schedule(any(), any()) } just Runs
+        val expectedMessage = context.getString(org.ole.planet.myplanet.R.string.sync_tables_failed, "library")
+
+        syncManager.start(listener, "sync", listOf())
+
+        verify { listener.onSyncFailed(expectedMessage) }
+        verify(exactly = 0) { listener.onSyncComplete() }
+        verify(exactly = 0) { sharedPrefManager.setLastSync(any()) }
+    }
+
+    @Test
     fun `start without a listener publishes Error when authentication fails`() = runTest {
         coEvery { transactionSyncManager.authenticate() } returns false
         val expectedMessage = context.getString(org.ole.planet.myplanet.R.string.invalid_configuration)
@@ -182,7 +287,7 @@ class SyncManagerTest {
 
         coVerifyOrder {
             userSyncRepository.uploadShelfData(userModel)
-            transactionSyncManager.syncDb(any())
+            transactionSyncManager.syncDb(any(), any())
         }
     }
 
@@ -193,7 +298,7 @@ class SyncManagerTest {
 
         syncManager.start(listener, "sync", listOf())
 
-        coVerify(exactly = 0) { transactionSyncManager.syncDb(any()) }
+        coVerify(exactly = 0) { transactionSyncManager.syncDb(any(), any()) }
     }
 
     @Test

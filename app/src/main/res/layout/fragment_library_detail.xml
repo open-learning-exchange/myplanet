@@ -95,6 +95,19 @@
                             android:orientation="vertical"
                             android:padding="@dimen/padding_normal">
 
+                            <TextView
+                                android:id="@+id/tv_no_file"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/padding_normal"
+                                android:drawablePadding="@dimen/padding_normal"
+                                android:gravity="center_vertical"
+                                android:padding="@dimen/padding_normal"
+                                android:text="@string/resource_has_no_file"
+                                android:textColor="@color/daynight_textColor"
+                                android:visibility="gone"
+                                app:drawableStartCompat="@drawable/ic_info_outline"
+                                app:drawableTint="@color/daynight_textColor" />
                             <LinearLayout
                                 android:id="@+id/ll_rating"
                                 android:layout_width="match_parent"
@@ -239,7 +252,7 @@
                                     style="@style/HeaderText"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/subject"
+                                    android:text="@string/subjects_colon"
                                     android:textColor="@color/daynight_textColor"/>
                                 <TextView
                                     android:id="@+id/tv_subject"

@@ -26,6 +26,7 @@ import org.ole.planet.myplanet.repository.VoicesRepository
 import org.ole.planet.myplanet.repository.toVoicePostingPolicy
 import org.ole.planet.myplanet.ui.voices.DefaultLabelManipulator
 import org.ole.planet.myplanet.ui.voices.LabelManipulator
+import org.ole.planet.myplanet.ui.voices.VoicesAdapterHelper
 
 @HiltViewModel
 class TeamsVoicesViewModel @Inject constructor(
@@ -48,6 +49,14 @@ class TeamsVoicesViewModel @Inject constructor(
 
     private var observeJob: Job? = null
 
+    fun downloadReferencedResources(list: List<News?>) {
+        val resourceIds = VoicesAdapterHelper.referencedResourceIds(list)
+        if (resourceIds.isEmpty()) return
+        viewModelScope.launch {
+            resourcesRepository.downloadResources(resourcesRepository.getLibraryItemsByResourceIds(resourceIds))
+        }
+    }
+
     fun loadTeam(teamId: String) {
         viewModelScope.launch {
             val teamResult = teamsRepository.getTeamByIdOrTeamId(teamId)
@@ -55,10 +64,13 @@ class TeamsVoicesViewModel @Inject constructor(
         }
     }
 
-    suspend fun getFilteredNews(teamId: String): List<News?> {
-        val newsList = voicesRepository.getFilteredNews(teamId)
-        notificationsRepository.updateTeamNotification(teamId, newsList.size)
-        return newsList
+    fun markDiscussionsSeen(teamId: String) {
+        viewModelScope.launch { recordDiscussionsSeen(teamId, userRepository.getUserModel()?.id) }
+    }
+
+    // Counts other people's posts only, matching what the dashboard compares against.
+    private suspend fun recordDiscussionsSeen(teamId: String, userId: String?) {
+        notificationsRepository.updateTeamNotification(teamId, voicesRepository.countTopLevelByTeam(teamId, userId).toInt())
     }
 
     fun observeDiscussions(teamId: String) {
@@ -73,6 +85,7 @@ class TeamsVoicesViewModel @Inject constructor(
     fun createTeamNews(map: HashMap<String?, String>, user: UserEntity, imageList: List<String>) {
         viewModelScope.launch {
             val success = voicesRepository.createTeamNews(map, user, imageList)
+            if (success) map["viewInId"]?.takeIf { it.isNotBlank() }?.let { recordDiscussionsSeen(it, user.id) }
             _createNewsSuccess.send(success)
         }
     }

@@ -30,6 +30,7 @@ import org.ole.planet.myplanet.model.StepExam
 import org.ole.planet.myplanet.model.Submission
 import org.ole.planet.myplanet.model.SurveyFormState
 import org.ole.planet.myplanet.model.SurveyInfo
+import org.ole.planet.myplanet.model.TeamSummary
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.services.UserSessionManager
@@ -92,12 +93,12 @@ class SurveysRepositoryImpl @Inject constructor(
                 if (existingSurvey == null) {
                     val newSurveyId = UUID.randomUUID().toString()
                     val mappedSurvey = createMappedSurvey(newSurveyId, examId, exam, userModel, teamName, teamId)
-                    examDao.upsert(mappedSurvey ?: return)
+                    examDao.upsert(mappedSurvey)
 
                     val questionEntities = ExamQuestion.insertExamQuestions(
                         ExamQuestion.serializeQuestions(getExamQuestions(examId)),
                         newSurveyId
-                    ).mapNotNull { it }
+                    ).map { it }
                     if (questionEntities.isNotEmpty()) {
                         questionDao.upsertAll(questionEntities)
                     }
@@ -117,8 +118,22 @@ class SurveysRepositoryImpl @Inject constructor(
                 sParentCode = sParentCode,
                 isTeam = isTeam,
                 teamId = teamId
-            )?.let { submissionDao.upsertAll(listOf(it)) }
+            ).let { submissionDao.upsertAll(listOf(it)) }
         }
+    }
+
+    override suspend fun getAdoptionTargets(surveyId: String, userId: String?): List<TeamSummary> {
+        if (userId.isNullOrEmpty()) return emptyList()
+        val teams = teamsRepository.get()
+        // A team has adopted a survey if it holds a copy of it, or (older adoptions, as the
+        // team page's Adopt tab also counts them) has team submissions against the original.
+        val alreadyAdopted = examDao.getAdoptingTeamIds(surveyId).toSet() +
+            submissionDao.getTeamIdsWithSubmissionsFor(surveyId)
+        return (teams.getTeamSummaries(userId) + teams.getShareableEnterpriseSummaries(userId))
+            .distinctBy { it._id }
+            .filter { it._id !in alreadyAdopted }
+            .sortedWith(compareBy<TeamSummary> { it.type == "enterprise" }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     }
 
     private fun createParentJsonString(exam: StepExam): String {
@@ -297,7 +312,7 @@ class SurveysRepositoryImpl @Inject constructor(
         userId: String?,
         surveys: List<StepExam>
     ): Map<String, SurveyInfo> {
-        val surveyIds = surveys.mapNotNull { it.id }
+        val surveyIds = surveys.map { it.id }
         val submissions = if (isTeam && !teamId.isNullOrEmpty()) {
             submissionDao.getByTeamId(teamId)
         } else if (!userId.isNullOrEmpty()) {
@@ -321,7 +336,7 @@ class SurveysRepositoryImpl @Inject constructor(
             resolvedId to submission
         }.groupBy({ it.first }, { it.second })
 
-        return surveys.mapNotNull { survey ->
+        return surveys.associate { survey ->
             val surveyId = survey.id
             val surveySubmissions = submissionsByParentId[surveyId].orEmpty()
             val submissionCount = surveySubmissions.size
@@ -336,16 +351,18 @@ class SurveysRepositoryImpl @Inject constructor(
                     ?.startTime
                     ?.let { getFormattedDateWithTime(it) }
                     .orEmpty(),
-                creationDate = formatDate(survey.createdDate, "MMM dd, yyyy")
+                creationDate = survey.createdDate.takeIf { it > 0 }
+                    ?.let { formatDate(it) }
+                    .orEmpty()
             )
-        }.toMap()
+        }
     }
 
     override suspend fun getSurveyFormState(
         surveys: List<StepExam>,
         teamId: String?
     ): Map<String, SurveyFormState> {
-        val surveyIds = surveys.mapNotNull { it.id }
+        val surveyIds = surveys.map { it.id }
         if (surveyIds.isEmpty()) return emptyMap()
 
         val teamSubmissions = if (teamId.isNullOrEmpty()) {
@@ -354,15 +371,15 @@ class SurveysRepositoryImpl @Inject constructor(
             submissionDao.getByParentIdsAndTeamId(surveyIds, teamId)
                 .associateBy { it.parentId }
         }
-        val questionCounts = questionDao.getByExamIds(surveyIds).groupingBy { it.examId }.eachCount()
+        val questionCounts = questionDao.countByExamIds(surveyIds)
 
-        return surveys.mapNotNull { survey ->
+        return surveys.associate { survey ->
             val surveyId = survey.id
             surveyId to SurveyFormState(
                 teamSubmissions[surveyId],
                 questionCounts[surveyId] ?: 0
             )
-        }.toMap()
+        }
     }
 
     override suspend fun getSurveySubmissionCount(userId: String?): Int {
@@ -408,7 +425,7 @@ class SurveysRepositoryImpl @Inject constructor(
             examDao.upsertAll(exams)
         }
         if (questions.isNotEmpty()) {
-            questionDao.upsertAll(questions.mapNotNull { it })
+            questionDao.upsertAll(questions.map { it })
             questionDao.deleteStaleQuestions(questions)
         }
     }

@@ -991,6 +991,18 @@ class ResourcesRepositoryImplTest {
     }
 
     @Test
+    fun `markResourceUploaded keeps a device-created resource counted as downloaded`() = runTest {
+        every { storagePathResolver.resolveOleDirectory() } returns kotlin.io.path.createTempDirectory("resources-offline-test").toFile()
+        val library = MyLibrary().apply { id = "local-uuid"; resourceLocalAddress = "note.aac"; resourceOffline = true }
+        coEvery { myLibraryDao.getById("local-uuid") } returns library
+        coEvery { myLibraryDao.upsert(any()) } returns Unit
+
+        repository.markResourceUploaded("local-uuid", "remote1", "1-rev", "planet1")
+
+        coVerify { myLibraryDao.upsert(match { it.downloadedRev == "1-rev" && it.isResourceOffline() }) }
+    }
+
+    @Test
     fun `markResourceUploaded re-keys a device-created resource and its folder to the server id`() = runTest {
         val baseDir = kotlin.io.path.createTempDirectory("resources-rekey-test").toFile()
         val oleDir = File(baseDir, "ole")
@@ -1492,6 +1504,19 @@ class ResourcesRepositoryImplTest {
 
         assertEquals(listOf("res1"), items.map { it.resourceId })
         assertEquals(10L, breakdown.totalBytes)
+    }
+
+    @Test
+    fun `storage breakdown leaves out partial downloads`() = runTest {
+        val oleDir = temporaryFolder.newFolder("ole_partials")
+        File(oleDir, "res1/book.pdf").apply { parentFile?.mkdirs(); writeBytes(ByteArray(10)) }
+        File(oleDir, "res2/video.mp4.tmp").apply { parentFile?.mkdirs(); writeBytes(ByteArray(40)) }
+        File(oleDir, "res2/video.mp4.tmp.etag").apply { writeBytes(ByteArray(5)) }
+
+        val breakdown = repository.getStorageBreakdown(oleDir)
+
+        assertEquals(10L, breakdown.totalBytes)
+        assertEquals(1, breakdown.counts.sum())
     }
 
     @Test

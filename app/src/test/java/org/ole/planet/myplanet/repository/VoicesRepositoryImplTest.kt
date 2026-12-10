@@ -2,6 +2,7 @@ package org.ole.planet.myplanet.repository
 
 import android.text.TextUtils
 import com.google.gson.Gson
+import com.google.gson.JsonObject
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -26,12 +27,12 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.ole.planet.myplanet.data.room.dao.NewsDao
-import org.ole.planet.myplanet.data.room.dao.TeamNewsMembership
 import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.NetworkUtils
+import org.ole.planet.myplanet.utils.UrlUtils
 
 @ExperimentalCoroutinesApi
 class VoicesRepositoryImplTest {
@@ -46,13 +47,13 @@ class VoicesRepositoryImplTest {
     private val newsLogDao: org.ole.planet.myplanet.data.room.dao.NewsLogDao = mockk(relaxed = true)
     private val removedLogDao: org.ole.planet.myplanet.data.room.dao.RemovedLogDao = mockk(relaxed = true)
 
-    private fun newRepository(gsonInstance: Gson): VoicesRepositoryImpl {
+    private fun newRepository(gsonInstance: Gson, spm: SharedPrefManager = sharedPrefManager): VoicesRepositoryImpl {
         return spyk(
             VoicesRepositoryImpl(
                 dispatcherProvider,
                 gsonInstance,
                 Gson(),
-                sharedPrefManager,
+                spm,
                 newsDao,
                 newsLogDao,
                 removedLogDao
@@ -67,11 +68,14 @@ class VoicesRepositoryImplTest {
         repository = newRepository(gson)
         mockkObject(NetworkUtils)
         every { NetworkUtils.getUniqueIdentifier() } returns "uniqueIdentifier"
+        mockkObject(UrlUtils)
+        every { UrlUtils.getUrl() } returns "http://test.local"
     }
 
     @After
     fun tearDown() {
         unmockkObject(NetworkUtils)
+        unmockkObject(UrlUtils)
     }
 
     @Test
@@ -179,6 +183,32 @@ class VoicesRepositoryImplTest {
 
         assertNotNull(result)
         io.mockk.verify { dispatcherProvider.default }
+    }
+
+    @Test
+    fun `getDiscussionsByTeamIdFlow hands out posts already parsed so the adapter does no JSON work`() = testScope.runTest {
+        val viewIn = """[{"_id":"team1","section":"teams","name":"Gardeners"},{"_id":"c1","section":"community"}]"""
+        val post = News().apply {
+            id = "n1"
+            this.viewIn = viewIn
+            conversations = """[{"query":"hi","response":"hello"}]"""
+            imageUrls = mutableListOf("""{"imageUrl":"a.jpg"}""")
+        }
+        every { newsDao.getTopLevelByTeamFlow(any(), any()) } returns flowOf(listOf(post))
+
+        val emitted = repository.getDiscussionsByTeamIdFlow("team1").toList().single().single()
+
+        assertEquals(2, emitted.parsedViewIn?.size())
+        assertEquals(viewIn, emitted.rawViewIn)
+        assertEquals("Gardeners", emitted.parsedSharedTeamName)
+        assertEquals(1, emitted.parsedConversations?.size)
+        assertEquals("a.jpg", emitted.parsedImageUrls?.single()?.get("imageUrl")?.asString)
+
+        val cachedViewIn = emitted.parsedViewIn
+        val cachedImages = emitted.parsedImageUrls
+        emitted.preParse()
+        assertTrue(cachedViewIn === emitted.parsedViewIn)
+        assertTrue(cachedImages === emitted.parsedImageUrls)
     }
 
     @Test
@@ -302,22 +332,15 @@ class VoicesRepositoryImplTest {
     }
 
     @Test
-    fun `countTopLevelByTeams fetches membership once and tallies per team`() = testScope.runTest {
-        val teamIds = listOf("teamA", "teamB", "teamC")
-        val rows = listOf(
-            TeamNewsMembership(viewableBy = "teams", viewableId = "teamA", viewIn = null),
-            TeamNewsMembership(viewableBy = null, viewableId = null, viewIn = "[{\"_id\":\"teamA\",\"section\":\"teams\"}]"),
-            TeamNewsMembership(viewableBy = null, viewableId = null, viewIn = "[{\"_id\":\"teamB\",\"section\":\"teams\"}]"),
-            TeamNewsMembership(viewableBy = null, viewableId = null, viewIn = "[{\"_id\":\"teamOther\",\"section\":\"teams\"}]")
-        )
-        coEvery { newsDao.getTopLevelTeamMembership(teamIds) } returns rows
+    fun `countTopLevelByTeams counts each requested team in the database`() = testScope.runTest {
+        coEvery { newsDao.countTopLevelByTeam("teamA", "%\"_id\":\"teamA\"%") } returns 2L
+        coEvery { newsDao.countTopLevelByTeam("teamB", "%\"_id\":\"teamB\"%") } returns 1L
+        coEvery { newsDao.countTopLevelByTeam("team_C", "%\"_id\":\"team\\_C\"%") } returns 0L
 
-        val counts = repository.countTopLevelByTeams(teamIds)
+        val counts = repository.countTopLevelByTeams(listOf("teamA", "teamB", "team_C", "teamA"))
 
-        assertEquals(2L, counts["teamA"])
-        assertEquals(1L, counts["teamB"])
-        assertEquals(0L, counts["teamC"])
-        coVerify(exactly = 1) { newsDao.getTopLevelTeamMembership(teamIds) }
+        assertEquals(mapOf("teamA" to 2L, "teamB" to 1L, "team_C" to 0L), counts)
+        coVerify(exactly = 1) { newsDao.countTopLevelByTeam("teamA", any()) }
     }
 
     @Test
@@ -325,30 +348,7 @@ class VoicesRepositoryImplTest {
         val counts = repository.countTopLevelByTeams(emptyList())
 
         assertTrue(counts.isEmpty())
-        coVerify(exactly = 0) { newsDao.getTopLevelTeamMembership(any()) }
-    }
-
-    @Test
-    fun `countTopLevelByTeams handles mixed case viewIn and Teams viewableBy correctly`() = testScope.runTest {
-        val teamIds = listOf("team1", "Team2", "team3")
-        val rows = listOf(
-            TeamNewsMembership(
-                viewableBy = "Teams",
-                viewableId = "TEAM1",
-                viewIn = null
-            ),
-            TeamNewsMembership(
-                viewableBy = null,
-                viewableId = null,
-                viewIn = "[{\"_ID\":\"team1\"},{\"_id\":\"TEAM2\"}]"
-            )
-        )
-        coEvery { newsDao.getTopLevelTeamMembership(teamIds) } returns rows
-
-        val counts = repository.countTopLevelByTeams(teamIds)
-
-        val expected = mapOf("team1" to 2L, "Team2" to 1L, "team3" to 0L)
-        assertEquals(expected, counts)
+        coVerify(exactly = 0) { newsDao.countTopLevelByTeam(any(), any()) }
     }
 
     @Test
@@ -394,5 +394,77 @@ class VoicesRepositoryImplTest {
 
         assertTrue(result.isFailure)
         assertEquals("Database error", result.exceptionOrNull()?.message)
+    }
+
+    private fun messageDoc(id: String, message: String): JsonObject = JsonObject().apply {
+        addProperty("_id", id)
+        addProperty("_rev", "1-$id")
+        addProperty("docType", "message")
+        addProperty("message", message)
+        addProperty("time", 1000L)
+        add("user", JsonObject().apply {
+            addProperty("_id", "org.couchdb.user:Alice")
+            addProperty("name", "Alice")
+        })
+    }
+
+    @Test
+    fun `voices save drains the buffer so a second save with no new links writes once`() = testScope.runTest {
+        val spm = mockk<SharedPrefManager>(relaxed = true)
+        val writtenJson = slot<String>()
+        every { spm.getConcatenatedLinks() } returns null
+        every { spm.setConcatenatedLinks(capture(writtenJson)) } returns Unit
+        val repo = newRepository(Gson(), spm)
+
+        repo.insertNewsList(listOf(messageDoc("n1", "see ![](resources/abc/file.png)")))
+        // No new links arrived, so this second save must not touch prefs at all.
+        repo.insertNewsList(listOf(messageDoc("n2", "plain text")))
+
+        io.mockk.verify(exactly = 1) { spm.setConcatenatedLinks(any()) }
+        assertEquals(
+            listOf("http://test.local/resources/abc/file.png"),
+            Gson().fromJson(writtenJson.captured, Array<String>::class.java).toList()
+        )
+    }
+
+    @Test
+    fun `voices save that throws keeps the buffer so the retry persists the link`() = testScope.runTest {
+        val spm = mockk<SharedPrefManager>(relaxed = true)
+        val writtenJson = slot<String>()
+        every { spm.getConcatenatedLinks() } returns null
+        every { spm.setConcatenatedLinks(any()) } throws RuntimeException("prefs write failed")
+        val repo = newRepository(Gson(), spm)
+
+        try {
+            repo.insertNewsList(listOf(messageDoc("n1", "see ![](resources/abc/file.png)")))
+        } catch (_: RuntimeException) {
+        }
+
+        // The first write failed, so the link must still be buffered for this retry.
+        every { spm.setConcatenatedLinks(capture(writtenJson)) } returns Unit
+        repo.insertNewsList(listOf(messageDoc("n2", "plain text")))
+
+        assertEquals(
+            listOf("http://test.local/resources/abc/file.png"),
+            Gson().fromJson(writtenJson.captured, Array<String>::class.java).toList()
+        )
+    }
+
+    @Test
+    fun `repeated identical links in one voices page are stored once`() = testScope.runTest {
+        val spm = mockk<SharedPrefManager>(relaxed = true)
+        val writtenJson = slot<String>()
+        every { spm.getConcatenatedLinks() } returns null
+        every { spm.setConcatenatedLinks(capture(writtenJson)) } returns Unit
+        val repo = newRepository(Gson(), spm)
+
+        repo.insertNewsList(
+            listOf(messageDoc("n1", "a ![](resources/abc/file.png) and again ![](resources/abc/file.png)"))
+        )
+
+        assertEquals(
+            listOf("http://test.local/resources/abc/file.png"),
+            Gson().fromJson(writtenJson.captured, Array<String>::class.java).toList()
+        )
     }
 }

@@ -76,9 +76,21 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
         return submissionDao.observePendingSurveys(userId)
     }
 
+    private fun sameSubmissionStamps(old: List<Submission>, new: List<Submission>): Boolean {
+        if (old.size != new.size) return false
+        for (i in old.indices) {
+            val o = old[i]
+            val n = new[i]
+            if (o.id != n.id || o.lastUpdateTime != n.lastUpdateTime) {
+                return false
+            }
+        }
+        return true
+    }
+
     override fun getSubmissionsFlow(userId: String): Flow<List<Submission>> {
         return submissionDao.observeByUserId(userId).distinctUntilChanged { old, new ->
-            old.size == new.size && old.zip(new).all { (o, n) -> o.id == n.id && o.lastUpdateTime == n.lastUpdateTime }
+            sameSubmissionStamps(old, new)
         }
     }
 
@@ -308,27 +320,10 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
                 } else {
                     val choices = answer.valueChoices
                     if (!choices.isNullOrEmpty()) {
-                        if (question.type?.startsWith("select") == true && !question.choices.isNullOrEmpty()) {
-                                val choicesArray = try {
-                                    JsonParser.parseString(question.choices).asJsonArray
-                                } catch (_: Exception) {
-                                    null
-                                }
-                            formattedAnswer = choices.joinToString(", ") { choiceId ->
-                                try {
-                                        val choiceObject = choicesArray?.find {
-                                            it.isJsonObject && it.asJsonObject.has("id") && it.asJsonObject.get(
-                                                "id"
-                                            ).asString == choiceId
-                                        }?.asJsonObject
-                                    choiceObject?.get("text")?.asString ?: choiceId
-                                } catch (_: Exception) {
-                                    choiceId
-                                }
-                            }
-                        } else {
-                            formattedAnswer = choices.joinToString(", ")
+                        val questionChoices = question.choices?.takeIf { it.isNotEmpty() }?.let {
+                            runCatching { JsonParser.parseString(it).asJsonArray }.getOrNull()
                         }
+                        formattedAnswer = choices.joinToString(", ") { choiceLabel(it, questionChoices) }
                     }
                 }
             }
@@ -351,6 +346,17 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
             submittedBy = "Submitted by: ${user?.name ?: "Unknown"}",
             questionAnswers = questionAnswers
         )
+    }
+    
+    private fun choiceLabel(stored: String, questionChoices: JsonArray?): String {
+        val storedObject = runCatching { JsonParser.parseString(stored) }.getOrNull()
+            ?.takeIf { it.isJsonObject }?.asJsonObject
+        val id = storedObject?.get("id")?.takeIf { it.isJsonPrimitive }?.asString ?: stored
+        storedObject?.get("text")?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }?.let { return it }
+        val match = questionChoices?.firstOrNull {
+            it.isJsonObject && it.asJsonObject.get("id")?.takeIf { el -> el.isJsonPrimitive }?.asString == id
+        }?.asJsonObject
+        return match?.get("text")?.takeIf { it.isJsonPrimitive }?.asString ?: id
     }
 
     override fun getNormalizedSubmitterName(submission: Submission): String? {
@@ -398,7 +404,7 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
     override suspend fun isStepCompleted(stepId: String?, userId: String?): Boolean {
         if (stepId == null) return true
         val exam = examDao.getFirstByStepId(stepId)
-            ?: examDao.getByStepIdAndType(stepId, "surveys").firstOrNull()
+            ?: examDao.getFirstByStepIdAndType(stepId, "surveys")
             ?: return true
         return exam.id.let {
             submissionDao.countCompletedByUserAndExamId(userId, it) > 0
@@ -674,6 +680,10 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
         }
     }
 
+    override suspend fun recordPhotoRemoteDoc(photoId: String, rev: String, remoteId: String) {
+        submitPhotosDao.recordRemoteDoc(photoId, rev, remoteId)
+    }
+
     override suspend fun getPendingSubmitPhotosUploads(): List<SubmitPhotos> {
         return submitPhotosDao.getUnuploaded()
     }
@@ -743,7 +753,7 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
             }
             val serverStatus = GsonUtils.getString("status", submission)
             val parentId = GsonUtils.getString("parentId", submission)
-            val userJson = GsonUtils.getJsonObject("user", submission)
+            val userJson = UserEntity.stripCredentials(GsonUtils.getJsonObject("user", submission))
             val membershipJson = GsonUtils.getJsonObject("membershipDoc", userJson)
             userJson.remove("_attachments")
             val teamJson = GsonUtils.getJsonObject("team", submission)
@@ -808,7 +818,9 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
             answerDao.deleteBySubmissionIds(duplicateIds)
             duplicateIds.chunked(900).forEach { submissionDao.deleteByIds(it) }
         }
-        revUpdates.forEach { (id, rev) -> submissionDao.updateRev(id, rev) }
+        if (revUpdates.isNotEmpty()) {
+            submissionDao.updateRevs(revUpdates.toMap())
+        }
         if (submissions.isEmpty() && answers.isEmpty()) return
 
         if (submissions.isNotEmpty()) submissionDao.upsertAllBlocking(submissions)
@@ -847,10 +859,20 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
     }
 
     override suspend fun markSubmissionsUploaded(results: List<UploadedItemResult>): List<UploadedItemResult> =
-        results.filter { submissionDao.markUploaded(it.localId, it.remoteId, it.remoteRev) == 0 }
+        if (results.isEmpty()) {
+            emptyList()
+        } else {
+            val daoItems = results.map { SubmissionDao.UploadedSubmission(it.localId, it.remoteId, it.remoteRev) }
+            val failedSet = submissionDao.markUploadedBatch(daoItems).toSet()
+            results.filter { SubmissionDao.UploadedSubmission(it.localId, it.remoteId, it.remoteRev) in failedSet }
+        }
 
     override suspend fun getExamSubmissionsByUser(userId: String?): List<Submission> {
         return submissionDao.getExamSubmissionsByUser(userId)
+    }
+
+    override suspend fun getFinishedSubmissionParentIds(userId: String?): List<String> {
+        return submissionDao.getFinishedParentIdsByUser(userId)
     }
 
     override suspend fun getAnswersBySubmissionIds(ids: List<String>): List<Answer> {

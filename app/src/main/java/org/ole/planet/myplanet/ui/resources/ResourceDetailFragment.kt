@@ -1,7 +1,6 @@
 package org.ole.planet.myplanet.ui.resources
 
 import android.os.Bundle
-import android.text.TextUtils
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -114,7 +113,7 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
     }
 
     private fun handleLibraryNotFound() {
-        Toast.makeText(requireContext(), "Resource not found", Toast.LENGTH_LONG).show()
+        Toast.makeText(requireContext(), R.string.resource_not_found, Toast.LENGTH_LONG).show()
         FragmentNavigator.popBackStack(parentFragmentManager)
     }
 
@@ -148,10 +147,9 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
     }
 
     private fun setupDownloadButton() {
-        val isHtmlResource = library.mediaType == "HTML"
-        val shouldShowButton = isHtmlResource || !TextUtils.isEmpty(library.resourceLocalAddress)
-
-        binding.btnDownload.visibility = if (shouldShowButton) View.VISIBLE else View.GONE
+        val hasFile = library.hasFile()
+        binding.btnDownload.visibility = if (hasFile) View.VISIBLE else View.GONE
+        binding.tvNoFile.visibility = if (hasFile) View.GONE else View.VISIBLE
         updateDownloadButtonState()
     }
 
@@ -204,8 +202,7 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
 
     private fun setClickListeners() {
         binding.btnDownload.setOnClickListener {
-            val isHtmlResource = library.mediaType == "HTML"
-            if (!isHtmlResource && TextUtils.isEmpty(library.resourceLocalAddress)) {
+            if (!library.hasFile()) {
                 Toast.makeText(activity, getString(R.string.link_not_available), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
@@ -269,8 +266,28 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
         }
     }
 
-    override fun onRatingChanged(type: String, id: String) {
-        onRatingChanged()
+    override fun onResume() {
+        super.onResume()
+        if (::library.isInitialized) {
+            onRatingChanged()
+            refreshDownloadState()
+        }
+    }
+
+    private fun refreshDownloadState() {
+        val id = libraryId ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val fresh = try {
+                viewModel.resolveLibraryItem(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "refreshDownloadState failed", e)
+                null
+            } ?: return@launch
+            library = fresh
+            if (_binding != null) updateDownloadButtonState()
+        }
     }
 
     override fun onRatingChanged() {

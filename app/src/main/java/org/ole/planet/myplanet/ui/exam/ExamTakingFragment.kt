@@ -18,6 +18,7 @@ import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -45,12 +46,12 @@ import org.ole.planet.myplanet.utils.CameraUtils.ImageCaptureCallback
 import org.ole.planet.myplanet.utils.CameraUtils.capturePhoto
 import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.DispatcherProvider
+import org.ole.planet.myplanet.utils.ExamAnswerUtils
 import org.ole.planet.myplanet.utils.GsonUtils
 import org.ole.planet.myplanet.utils.GsonUtils.getString
 import org.ole.planet.myplanet.utils.GsonUtils.getStringAsJsonArray
 import org.ole.planet.myplanet.utils.KeyboardUtils.hideSoftKeyboard
 import org.ole.planet.myplanet.utils.MarkdownUtils.setMarkdownText
-import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.Utilities.toast
 
 @AndroidEntryPoint
@@ -60,6 +61,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     private var isCertified = false
     private var isExplicitSubmission = false
     private var isSavingAnswer = false
+    private var awaitingResumeChoice = false
     private var examTakingTextWatcher: TextWatcher? = null
     private val answerCache = mutableMapOf<String, AnswerData>()
     @Inject
@@ -88,15 +90,34 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         savedInstanceState?.let { currentIndex = it.getInt(KEY_CURRENT_INDEX, currentIndex) }
-        val resumeSubmissionId = savedInstanceState?.getString(KEY_SUBMISSION_ID) ?: sub?.id
-        initializeExamData(resumeSubmissionId)
+        if (savedInstanceState?.getBoolean(KEY_FINISHED) == true) {
+            restoreFinishedState()
+            return
+        }
+        val restoredSubmissionId = savedInstanceState?.getString(KEY_SUBMISSION_ID)
+        val resumeSubmissionId = restoredSubmissionId ?: sub?.id
+        initializeExamData(resumeSubmissionId, restoredSubmissionId)
         setupListeners()
     }
 
+    fun isAttemptInProgress(): Boolean = _binding != null && sub != null && !isFinished
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_SUBMISSION_ID, sub?.id)
+        outState.putString(KEY_SUBMISSION_ID, submissionIdToSave(sub?.id, awaitingResumeChoice))
         outState.putInt(KEY_CURRENT_INDEX, currentIndex)
+        outState.putBoolean(KEY_FINISHED, isFinished)
+    }
+
+    private fun restoreFinishedState() {
+        isFinished = true
+        binding.container.visibility = View.GONE
+        binding.btnSubmit.visibility = View.GONE
+        
+        val isTeamSurvey = isTeam && type?.startsWith("survey") == true
+        if (!isTeamSurvey) {
+            showFinishDialog()
+        }
     }
 
     private fun computeParentId(): String? {
@@ -107,7 +128,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         }
     }
 
-    private fun initializeExamData(resumeSubmissionId: String?) {
+    private fun initializeExamData(resumeSubmissionId: String?, restoredSubmissionId: String?) {
         viewLifecycleOwner.lifecycleScope.launch {
             user = userSessionManager.getUserModel()
             initExam()
@@ -159,7 +180,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                             } catch (e: Exception) {
                                 Log.e(TAG, "startExamSession (recreate) failed", e)
                                 withContext(dispatcherProvider.main) {
-                                    Utilities.toast(requireContext(), "Failed to start exam session. Please retry.")
+                                    toast(requireContext(), getString(R.string.failed_to_start_exam_session))
                                 }
                             }
                         }
@@ -168,32 +189,49 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                     val currentExam = exam
                     if (currentExam != null) {
                         try {
-                            if (sub == null || isTeam) {
-                                val request = CreateExamSubmissionRequest(
-                                    user?.id, user?.dob, user?.gender, currentExam, type, if (isTeam) teamId else null
-                                )
-                                sub = submissionsRepository.startExamSession(currentExam.id, parentId, user?.id, request, recreate = isTeam, deleteStale = false)
-                            } else {
-                                val resume = askResumeOrRestart()
-                                if (resume) {
-                                    populateCacheFromSavedAnswers(sub)
-                                    currentIndex = findFirstUnansweredIndex()
-                                } else {
+                            val restored = restoredSubmissionId
+                                ?.let { submissionsRepository.getSubmissionById(it) }
+                                ?.takeIf { it.status == "pending" }
+                            when (surveyStart(restored, sub, isTeam)) {
+                                SurveyStart.CONTINUE_RESTORED -> {
+                                    sub = restored
                                     answerCache.clear()
-                                    currentIndex = 0
+                                    populateCacheFromSavedAnswers(restored)
+                                    currentIndex = currentIndex.coerceIn(0, (questions?.size ?: 1) - 1)
+                                }
+                                SurveyStart.START_SESSION -> {
                                     val request = CreateExamSubmissionRequest(
-                                        user?.id, user?.dob, user?.gender, currentExam, type, null
+                                        user?.id, user?.dob, user?.gender, currentExam, type, if (isTeam) teamId else null
                                     )
-                                    sub = submissionsRepository.startExamSession(
-                                        currentExam.id, parentId, user?.id, request, recreate = true
-                                    )
+                                    sub = submissionsRepository.startExamSession(currentExam.id, parentId, user?.id, request, recreate = isTeam, deleteStale = false)
+                                }
+                                SurveyStart.ASK_RESUME -> {
+                                    awaitingResumeChoice = true
+                                    val resume = try {
+                                        askResumeOrRestart()
+                                    } finally {
+                                        awaitingResumeChoice = false
+                                    }
+                                    if (resume) {
+                                        populateCacheFromSavedAnswers(sub)
+                                        currentIndex = findFirstUnansweredIndex()
+                                    } else {
+                                        answerCache.clear()
+                                        currentIndex = 0
+                                        val request = CreateExamSubmissionRequest(
+                                            user?.id, user?.dob, user?.gender, currentExam, type, null
+                                        )
+                                        sub = submissionsRepository.startExamSession(
+                                            currentExam.id, parentId, user?.id, request, recreate = true
+                                        )
+                                    }
                                 }
                             }
                             startExam(questions?.get(currentIndex))
                             updateNavButtons()
                         } catch (e: Exception) {
                             Log.e(TAG, "startExamSession failed", e)
-                            Utilities.toast(requireContext(), "Failed to start exam session. Please retry.")
+                            toast(requireContext(), getString(R.string.failed_to_start_exam_session))
                         }
                     }
                 }
@@ -271,7 +309,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         if (currentIndex !in 0..<questionsSize) return
 
         val currentQuestion = questions?.get(currentIndex) ?: return
-        val questionId = currentQuestion.id ?: return
+        val questionId = currentQuestion.id
         val answerData = answerCache.getOrPut(questionId) { AnswerData() }
 
 
@@ -314,9 +352,23 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     private fun updateNavButtons() {
         binding.btnBack.visibility = if (currentIndex == 0) View.GONE else View.VISIBLE
         val isLastQuestion = currentIndex == (questions?.size ?: 0) - 1
-        val isCurrentQuestionAnswered = isQuestionAnswered()
+        val isCurrentQuestionAnswered = isQuestionAnswered() || isSkippableOtherFollowUp(currentIndex)
         binding.btnNext.visibility = if (isLastQuestion || !isCurrentQuestionAnswered) View.GONE else View.VISIBLE
         setButtonText()
+    }
+
+    private fun isSkippableOtherFollowUp(index: Int): Boolean {
+        if (type?.startsWith("survey") != true) return false
+        val questionsList = questions ?: return false
+        val question = questionsList.getOrNull(index) ?: return false
+        val previous = questionsList.getOrNull(index - 1) ?: return false
+        if (!ExamAnswerUtils.isOtherFollowUp(question, previous)) return false
+        val previousAnswer = answerCache[previous.id]
+        return !ExamAnswerUtils.isOtherChoiceSelected(
+            previous,
+            previousAnswer?.singleAnswer.orEmpty(),
+            previousAnswer?.multipleAnswers.orEmpty()
+        )
     }
 
     private fun isQuestionAnswered(): Boolean {
@@ -394,6 +446,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
             }
         }
         binding.tvHeader.text = question?.header
+        binding.tvHeader.isVisible = !question?.header.isNullOrBlank()
         question?.body?.let { setMarkdownText(binding.tvBody, it) }
         binding.btnSubmit.setOnClickListener(this)
 
@@ -561,12 +614,12 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     }
 
     private fun setButtonText() {
-        if (currentIndex == (questions?.size?.minus(1) ?: 0)) {
-            binding.btnSubmit.setText(R.string.finish)
-        } else {
-            binding.btnSubmit.setText(R.string.submit)
-        }
+        val isLastQuestion = currentIndex == (questions?.size?.minus(1) ?: 0)
+        binding.btnSubmit.setText(submitButtonLabel(isLastQuestion, type))
     }
+
+    private fun otherChoice(): JsonObject =
+        GsonUtils.gson.fromJson("""{"text":"Other","id":"other"}""", JsonObject::class.java)
 
     private fun showCheckBoxes(question: ExamQuestion?, oldAnswer: String) {
         val choices = getStringAsJsonArray(question?.choices)
@@ -576,9 +629,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         }
 
         if (question?.hasOtherOption == true) {
-            val otherChoice = GsonUtils.gson.fromJson("""{"text":"Other","id":"other"}""", JsonObject::class.java)
-
-            addCompoundButton(otherChoice, false, oldAnswer)
+            addCompoundButton(otherChoice(), false, oldAnswer)
         }
     }
 
@@ -595,10 +646,8 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         }
 
         if (question?.hasOtherOption == true) {
-            if (!choices.isEmpty() && choices[0].isJsonObject) {
-                val otherChoice = GsonUtils.gson.fromJson("""{"text":"Other","id":"other"}""", JsonObject::class.java)
-
-                addCompoundButton(otherChoice, isRadio, oldAnswer)
+            if (!choices.isEmpty && choices[0].isJsonObject) {
+                addCompoundButton(otherChoice(), isRadio, oldAnswer)
             } else {
                 addRadioButton("Other", oldAnswer)
             }
@@ -606,7 +655,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     }
 
     private fun addRadioButton(choice: String, oldAnswer: String) {
-        val inflater = LayoutInflater.from(activity)
+        val inflater = LayoutInflater.from(binding.root.context)
         val rdBtn = inflater.inflate(R.layout.item_radio_btn, binding.groupChoices, false) as RadioButton
         rdBtn.text = choice
         rdBtn.isChecked = choice == oldAnswer
@@ -668,7 +717,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                 }
 
                 saveCurrentAnswer()
-                if (!isQuestionAnswered()) {
+                if (!isQuestionAnswered() && !isSkippableOtherFollowUp(currentIndex)) {
                     toast(activity, getString(R.string.please_select_write_your_answer_to_continue), Toast.LENGTH_SHORT)
                     return
                 }
@@ -860,8 +909,10 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
 
     private fun findFirstUnansweredIndex(): Int {
         val questionsList = questions ?: return 0
-        val idx = questionsList.indexOfFirst { question ->
+        val idx = questionsList.indices.indexOfFirst { index ->
+            val question = questionsList[index]
             val cached = answerCache[question.id]
+            if (isSkippableOtherFollowUp(index)) return@indexOfFirst false
             when (question.type) {
                 "selectMultiple" -> cached?.multipleAnswers?.isNotEmpty() != true
                 else -> cached?.singleAnswer?.isNotEmpty() != true
@@ -890,13 +941,32 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
 
     override fun saveCourseProgress(courseId: String?, stepNum: Int, isGraded: Boolean, userId: String?) {
         viewLifecycleOwner.lifecycleScope.launch {
-            coursesRepository.updateCourseProgress(courseId, stepNum, isGraded, userId)
+            coursesRepository.updateCourseProgress(courseId, stepNum, isGraded || type == "survey", userId)
         }
     }
 
-    private companion object {
+    internal enum class SurveyStart { CONTINUE_RESTORED, START_SESSION, ASK_RESUME }
+
+    internal companion object {
+        @StringRes
+        internal fun submitButtonLabel(isLastQuestion: Boolean, type: String?): Int = when {
+            isLastQuestion -> R.string.finish
+            type == "exam" -> R.string.submit
+            else -> R.string.next
+        }
+
+        internal fun surveyStart(restored: Submission?, existing: Submission?, isTeam: Boolean): SurveyStart = when {
+            restored != null -> SurveyStart.CONTINUE_RESTORED
+            existing == null || isTeam -> SurveyStart.START_SESSION
+            else -> SurveyStart.ASK_RESUME
+        }
+        
+        internal fun submissionIdToSave(submissionId: String?, awaitingResumeChoice: Boolean): String? =
+            if (awaitingResumeChoice) null else submissionId
+
         const val TAG = "ExamTakingFragment"
         const val KEY_SUBMISSION_ID = "exam_submission_id"
         const val KEY_CURRENT_INDEX = "exam_current_index"
+        const val KEY_FINISHED = "exam_finished"
     }
 }

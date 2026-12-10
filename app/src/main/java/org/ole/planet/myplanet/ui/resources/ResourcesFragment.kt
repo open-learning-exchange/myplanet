@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -48,6 +49,7 @@ import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.services.sync.RealtimeSyncManager
 import org.ole.planet.myplanet.ui.components.ViewModeToggleController
+import org.ole.planet.myplanet.ui.components.setSortFilterBarVisible
 import org.ole.planet.myplanet.ui.dashboard.DashboardActivity
 import org.ole.planet.myplanet.ui.sync.RealtimeSyncHelper
 import org.ole.planet.myplanet.ui.sync.RealtimeSyncMixin
@@ -55,6 +57,7 @@ import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.DialogUtils.guestDialog
 import org.ole.planet.myplanet.utils.KeyboardUtils.setupUI
 import org.ole.planet.myplanet.utils.Utilities
+import org.ole.planet.myplanet.utils.bindClearButton
 import org.ole.planet.myplanet.utils.collectWhenStarted
 import org.ole.planet.myplanet.utils.debounceDistinct
 import org.ole.planet.myplanet.utils.textChanges
@@ -83,7 +86,17 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
     var userModel: UserEntity ?= null
     var map: HashMap<String?, JsonObject>? = null
     private var confirmation: AlertDialog? = null
+    private var modelsById: Map<String, ResourceListModel> = emptyMap()
+    private var modelsByLocalAddress: Map<String, ResourceListModel> = emptyMap()
+    private var tagsById: Map<String, TagItem> = emptyMap()
     private var allResourceModels: List<ResourceListModel> = emptyList()
+        set(value) {
+            field = value
+            val indexes = buildResourcesListIndexes(value)
+            modelsById = indexes.modelsById
+            modelsByLocalAddress = indexes.modelsByLocalAddress
+            tagsById = indexes.tagsById
+        }
 
     private var lastFilteredCount: Int = 0
     @Inject
@@ -215,6 +228,7 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
 
             checkList(filteredList.size)
             showNoData(tvMessage, filteredList.size, emptySource)
+            updateClearFiltersAction()
             changeButtonStatus()
         } else {
             viewModel.resetFilter()
@@ -296,6 +310,7 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
 
         if (::adapterLibrary.isInitialized) {
             showNoData(tvMessage, adapterLibrary.itemCount, emptySource)
+            updateClearFiltersAction()
             changeButtonStatus()
             checkList()
         }
@@ -366,6 +381,8 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
     }
 
     private fun setupSearchTextListener() {
+        etSearch.bindClearButton(binding.layoutSearch.btnClearSearch)
+        binding.btnClearFilters.setOnClickListener { clearAllFilters() }
         etSearch.textChanges()
             .debounceDistinct(300L)
             .onEach {
@@ -405,6 +422,7 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
 
         checkList(filteredList.size)
         showNoData(tvMessage, filteredList.size, emptySource)
+        updateClearFiltersAction()
         lastFilteredCount = filteredList.size
         return lastFilteredCount
     }
@@ -466,14 +484,14 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
             layoutSearch.visibility = View.GONE
             layoutViewToggle?.visibility = View.GONE
             tvSelected.visibility = View.GONE
-            sortFilterCapsule.visibility = View.GONE
+            sortFilterCapsule.setSortFilterBarVisible(false)
             tvDelete?.visibility = View.GONE
             scrollChipFilter?.visibility = View.GONE
         } else {
             selectAll.visibility = if (isGuest) View.GONE else View.VISIBLE
             layoutSearch.visibility = View.VISIBLE
             layoutViewToggle?.visibility = View.VISIBLE
-            sortFilterCapsule.visibility = View.VISIBLE
+            sortFilterCapsule.setSortFilterBarVisible(true)
             scrollChipFilter?.visibility = View.VISIBLE
         }
         hideButton()
@@ -571,7 +589,7 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
 
     override fun onSelectedListChange(list: List<ResourceItem>) {
         val newSelected = list.mapNotNull { item ->
-            allResourceModels.find { it.item.id == item.id }?.library
+            modelsById[item.id]?.library
         }
         selectedItems?.clear()
         selectedItems?.addAll(newSelected)
@@ -580,7 +598,7 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
     }
 
     override fun onTagClicked(tag: TagItem) {
-        val realmTag = allResourceModels.flatMap { it.tags }.find { it.id == tag.id }
+        val realmTag = tag.id?.let { tagsById[it] }
         if (realmTag != null) {
             val rTag = searchTags.find { it.id == realmTag.id } ?: TagEntity().apply {
                 id = realmTag.id.orEmpty()
@@ -593,13 +611,13 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
     override fun onSingleResourceDownloaded(url: String) {
         if (!::adapterLibrary.isInitialized) return
         val localAddress = url.substringAfterLast('/')
-        val id = allResourceModels.find { it.item.resourceLocalAddress == localAddress }?.item?.id ?: return
+        val id = modelsByLocalAddress[localAddress]?.item?.id ?: return
         adapterLibrary.markItemAsOffline(id)
         refreshResourcesData()
     }
 
     override fun onResourceClicked(item: ResourceItem) {
-        val model = allResourceModels.find { it.item.id == item.id }
+        val model = modelsById[item.id]
         if (model != null) {
             homeItemClickListener?.openLibraryDetailFragment(model.library)
         }
@@ -727,6 +745,11 @@ class ResourcesFragment : BaseRecyclerFragment<MyLibrary?>(), OnLibraryItemSelec
 
         _binding = null
         super.onDestroyView()
+    }
+
+    private fun updateClearFiltersAction() {
+        val binding = _binding ?: return
+        binding.btnClearFilters.isVisible = binding.tvMessage.isVisible && emptySource == "resources_filtered"
     }
 
     private val emptySource: String

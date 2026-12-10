@@ -65,6 +65,19 @@ import org.ole.planet.myplanet.utils.textChanges
 @OptIn(FlowPreview::class)
 @AndroidEntryPoint
 class LoginActivity : SyncActivity(), OnUserProfileClickListener {
+    private val loginViewModel: LoginViewModel by viewModels()
+
+    suspend fun authenticateUser(username: String?, password: String?, isManagerMode: Boolean): Boolean {
+        return when (loginViewModel.authenticate(username, password, isManagerMode)) {
+            LoginViewModel.AuthOutcome.NoUsers -> {
+                alertDialogOkay(getString(R.string.server_not_configured_properly_connect_this_device_with_planet_server))
+                false
+            }
+            LoginViewModel.AuthOutcome.Success -> true
+            LoginViewModel.AuthOutcome.Failed -> false
+        }
+    }
+
     @Inject
     override lateinit var dispatcherProvider: DispatcherProvider
     @Inject
@@ -83,7 +96,6 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
     private var teamAdapter: ArrayAdapter<String?>? = null
     private var isUserInteracting = false
     private var cachedTeams: List<MyTeam>? = null
-    private val loginViewModel: LoginViewModel by viewModels()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityLoginBinding.inflate(layoutInflater)
@@ -113,6 +125,7 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
         }
 
         bindViews()
+        startLastSyncLabelTicker()
         setupAvailableSpace()
 
         changeLogoColor()
@@ -122,7 +135,6 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
         registerReceiver()
 
         handleSyncAndUpdates()
-        checkUsagesPermission()
 
         setupAdditionalListeners()
         handleAutoLogin()
@@ -289,9 +301,9 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
                                 submitForm(username, password)
                             } else {
                                 val builder = AlertDialog.Builder(this@LoginActivity)
-                                builder.setMessage("member ${binding.inputName.text} is archived")
+                                builder.setMessage(getString(R.string.member_is_archived, binding.inputName.text))
                                 builder.setCancelable(false)
-                                builder.setPositiveButton("ok") { dialog: DialogInterface, _: Int ->
+                                builder.setPositiveButton(R.string.ok) { dialog: DialogInterface, _: Int ->
                                     dialog.dismiss()
                                     binding.inputName.setText(R.string.empty_text)
                                     binding.inputPassword.setText(R.string.empty_text)
@@ -594,11 +606,10 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
         } else {
             if (user.source == "guest"){
                 lifecycleScope.launch {
-                    val model = loginViewModel.createGuestUser(user.name ?: "")
+                    val model = loginViewModel.loginAsGuest(user.name ?: "")
                     if (model == null) {
                         toast(this@LoginActivity, getString(R.string.unable_to_login))
                     } else {
-                        profileDbHandler.saveUserInfoPref("", model)
                         onLogin()
                     }
                 }
@@ -625,23 +636,22 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
 
     internal fun showGuestDialog(username: String) {
         val builder = AlertDialog.Builder(this)
-        builder.setTitle("$username is already a guest")
-        builder.setMessage("Continue only if this is you")
+        builder.setTitle(getString(R.string.user_already_guest, username))
+        builder.setMessage(R.string.continue_only_if_you)
         builder.setCancelable(false)
-        builder.setNegativeButton("cancel") { dialog: DialogInterface, _: Int -> dialog.dismiss() }
-        builder.setPositiveButton("continue", null)
+        builder.setNegativeButton(R.string.cancel) { dialog: DialogInterface, _: Int -> dialog.dismiss() }
+        builder.setPositiveButton(R.string.continue_label, null)
         val dialog = builder.create()
         dialog.setOnShowListener {
             val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             positiveButton.setOnClickListener {
                 positiveButton.isEnabled = false
                 lifecycleScope.launch {
-                    val model = loginViewModel.createGuestUser(username)
+                    val model = loginViewModel.loginAsGuest(username)
                     if (model == null) {
                         toast(this@LoginActivity, getString(R.string.unable_to_login))
                         positiveButton.isEnabled = true
                     } else {
-                        profileDbHandler.saveUserInfoPref("", model)
                         onLogin()
                         dialog.dismiss()
                     }
@@ -653,11 +663,11 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
 
     internal fun showUserAlreadyMemberDialog(username: String) {
         val builder = AlertDialog.Builder(this)
-        builder.setTitle("$username is already a member")
-        builder.setMessage("Continue to login if this is you")
+        builder.setTitle(getString(R.string.user_already_member, username))
+        builder.setMessage(R.string.continue_login_if_you)
         builder.setCancelable(false)
-        builder.setNegativeButton("Cancel") { dialog: DialogInterface, _: Int -> dialog.dismiss() }
-        builder.setPositiveButton("login") { dialog: DialogInterface, _: Int ->
+        builder.setNegativeButton(R.string.cancel) { dialog: DialogInterface, _: Int -> dialog.dismiss() }
+        builder.setPositiveButton(R.string.login) { dialog: DialogInterface, _: Int ->
             dialog.dismiss()
             binding.inputName.setText(username)
         }
@@ -674,10 +684,7 @@ class LoginActivity : SyncActivity(), OnUserProfileClickListener {
                     password
                 }
             }
-            val userModel = profileDbHandler.getUserModel()
-            val userProfile = userModel?.userImage ?: ""
-            val userName = userModel?.name
-            loginViewModel.saveUsers(name, encryptedPassword, source, userProfile, userName)
+            loginViewModel.saveUsers(name, encryptedPassword, source)
         }
     }
 

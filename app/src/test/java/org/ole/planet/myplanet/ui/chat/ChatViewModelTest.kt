@@ -22,6 +22,7 @@ import org.ole.planet.myplanet.model.AiProvider
 import org.ole.planet.myplanet.model.ChatHistory
 import org.ole.planet.myplanet.model.Conversation
 import org.ole.planet.myplanet.model.News
+import org.ole.planet.myplanet.model.NewsShare
 import org.ole.planet.myplanet.model.TableDataUpdate
 import org.ole.planet.myplanet.model.TeamSummary
 import org.ole.planet.myplanet.model.UserEntity
@@ -62,7 +63,60 @@ class ChatViewModelTest {
         dispatcherProvider = TestDispatcherProvider(testDispatcher)
         realtimeSyncManager = mockk(relaxed = true)
         io.mockk.every { realtimeSyncManager.updatesFor("chats") } returns dataUpdateFlow
+        io.mockk.every { chatRepository.getCachedAiProviders() } returns null
         viewModel = ChatViewModel(chatRepository, userRepository, teamsRepository, voicesRepository, dispatcherProvider, realtimeSyncManager, configurationsRepository)
+    }
+
+    @Test
+    fun `restoreChat loads the user's saved conversation into the selection`() = runTest(testDispatcher) {
+        val turn = Conversation().apply { query = "What is Planet?"; response = "A learning platform" }
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns listOf(
+            ChatHistory().apply { _id = "chat1"; _rev = "2-abc"; aiProvider = "openai"; conversations = listOf(turn) }
+        )
+
+        assertTrue(viewModel.restoreChat("chat1", "shika"))
+
+        assertEquals(listOf(turn), viewModel.selectedChatHistory.value)
+        assertEquals("chat1", viewModel.selectedId.value)
+        assertEquals("2-abc", viewModel.selectedRev.value)
+        assertEquals("openai", viewModel.selectedAiProvider.value)
+    }
+
+    @Test
+    fun `restoreChat can hide the course context sent with the first question`() = runTest(testDispatcher) {
+        val first = Conversation().apply {
+            query = "[Context: Course \"Challenge course\", Step 3: \"Report\". Content: Write ![](img.png)]\n\nWhat should my report include?"
+            response = "Describe what you learned"
+        }
+        val second = Conversation().apply { query = "Thanks"; response = "You're welcome" }
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns listOf(
+            ChatHistory().apply { _id = "chat1"; conversations = listOf(first, second) }
+        )
+
+        viewModel.restoreChat("chat1", "shika", hideCourseContext = true)
+
+        assertEquals(
+            listOf("What should my report include?", "Thanks"),
+            viewModel.selectedChatHistory.value?.map { it.query }
+        )
+        assertEquals("Describe what you learned", viewModel.selectedChatHistory.value?.first()?.response)
+    }
+
+    @Test
+    fun `stripCourseContext leaves ordinary questions untouched`() {
+        assertEquals("What is [this]?", ChatViewModel.stripCourseContext("What is [this]?"))
+        assertEquals("[Context: unterminated", ChatViewModel.stripCourseContext("[Context: unterminated"))
+        assertNull(ChatViewModel.stripCourseContext(null))
+    }
+
+    @Test
+    fun `restoreChat leaves the selection empty when the conversation is not the user's`() = runTest(testDispatcher) {
+        coEvery { chatRepository.getChatHistoryForUser("shika") } returns emptyList()
+
+        assertFalse(viewModel.restoreChat("chat1", "shika"))
+
+        assertNull(viewModel.selectedChatHistory.value)
+        assertEquals("", viewModel.selectedId.value)
     }
 
     @Test
@@ -123,7 +177,7 @@ class ChatViewModelTest {
             createdDate = "2"
             updatedDate = "2"
         }
-        coEvery { userRepository.getUserById("user123") } returns user
+        coEvery { userRepository.getUserModel() } returns user
         coEvery { chatRepository.getChatHistoryForUser("Test User") } returnsMany listOf(
             listOf(firstChat),
             listOf(firstChat, secondChat)
@@ -131,7 +185,7 @@ class ChatViewModelTest {
 
         // Same wiring as ChatHistoryFragment.setupRealtimeSync: every signal reloads the list
         val job = launch(testDispatcher) {
-            viewModel.refreshChatSignal.collect { viewModel.loadChatHistoryScreenData("user123") }
+            viewModel.refreshChatSignal.collect { viewModel.loadChatHistoryScreenData() }
         }
         testScheduler.advanceUntilIdle()
         assertEquals(listOf(firstChat), viewModel.screenData.value?.chatHistory)
@@ -226,11 +280,12 @@ class ChatViewModelTest {
             createdDate = "123"
             updatedDate = "123"
         }
-        val news = News()
+        val news = NewsShare("news_1", """[{"_id":"planet1"}]""")
+        every { chatRepository.extractSharedViewInIds(listOf(news)) } returns mapOf("news_1" to setOf("planet1"))
         val team = mockk<TeamSummary>(relaxed = true)
 
-        coEvery { userRepository.getUserById("user123") } returns user
-        coEvery { voicesRepository.getPlanetNewsMessages("planet1") } returns listOf(news)
+        coEvery { userRepository.getUserModel() } returns user
+        coEvery { voicesRepository.getPlanetMessageShares("planet1") } returns listOf(news)
         coEvery { chatRepository.getChatHistoryForUser("Test User") } returns listOf(conversation)
         coEvery { teamsRepository.getTeamSummaries("user123") } returns listOf(team)
         coEvery { teamsRepository.getShareableEnterpriseSummaries("user123") } returns listOf(team)
@@ -241,9 +296,7 @@ class ChatViewModelTest {
             viewModel.screenData.collect {}
         }
 
-        viewModel.loadChatHistoryScreenData(
-            userId = "user123"
-        )
+        viewModel.loadChatHistoryScreenData()
 
         testScheduler.advanceUntilIdle()
 
@@ -253,13 +306,13 @@ class ChatViewModelTest {
 
         assertEquals(user, result.currentUser)
         assertEquals(listOf(conversation), result.chatHistory)
-        assertEquals(listOf(news), result.newsMessages)
+        assertEquals(mapOf("news_1" to setOf("planet1")), result.sharedViewInIds)
         assertEquals(listOf(team), result.shareTargets.teams)
         assertEquals(listOf(team), result.shareTargets.enterprises)
         assertEquals(team, result.shareTargets.community)
 
-        coVerify { userRepository.getUserById("user123") }
-        coVerify { voicesRepository.getPlanetNewsMessages("planet1") }
+        coVerify { userRepository.getUserModel() }
+        coVerify { voicesRepository.getPlanetMessageShares("planet1") }
         coVerify { chatRepository.getChatHistoryForUser("Test User") }
         coVerify { teamsRepository.getTeamSummaries("user123") }
 
@@ -274,7 +327,7 @@ class ChatViewModelTest {
         coEvery { chatRepository.getChatHistoryForUser(any()) } returns listOf(chat1, chat2)
         every { configurationsRepository.getCommunityConfiguration() } returns CommunityConfiguration("", "", null)
 
-        viewModel.loadChatHistoryScreenData("user123")
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
 
         viewModel.searchChats("Chat 1", isFullSearch = false, isQuestion = false)
@@ -296,14 +349,14 @@ class ChatViewModelTest {
         coEvery { chatRepository.getChatHistoryForUser(any()) } returns listOf(chat1, chat2)
         every { configurationsRepository.getCommunityConfiguration() } returns CommunityConfiguration("", "", null)
 
-        viewModel.loadChatHistoryScreenData("user123")
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
         viewModel.searchChats("Chat 1", isFullSearch = false, isQuestion = false)
         testScheduler.advanceUntilIdle()
 
         // A reload (return to the screen or a realtime update) brings in a new matching chat
         coEvery { chatRepository.getChatHistoryForUser(any()) } returns listOf(chat1, chat2, chat3)
-        viewModel.loadChatHistoryScreenData("user123")
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
 
         assertEquals(listOf("Chat 1", "Chat 1 follow-up"), viewModel.filteredChats.value.map { it.title })
@@ -317,14 +370,14 @@ class ChatViewModelTest {
         coEvery { chatRepository.getChatHistoryForUser(any()) } returns listOf(chat1, chat2)
         every { configurationsRepository.getCommunityConfiguration() } returns CommunityConfiguration("", "", null)
 
-        viewModel.loadChatHistoryScreenData("user123")
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
         viewModel.searchChats("Chat 1", isFullSearch = true, isQuestion = true)
         testScheduler.advanceUntilIdle()
 
         // A fresh ChatHistoryFragment pushes its empty search box before its reload lands
         viewModel.searchChats("", isFullSearch = false, isQuestion = false)
-        viewModel.loadChatHistoryScreenData("user123")
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
 
         assertEquals(listOf("Chat 1", "Chat 2"), viewModel.filteredChats.value.map { it.title })
@@ -337,21 +390,20 @@ class ChatViewModelTest {
             createdDate = "123"
             updatedDate = "123"
         }
-        val news = News()
+        val news = NewsShare("news_1", """[{"_id":"planet1"}]""")
+        every { chatRepository.extractSharedViewInIds(listOf(news)) } returns mapOf("news_1" to setOf("planet1"))
 
-        coEvery { userRepository.getUserById("user123") } returns cachedUser
+        coEvery { userRepository.getUserModel() } returns cachedUser
         coEvery { cachedUser.planetCode } returns "planet2"
         coEvery { cachedUser.name } returns "Cached User"
-        coEvery { voicesRepository.getPlanetNewsMessages("planet2") } returns listOf(news)
+        coEvery { voicesRepository.getPlanetMessageShares("planet2") } returns listOf(news)
         coEvery { chatRepository.getChatHistoryForUser("Cached User") } returns listOf(conversation)
         coEvery { teamsRepository.getTeamSummaries(any()) } returns emptyList()
         coEvery { teamsRepository.getShareableEnterpriseSummaries(any()) } returns emptyList()
         every { configurationsRepository.getCommunityConfiguration() } returns CommunityConfiguration("parent1", "community1", null)
 
         // First call to populate cache
-        viewModel.loadChatHistoryScreenData(
-            userId = "user123"
-        )
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
 
         // Clear mocks to verify cache usage
@@ -362,9 +414,7 @@ class ChatViewModelTest {
         }
 
         // Second call should use cache
-        viewModel.loadChatHistoryScreenData(
-            userId = "user123"
-        )
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
 
         val result = viewModel.screenData.value
@@ -373,10 +423,46 @@ class ChatViewModelTest {
 
         assertEquals(cachedUser, result.currentUser)
         assertEquals(listOf(conversation), result.chatHistory)
-        assertEquals(listOf(news), result.newsMessages)
+        assertEquals(mapOf("news_1" to setOf("planet1")), result.sharedViewInIds)
 
-        coVerify(exactly = 0) { userRepository.getUserById(any()) }
+        coVerify(exactly = 0) { userRepository.getUserModel() }
         coVerify(exactly = 0) { teamsRepository.getTeamSummaries(any()) }
+
+        job.cancel()
+    }
+
+    @Test
+    fun `loadChatHistoryScreenData with a null current user still produces screen data`() = runTest {
+        val conversation = ChatHistory().apply {
+            createdDate = "123"
+            updatedDate = "123"
+        }
+        val news = NewsShare("news_1", """[{"_id":"planet1"}]""")
+        every { chatRepository.extractSharedViewInIds(listOf(news)) } returns mapOf("news_1" to setOf("planet1"))
+
+        coEvery { userRepository.getUserModel() } returns null
+        coEvery { voicesRepository.getPlanetMessageShares(null) } returns listOf(news)
+        coEvery { chatRepository.getChatHistoryForUser(null) } returns listOf(conversation)
+        coEvery { teamsRepository.getTeamSummaries(null) } returns emptyList()
+        coEvery { teamsRepository.getShareableEnterpriseSummaries(null) } returns emptyList()
+        every { configurationsRepository.getCommunityConfiguration() } returns CommunityConfiguration("parent1", "community1", null)
+
+        val job = launch(testDispatcher) {
+            viewModel.screenData.collect {}
+        }
+
+        viewModel.loadChatHistoryScreenData()
+        testScheduler.advanceUntilIdle()
+
+        val result = viewModel.screenData.value
+        org.junit.Assert.assertNotNull(result)
+        result!!
+
+        assertNull(result.currentUser)
+        assertEquals(listOf(conversation), result.chatHistory)
+        assertEquals(mapOf("news_1" to setOf("planet1")), result.sharedViewInIds)
+
+        coVerify { userRepository.getUserModel() }
 
         job.cancel()
     }
@@ -385,10 +471,10 @@ class ChatViewModelTest {
     fun `two consecutive loadChatHistoryScreenData calls read getCommunityConfiguration twice`() = runTest {
         every { configurationsRepository.getCommunityConfiguration() } returns CommunityConfiguration("parent1", "community1", null)
 
-        viewModel.loadChatHistoryScreenData("user123")
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
 
-        viewModel.loadChatHistoryScreenData("user123")
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
 
         verify(exactly = 2) { configurationsRepository.getCommunityConfiguration() }
@@ -559,16 +645,16 @@ class ChatViewModelTest {
     @Test
     fun `both news and chat history reads start concurrently before either completes`() = runTest {
         val user = UserEntity(_id = "user123", planetCode = "planet1", name = "Test User")
-        coEvery { userRepository.getUserById("user123") } returns user
+        coEvery { userRepository.getUserModel() } returns user
         every { configurationsRepository.getCommunityConfiguration() } returns CommunityConfiguration("parent1", "community1", null)
 
-        val newsGate = CompletableDeferred<List<News>>()
+        val newsGate = CompletableDeferred<List<NewsShare>>()
         val historyGate = CompletableDeferred<List<ChatHistory>>()
 
         var newsStarted = false
         var historyStarted = false
 
-        coEvery { voicesRepository.getPlanetNewsMessages("planet1") } coAnswers {
+        coEvery { voicesRepository.getPlanetMessageShares("planet1") } coAnswers {
             newsStarted = true
             newsGate.await()
         }
@@ -577,7 +663,7 @@ class ChatViewModelTest {
             historyGate.await()
         }
 
-        viewModel.loadChatHistoryScreenData("user123")
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
 
         assertTrue(newsStarted)
@@ -593,11 +679,11 @@ class ChatViewModelTest {
     @Test
     fun `exception in one read is retried by RetryUtils and does not cancel viewModelScope`() = runTest {
         val user = UserEntity(_id = "user123", planetCode = "planet1", name = "Test User")
-        coEvery { userRepository.getUserById("user123") } returns user
+        coEvery { userRepository.getUserModel() } returns user
         every { configurationsRepository.getCommunityConfiguration() } returns CommunityConfiguration("parent1", "community1", null)
 
         var attemptCount = 0
-        coEvery { voicesRepository.getPlanetNewsMessages("planet1") } coAnswers {
+        coEvery { voicesRepository.getPlanetMessageShares("planet1") } coAnswers {
             attemptCount++
             if (attemptCount <= 3) {
                 throw RuntimeException("Temporary read failure")
@@ -607,16 +693,148 @@ class ChatViewModelTest {
         }
         coEvery { chatRepository.getChatHistoryForUser("Test User") } returns emptyList()
 
-        viewModel.loadChatHistoryScreenData("user123")
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
 
         assertEquals(3, attemptCount)
         assertNull(viewModel.screenData.value)
 
-        viewModel.loadChatHistoryScreenData("user123")
+        viewModel.loadChatHistoryScreenData()
         testScheduler.advanceUntilIdle()
 
         assertEquals(4, attemptCount)
         org.junit.Assert.assertNotNull(viewModel.screenData.value)
+    }
+
+    @Test
+    fun `sendChat keeps the request alive and reports the result through chatRequest`() = runTest(testDispatcher) {
+        val aiProvider = AiProvider("model1", "provider1")
+        val reply = CompletableDeferred<ChatResult>()
+        coEvery { chatRepository.sendNewChatRequest("hi", "User", aiProvider, "Course \"Intro\"", any()) } coAnswers { reply.await() }
+
+        assertTrue(viewModel.sendChat("hi", "Course \"Intro\"", "User", aiProvider, "", "", refreshRev = false))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val sending = viewModel.chatRequest.value as ChatRequestState.Sending
+        assertEquals("hi", sending.query)
+        assertFalse(viewModel.sendChat("again", null, "User", aiProvider, "", "", refreshRev = false))
+
+        val success = ChatResult.Success("hello", "chat1", "1-a")
+        reply.complete(success)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val done = viewModel.chatRequest.value as ChatRequestState.Done
+        assertEquals(sending.requestId, done.requestId)
+        assertEquals("hi", done.query)
+        assertEquals(success, done.result)
+
+        viewModel.consumeChatResult(done.requestId)
+        assertEquals(ChatRequestState.Idle, viewModel.chatRequest.value)
+        coVerify(exactly = 1) { chatRepository.sendNewChatRequest("hi", "User", aiProvider, "Course \"Intro\"", any()) }
+    }
+
+    @Test
+    fun `sendChat continues with the latest rev and falls back to the known rev`() = runTest(testDispatcher) {
+        val aiProvider = AiProvider("model1", "provider1")
+        coEvery { chatRepository.getLatestRev("chat1") } throws RuntimeException("offline")
+        coEvery { chatRepository.sendContinueChatRequest(any(), any(), any(), any(), any(), any()) } returns ChatResult.Success("r", "chat1", "3-c")
+
+        viewModel.sendChat("q", null, "User", aiProvider, "chat1", "2-b", refreshRev = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { chatRepository.sendContinueChatRequest("q", "User", aiProvider, "chat1", "2-b", any()) }
+        assertTrue(viewModel.chatRequest.value is ChatRequestState.Done)
+    }
+
+    @Test
+    fun `sendChat turns an exception into an error result`() = runTest(testDispatcher) {
+        val aiProvider = AiProvider("model1", "provider1")
+
+        viewModel.sendChat("q", null, "User", aiProvider, "", "", refreshRev = false) {
+            throw IllegalStateException("no server")
+        }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val done = viewModel.chatRequest.value as ChatRequestState.Done
+        assertEquals(ChatResult.Error("no server"), done.result)
+    }
+
+    @Test
+    fun `fetchAiProviders shows the saved list at once and refreshes it without loading`() = runTest(testDispatcher) {
+        val fresh = CompletableDeferred<Map<String, Boolean>?>()
+        io.mockk.every { chatRepository.getCachedAiProviders() } returns mapOf("openai" to true)
+        coEvery { chatRepository.fetchAiProviders("https://example.com") } coAnswers { fresh.await() }
+
+        viewModel.fetchAiProviders("https://example.com")
+
+        assertEquals(mapOf("openai" to true), viewModel.aiProviders.value)
+        assertFalse(viewModel.aiProvidersLoading.value)
+
+        fresh.complete(mapOf("openai" to true, "gemini" to true))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(mapOf("openai" to true, "gemini" to true), viewModel.aiProviders.value)
+        assertFalse(viewModel.aiProvidersLoading.value)
+    }
+
+    @Test
+    fun `fetchAiProviders keeps the saved list when the refresh fails`() = runTest(testDispatcher) {
+        io.mockk.every { chatRepository.getCachedAiProviders() } returns mapOf("openai" to true)
+        coEvery { chatRepository.fetchAiProviders(any()) } returns null
+
+        viewModel.fetchAiProviders("https://example.com")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(mapOf("openai" to true), viewModel.aiProviders.value)
+        assertFalse(viewModel.aiProvidersError.value)
+    }
+
+    @Test
+    fun `fetchAiProviders without a saved list loads and reports a failure`() = runTest(testDispatcher) {
+        val fresh = CompletableDeferred<Map<String, Boolean>?>()
+        coEvery { chatRepository.fetchAiProviders(any()) } coAnswers { fresh.await() }
+
+        viewModel.fetchAiProviders("https://example.com")
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.aiProvidersLoading.value)
+
+        fresh.complete(null)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.aiProvidersLoading.value)
+        assertTrue(viewModel.aiProvidersError.value)
+    }
+
+    @Test
+    fun `fetchAiProviders refreshes once`() = runTest(testDispatcher) {
+        coEvery { chatRepository.fetchAiProviders(any()) } returns mapOf("openai" to true)
+
+        viewModel.fetchAiProviders("https://example.com")
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.fetchAiProviders("https://example.com")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { chatRepository.fetchAiProviders(any()) }
+    }
+
+    @Test
+    fun `sendChat carries the streamed reply so far in Sending`() = runTest(testDispatcher) {
+        val aiProvider = AiProvider("openai", "gpt")
+        val reply = CompletableDeferred<ChatResult>()
+        coEvery { chatRepository.sendNewChatRequest("hi", "User", aiProvider, null, any()) } coAnswers {
+            arg<(String) -> Unit>(4).invoke("Hel")
+            arg<(String) -> Unit>(4).invoke("Hello")
+            reply.await()
+        }
+
+        viewModel.sendChat("hi", null, "User", aiProvider, "", "", refreshRev = false)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Hello", (viewModel.chatRequest.value as ChatRequestState.Sending).reply)
+
+        reply.complete(ChatResult.Success("Hello", "chat1", "1-a"))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.chatRequest.value is ChatRequestState.Done)
     }
 }

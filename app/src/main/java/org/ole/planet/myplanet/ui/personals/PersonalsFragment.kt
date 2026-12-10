@@ -51,7 +51,7 @@ class PersonalsFragment : BaseBindingFragment<FragmentMyPersonalsBinding>(Fragme
         collectLatestWhenStarted(viewModel.uploadState) { state ->
             when (state) {
                 is UploadState.Loading -> {
-                    pg.setText("Please wait...")
+                    pg.setText(getString(R.string.please_wait))
                     pg.show()
                 }
                 is UploadState.Success -> {

@@ -18,7 +18,9 @@ import org.ole.planet.myplanet.data.room.dao.NewsDao
 import org.ole.planet.myplanet.data.room.dao.NewsLogDao
 import org.ole.planet.myplanet.data.room.dao.RemovedLogDao
 import org.ole.planet.myplanet.di.PlainGson
+import org.ole.planet.myplanet.model.MyCourse
 import org.ole.planet.myplanet.model.News
+import org.ole.planet.myplanet.model.NewsShare
 import org.ole.planet.myplanet.model.RemovedLog
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.services.SharedPrefManager
@@ -37,7 +39,7 @@ class VoicesRepositoryImpl @Inject constructor(
     private val newsLogDao: NewsLogDao,
     private val removedLogDao: RemovedLogDao
 ) : VoicesRepository {
-    private val concatenatedLinks = ArrayList<String>()
+    private val concatenatedLinks = LinkedHashSet<String>()
 
     override suspend fun getNewsForUpload(): List<NewsUploadData> {
         val pendingNews = newsDao.getPendingUploads()
@@ -175,9 +177,7 @@ class VoicesRepositoryImpl @Inject constructor(
             }
             .map { allNews ->
                 allNews.mapNotNull { news ->
-                    news.viewIn?.takeIf { it.isNotEmpty() }?.let { s ->
-                        news.parsedViewIn = try { gson.fromJson(s, JsonArray::class.java) } catch (_: Exception) { null }
-                    }
+                    news.preParse()
 
                     if (isVisibleToUser(news, userIdentifier)) {
                         news.sortDate = news.calculateSortDate()
@@ -207,6 +207,7 @@ class VoicesRepositoryImpl @Inject constructor(
                             o.reactions == n.reactions
                 }
             }
+            .map { list -> list.onEach { it.preParse() } }
             .flowOn(dispatcherProvider.default)
     }
 
@@ -360,7 +361,8 @@ class VoicesRepositoryImpl @Inject constructor(
     override suspend fun editPost(newsId: String, message: String, imagesToRemove: Set<String>, newImages: List<String>?): News? {
         if (message.isEmpty()) return null
         val news = newsDao.getById(newsId) ?: return null
-        val urls = (news.imageUrls ?: emptyList()).toMutableList()
+        val originalUrls = news.imageUrls ?: emptyList()
+        val urls = originalUrls.toMutableList()
         if (imagesToRemove.isNotEmpty()) {
             val updatedUrls = urls.filter { imageUrlJson ->
                 try {
@@ -375,6 +377,7 @@ class VoicesRepositoryImpl @Inject constructor(
             urls.addAll(updatedUrls)
         }
         newImages?.let { urls.addAll(it) }
+        if (message == news.message?.trim() && urls == originalUrls) return news
         news.imageUrls = urls
         news.updateMessage(message)
         news.isUpdated = true
@@ -382,11 +385,11 @@ class VoicesRepositoryImpl @Inject constructor(
         return newsDao.getById(newsId)
     }
 
-    override suspend fun getPlanetNewsMessages(planetCode: String?): List<News> {
+    override suspend fun getPlanetMessageShares(planetCode: String?): List<NewsShare> {
         if (planetCode.isNullOrEmpty()) {
             return emptyList()
         }
-        return newsDao.getPlanetMessages(planetCode)
+        return newsDao.getPlanetMessageShares(planetCode)
     }
 
     private suspend fun deleteNewsRows(ids: List<String>) {
@@ -455,7 +458,7 @@ class VoicesRepositoryImpl @Inject constructor(
         news.messagePlanetCode = GsonUtils.getString("messagePlanetCode", doc)
         news.replyTo = GsonUtils.getString("replyTo", doc)
         news.parentCode = GsonUtils.getString("parentCode", doc)
-        val user = GsonUtils.getJsonObject("user", doc)
+        val user = UserEntity.stripCredentials(GsonUtils.getJsonObject("user", doc))
         news.user = plainGson.toJson(user)
         news.userId = GsonUtils.getString("_id", user)
         news.userName = GsonUtils.getString("name", user)
@@ -522,7 +525,7 @@ class VoicesRepositoryImpl @Inject constructor(
         `object`.add("images", news.imagesArray)
         `object`.add("labels", news.labelsArray)
         news.reactions?.let { `object`.add("reactions", news.reactionsJson) }
-        `object`.add("user", plainGson.fromJson(news.user, JsonObject::class.java))
+        `object`.add("user", plainGson.fromJson(news.user, JsonObject::class.java)?.let(UserEntity::stripCredentials))
         val newsObject = JsonObject()
         newsObject.addProperty("_id", news.newsId)
         newsObject.addProperty("_rev", news.newsRev)
@@ -551,45 +554,42 @@ class VoicesRepositoryImpl @Inject constructor(
     }
 
     private fun saveConcatenatedLinksToPrefs() {
-        val existingJsonLinks = sharedPrefManager.getConcatenatedLinks()
-        val existingConcatenatedLinks = if (existingJsonLinks != null) {
-            LinkedHashSet(plainGson.fromJson(existingJsonLinks, Array<String>::class.java).toList())
-        } else {
-            LinkedHashSet()
+        synchronized(MyCourse.concatenatedLinksPrefLock) {
+            val linksToProcess: List<String>
+            synchronized(concatenatedLinks) {
+                linksToProcess = concatenatedLinks.toList()
+            }
+            if (linksToProcess.isEmpty()) return
+            val existingJsonLinks = sharedPrefManager.getConcatenatedLinks()
+            val existingConcatenatedLinks = if (existingJsonLinks != null) {
+                LinkedHashSet(plainGson.fromJson(existingJsonLinks, Array<String>::class.java).toList())
+            } else {
+                LinkedHashSet()
+            }
+            existingConcatenatedLinks.addAll(linksToProcess)
+            val jsonConcatenatedLinks = plainGson.toJson(existingConcatenatedLinks)
+            sharedPrefManager.setConcatenatedLinks(jsonConcatenatedLinks)
+            synchronized(concatenatedLinks) {
+                concatenatedLinks.removeAll(linksToProcess.toSet())
+            }
         }
-        val linksToProcess: List<String>
-        synchronized(concatenatedLinks) {
-            linksToProcess = concatenatedLinks.toList()
-        }
-        existingConcatenatedLinks.addAll(linksToProcess)
-        val jsonConcatenatedLinks = plainGson.toJson(existingConcatenatedLinks)
-        sharedPrefManager.setConcatenatedLinks(jsonConcatenatedLinks)
     }
 
     override suspend fun countTeamChats(teamId: String): Long {
         return newsDao.countTeamChats(teamId)
     }
 
-    override suspend fun countTopLevelByTeam(teamId: String): Long {
-        return newsDao.countTopLevelByTeam(teamId, teamIdPattern(teamId))
+    override suspend fun countTopLevelByTeam(teamId: String, excludedUserId: String?): Long {
+        return if (excludedUserId.isNullOrBlank()) {
+            newsDao.countTopLevelByTeam(teamId, teamIdPattern(teamId))
+        } else {
+            newsDao.countTopLevelByTeamExcludingUser(teamId, teamIdPattern(teamId), excludedUserId)
+        }
     }
 
-    override suspend fun countTopLevelByTeams(teamIds: List<String>): Map<String, Long> {
+    override suspend fun countTopLevelByTeams(teamIds: List<String>, excludedUserId: String?): Map<String, Long> {
         if (teamIds.isEmpty()) return emptyMap()
-        val counts = teamIds.associateWith { 0L }.toMutableMap()
-        val patterns = teamIds.map { it to "\"_id\":\"$it\"" }
-        newsDao.getTopLevelTeamMembership(teamIds).forEach { row ->
-            val isTeamsViewable = row.viewableBy.equals("teams", ignoreCase = true)
-            patterns.forEach { (teamId, pattern) ->
-                val matchesViewable = isTeamsViewable &&
-                    row.viewableId.equals(teamId, ignoreCase = true)
-                val matchesViewIn = row.viewIn?.contains(pattern, ignoreCase = true) == true
-                if (matchesViewable || matchesViewIn) {
-                    counts[teamId] = (counts[teamId] ?: 0L) + 1L
-                }
-            }
-        }
-        return counts
+        return teamIds.distinct().associateWith { countTopLevelByTeam(it, excludedUserId) }
     }
 
     override suspend fun getPendingNewsLogUploads(): List<org.ole.planet.myplanet.model.NewsLog> {

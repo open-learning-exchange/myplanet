@@ -1,11 +1,10 @@
 package org.ole.planet.myplanet.ui.voices
 
 import android.annotation.SuppressLint
-import android.app.Dialog
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import android.text.Spanned
-import android.text.TextUtils
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -17,22 +16,27 @@ import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toDrawable
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.github.chrisbanes.photoview.PhotoView
-import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import io.noties.markwon.image.AsyncDrawableScheduler
 import java.io.File
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.callback.OnChatItemClickListener
 import org.ole.planet.myplanet.callback.OnNewsItemClickListener
 import org.ole.planet.myplanet.databinding.RowNewsBinding
 import org.ole.planet.myplanet.model.ChatMessage
-import org.ole.planet.myplanet.model.Conversation
 import org.ole.planet.myplanet.model.MyLibrary
 import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.model.UserEntity
@@ -41,10 +45,10 @@ import org.ole.planet.myplanet.services.VoicesLabelManager
 import org.ole.planet.myplanet.ui.chat.ChatAdapter
 import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.DiffUtils
-import org.ole.planet.myplanet.utils.EdgeToEdgeUtils
 import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.GsonUtils
 import org.ole.planet.myplanet.utils.ImageUtils
+import org.ole.planet.myplanet.utils.ImageViewerUtils
 import org.ole.planet.myplanet.utils.MarkdownUtils.parseMarkdown
 import org.ole.planet.myplanet.utils.MarkdownUtils.prependBaseUrlToImages
 import org.ole.planet.myplanet.utils.MarkdownUtils.setMarkdownText
@@ -69,7 +73,8 @@ class VoicesAdapter(
     private val onAnimateTyping: (String, (String) -> Unit, () -> Unit) -> (() -> Unit),
     private val labelManager: VoicesLabelManager,
     private val voicesEditor: VoicesEditor,
-    private val leadersList: List<UserEntity>
+    private val leadersList: List<UserEntity>,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ListAdapter<News, RecyclerView.ViewHolder>(
     DiffUtils.itemCallback<News>(
         areItemsTheSame = { oldItem, newItem ->
@@ -120,7 +125,7 @@ class VoicesAdapter(
             // Every field checked in areContentsTheSame is covered by the buckets above.
             // If payloads is empty here, it means a future field was added to areContentsTheSame
             // without a corresponding bucket. We MUST return null to trigger a full rebind to prevent stale UI.
-            if (payloads.isNotEmpty()) payloads else null
+            payloads.ifEmpty { null }
         }
     )
 ) {
@@ -136,6 +141,7 @@ class VoicesAdapter(
         const val PAYLOAD_IMAGES_CHANGED = "PAYLOAD_IMAGES_CHANGED"
         const val PAYLOAD_VIEW_IN_CHANGED = "PAYLOAD_VIEW_IN_CHANGED"
         const val PAYLOAD_REACTIONS_CHANGED = "PAYLOAD_REACTIONS_CHANGED"
+        const val PAYLOAD_RESOURCE_DOWNLOADED = "PAYLOAD_RESOURCE_DOWNLOADED"
     }
 
     private data class RowState(
@@ -191,6 +197,9 @@ class VoicesAdapter(
     }
 
     private val externalFilesDir = FileUtils.getExternalFilesDir(context)
+    private val thumbnailSize120 by lazy { context.resources.getDimensionPixelSize(R.dimen.image_thumbnail_size_120) }
+    private val thumbnailSize100 by lazy { context.resources.getDimensionPixelSize(R.dimen.image_thumbnail_size_100) }
+    private val thumbnailMarginPx by lazy { (4 * context.resources.displayMetrics.density).toInt() }
     private var listener: OnNewsItemClickListener? = null
     private var imageList: List<String>? = null
     private var fromLogin = false
@@ -202,6 +211,10 @@ class VoicesAdapter(
     private val replyCountCache = mutableMapOf<String, Int>()
     private val userIdPositions = mutableMapOf<String, MutableList<Int>>()
     private var _isTeamLeader: Boolean? = null
+    private val imageOnDisk = mutableMapOf<String, Boolean>()
+    private val pendingImageChecks = linkedSetOf<String>()
+    private var imageCheckScope: CoroutineScope? = null
+    private var imageCheckJob: Job? = null
 
     init {
         fetchTeamLeaderStatus()
@@ -337,6 +350,11 @@ class VoicesAdapter(
                         setMessageAndDate(holder, news, sharedTeamName)
                     }
                     PAYLOAD_REACTIONS_CHANGED -> showReactions(holder, news)
+                    PAYLOAD_RESOURCE_DOWNLOADED -> {
+                        loadImage(holder.binding, news)
+                        val sharedTeamName = news.parsedSharedTeamName ?: GsonUtils.extractSharedTeamName(news)
+                        setMessageAndDate(holder, news, sharedTeamName)
+                    }
                 }
             }
         }
@@ -398,6 +416,16 @@ class VoicesAdapter(
             notifyItemChanged(0, PAYLOAD_REPLY_COUNT)
         }
         listener?.onDataChanged()
+    }
+
+    fun onResourceDownloaded(resourceId: String) {
+        if (resourceId.isEmpty()) return
+        imageOnDisk.keys.removeAll { it.substringBefore('/') == resourceId }
+        currentList.forEachIndexed { index, news ->
+            val referenced = news.images?.contains(resourceId) == true ||
+                news.message?.contains("resources/$resourceId/") == true
+            if (referenced) safeNotifyItemChanged(index, PAYLOAD_RESOURCE_DOWNLOADED)
+        }
     }
 
     fun updateReplyBadge(newsId: String?) {
@@ -473,8 +501,13 @@ class VoicesAdapter(
     }
 
     private fun setMessageAndDate(holder: VoicesViewHolder, news: News, sharedTeamName: String) {
-        val markdownContentWithLocalPaths = prependBaseUrlToImages(
+        val withoutAttachments = VoicesAdapterHelper.stripAttachedImages(
             news.message,
+            VoicesAdapterHelper.attachedResourceIds(news.imagesArray)
+        )
+        val message = VoicesAdapterHelper.stripUnavailableImages(withoutAttachments, ::isImageAvailable)
+        val markdownContentWithLocalPaths = prependBaseUrlToImages(
+            message,
             "file://$externalFilesDir/ole/",
             600,
             350
@@ -492,6 +525,41 @@ class VoicesAdapter(
                 "${formatDate(news.time)} | Shared from $sharedTeamName"
             }
         holder.binding.tvEdited.visibility = if (news.isEdited) View.VISIBLE else View.GONE
+    }
+
+    private fun isImageAvailable(resourcePath: String): Boolean {
+        imageOnDisk[resourcePath]?.let { return it }
+        if (pendingImageChecks.add(resourcePath)) scheduleImageChecks()
+        return false
+    }
+
+    private fun scheduleImageChecks() {
+        if (imageCheckJob?.isActive == true) return
+        val scope = imageCheckScope ?: return
+        imageCheckJob = scope.launch {
+            while (pendingImageChecks.isNotEmpty()) {
+                val batch = pendingImageChecks.toList()
+                val results = withContext(ioDispatcher) { batch.associateWith(::isImageOnDisk) }
+                pendingImageChecks.removeAll(batch.toSet())
+                imageOnDisk.putAll(results)
+                val found = results.filterValues { it }.keys
+                if (found.isNotEmpty()) notifyRowsReferencingImages(found)
+            }
+        }
+    }
+
+    private fun notifyRowsReferencingImages(paths: Set<String>) {
+        currentList.forEachIndexed { index, news ->
+            val message = news.message ?: return@forEachIndexed
+            if (paths.any { message.contains("resources/$it") }) {
+                safeNotifyItemChanged(index, PAYLOAD_RESOURCE_DOWNLOADED)
+            }
+        }
+    }
+
+    private fun isImageOnDisk(resourcePath: String): Boolean {
+        val base = externalFilesDir ?: return false
+        return File(base, "ole/$resourcePath").isFile || File(base, "ole/${Uri.decode(resourcePath)}").isFile
     }
 
     private fun setMessageMarkdown(textView: TextView, news: News, markdown: String) {
@@ -527,31 +595,20 @@ class VoicesAdapter(
 
         if (canEdit(news)) {
             holder.binding.imgEdit.setOnClickListener {
-                onEditAction {
-                    VoicesActions.showEditAlert(
-                        context,
-                        news.id,
-                        true,
-                        currentUser,
-                        listener,
-                        holder,
-                        voicesEditor,
-                        { h, updatedNews, pos ->
-                            val targetNews = updatedNews ?: news
-                            preParseNews(targetNews)
-                            if (pos in 0 until itemCount) {
-                                val newList = currentList.toMutableList()
-                                newList[pos] = targetNews
-                                submitList(newList) {
-                                    safeNotifyItemChanged(pos, PAYLOAD_EDIT_ACTION)
-                                }
-                            } else {
-                                showReplyButton(h, targetNews, pos)
-                                safeNotifyItemChanged(pos, PAYLOAD_EDIT_ACTION)
-                            }
-                        },
-                        onEditAction
-                    )
+                VoicesComposeFragment.show(listener, news.id, isEdit = true) { updatedNews ->
+                    val targetNews = updatedNews ?: news
+                    val pos = holder.bindingAdapterPosition
+                    preParseNews(targetNews)
+                    if (pos in 0 until itemCount) {
+                        val newList = currentList.toMutableList()
+                        newList[pos] = targetNews
+                        submitList(newList) {
+                            safeNotifyItemChanged(pos, PAYLOAD_EDIT_ACTION)
+                        }
+                    } else {
+                        showReplyButton(holder, targetNews, pos)
+                        safeNotifyItemChanged(pos, PAYLOAD_EDIT_ACTION)
+                    }
                 }
             }
         } else {
@@ -615,72 +672,11 @@ class VoicesAdapter(
         super.submitList(prepareSubmitList(children))
     }
 
-    private fun parseViewIn(viewIn: String?): JsonArray? {
-        if (TextUtils.isEmpty(viewIn)) return null
-        return try {
-            GsonUtils.gson.fromJson(viewIn, JsonArray::class.java)
-        } catch (e: Exception) {
-            Log.w(TAG, "parseViewIn failed", e)
-            null
-        }
-    }
-
-    private fun parseConversations(conversations: String?): List<Conversation>? {
-        if (conversations.isNullOrEmpty()) return null
-        return try {
-            GsonUtils.gson.fromJson(conversations, Array<Conversation>::class.java).toList()
-        } catch (e: Exception) {
-            Log.w(TAG, "parseConversations failed", e)
-            null
-        }
-    }
-
-    private fun parseImageUrls(imageUrls: List<String>?): List<JsonObject>? {
-        if (imageUrls.isNullOrEmpty()) return null
-        return try {
-            imageUrls.map { GsonUtils.gson.fromJson(it, JsonObject::class.java) }
-        } catch (e: Exception) {
-            Log.w(TAG, "parseImageUrls failed", e)
-            null
-        }
-    }
-
     private fun preParseNews(news: News?) {
-        news?.let {
-            try {
-                if ((it.parsedViewIn == null || it.rawViewIn != it.viewIn) && !TextUtils.isEmpty(it.viewIn)) {
-                    val parsed = parseViewIn(it.viewIn)
-                    if (parsed != null) {
-                        it.parsedViewIn = parsed
-                        it.rawViewIn = it.viewIn
-                    }
-                }
-                if ((it.parsedConversations == null || it.rawConversations != it.conversations) && !it.conversations.isNullOrEmpty()) {
-                    val parsed = parseConversations(it.conversations)
-                    if (parsed != null) {
-                        it.parsedConversations = parsed
-                        it.rawConversations = it.conversations
-                    }
-                }
-
-                val currentImageUrls = it.imageUrls?.toList()
-                if (it.rawImageUrls != currentImageUrls) {
-                    if (!currentImageUrls.isNullOrEmpty()) {
-                        val parsed = parseImageUrls(currentImageUrls)
-                        if (parsed != null) {
-                            it.parsedImageUrls = parsed
-                            it.rawImageUrls = currentImageUrls
-                        }
-                    } else {
-                        it.parsedImageUrls = null
-                        it.rawImageUrls = null
-                    }
-                }
-                it.parsedSharedTeamName = GsonUtils.extractSharedTeamName(it)
-            } catch (e: Exception) {
-                // Catch any parsing exceptions so one bad row doesn't break submitList
-                Log.w(TAG, "preParseNews failed", e)
-            }
+        try {
+            news?.preParse()
+        } catch (e: Exception) {
+            Log.w(TAG, "preParseNews failed", e)
         }
     }
 
@@ -743,7 +739,7 @@ class VoicesAdapter(
     }
 
     private fun applyReplyCount(binding: RowNewsBinding, replyCount: Int, position: Int) {
-        binding.btnShowReply.text = context.getString(R.string.reply_count_format, replyCount)
+        binding.btnShowReply.text = context.resources.getQuantityString(R.plurals.reply_count, replyCount, replyCount)
         binding.btnShowReply.setTextColor(context.getColor(R.color.daynight_textColor))
         val visible = replyCount > 0 && !(position == 0 && parentNews != null) && canReply()
         binding.btnShowReply.visibility = if (visible) View.VISIBLE else View.GONE
@@ -794,19 +790,7 @@ class VoicesAdapter(
         if (shouldShowReplyButton()) {
             viewHolder.binding.btnReply.visibility = if (nonTeamMember) View.GONE else View.VISIBLE
             viewHolder.binding.btnReply.setOnClickListener {
-                onEditAction {
-                    VoicesActions.showEditAlert(
-                        context,
-                        finalNews?.id,
-                        false,
-                        currentUser,
-                        listener,
-                        viewHolder,
-                        voicesEditor,
-                        { _, _, _ -> },
-                        onEditAction
-                    )
-                }
+                VoicesComposeFragment.show(listener, finalNews?.id, isEdit = false)
             }
         } else {
             viewHolder.binding.btnReply.visibility = View.GONE
@@ -987,9 +971,6 @@ class VoicesAdapter(
         }
     }
 
-    // Notifying the adapter while the RecyclerView is laying out/scrolling throws
-    // IllegalStateException. Async callbacks (user fetch, edit, etc.) can resolve
-    // synchronously during onBindViewHolder, so defer the notify to the RV handler.
     private fun safeNotifyItemChanged(position: Int, payload: Any) {
         if (position < 0) return
         val rv = recyclerView
@@ -1005,13 +986,23 @@ class VoicesAdapter(
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         this.recyclerView = recyclerView
+        imageCheckScope = MainScope()
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
         this.recyclerView = null
+        imageCheckScope?.cancel()
+        imageCheckScope = null
+        imageCheckJob = null
+        pendingImageChecks.clear()
         userCache.clear()
         fetchingUserIds.clear()
+    }
+
+    override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
+        super.onViewAttachedToWindow(holder)
+        if (holder is VoicesViewHolder) AsyncDrawableScheduler.schedule(holder.binding.tvMessage)
     }
 
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
@@ -1056,17 +1047,17 @@ class VoicesAdapter(
         val imagesToLoad = news?.imagesArray
         imagesToLoad?.let { imagesArray ->
             val size = imagesArray.size()
-            if (!imagesArray.isEmpty()) {
+            if (!imagesArray.isEmpty) {
                 if (size == 1) {
                     val ob = imagesArray[0]?.asJsonObject
                     val resourceId = GsonUtils.getString("resourceId", ob)
-                    loadLibraryImage(binding, resourceId, imageBindToken)
+                    loadLibraryImage(binding, resourceId, GsonUtils.getString("filename", ob), imageBindToken)
                 } else {
                     binding.llNewsImages.visibility = View.VISIBLE
                     for (i in 0 until size) {
                         val ob = imagesArray[i]?.asJsonObject
                         val resourceId = GsonUtils.getString("resourceId", ob)
-                        addLibraryImageToContainer(binding, resourceId, imageBindToken)
+                        addLibraryImageToContainer(binding, resourceId, GsonUtils.getString("filename", ob), imageBindToken)
                     }
                 }
             }
@@ -1094,19 +1085,19 @@ class VoicesAdapter(
     private fun loadSingleImage(binding: RowNewsBinding, path: String?) {
         if (path == null) return
         val file = File(path)
-        val size = binding.imgNews.context.resources.getDimensionPixelSize(R.dimen.image_thumbnail_size_120)
+        val size = thumbnailSize120
         loadGlideImage(file, binding.imgNews, size)
         binding.imgNews.visibility = View.VISIBLE
         binding.imgNews.setOnClickListener {
-            showZoomableImage(it.context, path)
+            ImageViewerUtils.showZoomableImage(it.context, path)
         }
     }
 
     private fun addImageToContainer(binding: RowNewsBinding, path: String?) {
         if (path == null) return
         val imageView = ImageView(context)
-        val size = context.resources.getDimensionPixelSize(R.dimen.image_thumbnail_size_100)
-        val margin = (4 * context.resources.displayMetrics.density).toInt()
+        val size = thumbnailSize100
+        val margin = thumbnailMarginPx
         val params = ViewGroup.MarginLayoutParams(size, size)
         params.setMargins(margin, margin, margin, margin)
         imageView.layoutParams = params
@@ -1116,39 +1107,45 @@ class VoicesAdapter(
         loadGlideImage(file, imageView, size)
 
         imageView.setOnClickListener {
-            showZoomableImage(context, path)
+            ImageViewerUtils.showZoomableImage(context, path)
         }
 
         binding.llNewsImages.addView(imageView)
     }
 
-    private fun loadLibraryImage(binding: RowNewsBinding, resourceId: String?, imageBindToken: Any) {
+    private fun libraryImageFile(library: MyLibrary?, resourceId: String, filename: String): File? {
+        val basePath = externalFilesDir ?: return null
+        if (library != null) return File(basePath, "ole/${library.id}/${library.resourceLocalAddress}")
+        if (filename.isEmpty()) return null
+        val path = "$resourceId/$filename"
+        return if (isImageAvailable(path)) File(basePath, "ole/$path") else null
+    }
+
+    private fun loadLibraryImage(binding: RowNewsBinding, resourceId: String?, filename: String, imageBindToken: Any) {
         if (resourceId == null) return
         getLibraryResourceFn(resourceId) { library ->
             if (binding.llNewsImages.tag !== imageBindToken) return@getLibraryResourceFn
-            val basePath = externalFilesDir
-            if (library != null && basePath != null) {
-                val imageFile = File(basePath, "ole/${library.id}/${library.resourceLocalAddress}")
-                val size = binding.imgNews.context.resources.getDimensionPixelSize(R.dimen.image_thumbnail_size_120)
+            val imageFile = libraryImageFile(library, resourceId, filename)
+            if (imageFile != null) {
+                val size = thumbnailSize120
                 loadGlideImage(imageFile, binding.imgNews, size)
                 binding.imgNews.visibility = View.VISIBLE
                 binding.imgNews.setOnClickListener {
-                    showZoomableImage(it.context, imageFile.toString())
+                    ImageViewerUtils.showZoomableImage(it.context, imageFile.toString())
                 }
             }
         }
     }
 
-    private fun addLibraryImageToContainer(binding: RowNewsBinding, resourceId: String?, imageBindToken: Any) {
+    private fun addLibraryImageToContainer(binding: RowNewsBinding, resourceId: String?, filename: String, imageBindToken: Any) {
         if (resourceId == null) return
         getLibraryResourceFn(resourceId) { library ->
             if (binding.llNewsImages.tag !== imageBindToken) return@getLibraryResourceFn
-            val basePath = externalFilesDir
-            if (library != null && basePath != null) {
-                val imageFile = File(basePath, "ole/${library.id}/${library.resourceLocalAddress}")
+            val imageFile = libraryImageFile(library, resourceId, filename)
+            if (imageFile != null) {
                 val imageView = ImageView(context)
-                val size = context.resources.getDimensionPixelSize(R.dimen.image_thumbnail_size_100)
-                val margin = (4 * context.resources.displayMetrics.density).toInt()
+                val size = thumbnailSize100
+                val margin = thumbnailMarginPx
                 val params = ViewGroup.MarginLayoutParams(size, size)
                 params.setMargins(margin, margin, margin, margin)
                 imageView.layoutParams = params
@@ -1157,36 +1154,12 @@ class VoicesAdapter(
                 loadGlideImage(imageFile, imageView, size)
 
                 imageView.setOnClickListener {
-                    showZoomableImage(context, imageFile.toString())
+                    ImageViewerUtils.showZoomableImage(context, imageFile.toString())
                 }
 
                 binding.llNewsImages.addView(imageView)
             }
         }
-    }
-
-    private fun showZoomableImage(context: Context, imageUrl: String) {
-        val dialog = Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val view = LayoutInflater.from(context).inflate(R.layout.dialog_zoomable_image, null)
-        val photoView = view.findViewById<PhotoView>(R.id.photoView)
-        val closeButton = view.findViewById<ImageView>(R.id.closeButton)
-
-        dialog.setContentView(view)
-        EdgeToEdgeUtils.keepClearOfSystemBars(closeButton)
-        dialog.window?.setBackgroundDrawable(ContextCompat.getColor(context, R.color.md_black_1000).toDrawable())
-
-        val request = Glide.with(photoView.context)
-        val file = File(imageUrl)
-        val target = if (isGif(imageUrl)) {
-            request.asGif().load(file).error(request.asGif().load(imageUrl))
-        } else {
-            request.load(file).error(request.load(imageUrl))
-        }
-        target.diskCacheStrategy(DiskCacheStrategy.ALL).fitCenter().error(R.drawable.ic_loading).into(photoView)
-
-        closeButton.setOnClickListener { dialog.dismiss() }
-
-        dialog.show()
     }
 
     internal inner class VoicesViewHolder(val binding: RowNewsBinding) : RecyclerView.ViewHolder(binding.root) {

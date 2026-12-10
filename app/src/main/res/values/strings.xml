@@ -75,18 +75,27 @@
     <string name="female">female</string>
     <string name="gender">Gender</string>
     <string name="birth_date">Birth Date</string>
+    <string name="birth_date_hint">Scroll to the year, month and day you were born</string>
     <string name="phone_number">Phone Number</string>
     <string name="language">Language</string>
     <string name="last_name">Last Name</string>
     <string name="version">Version %s</string>
     <string name="middle_name">Middle Name</string>
     <string name="first_name">First Name</string>
+    <string name="first_name_asterisk">First Name *</string>
+    <string name="last_name_asterisk">Last Name *</string>
+    <string name="birth_date_asterisk">Birth Date *</string>
+    <string name="first_name_is_required">First name is required</string>
+    <string name="last_name_is_required">Last name is required</string>
+    <string name="birth_date_is_required">Birth date is required</string>
+    <string name="please_fill_required_fields">Please fill in the required fields: %1$s</string>
     <string name="search_dots">Search…</string>
     <string name="download">Download</string>
     <string name="published_by">Published By:</string>
     <string name="author">Author:</string>
     <string name="language_with_colon">Language:</string>
     <string name="subject">Subject(s)*:</string>
+    <string name="subjects_colon">Subject(s):</string>
     <string name="license">License:</string>
     <string name="type">Type:</string>
     <string name="resource_colon">Resource:</string>
@@ -103,6 +112,7 @@
     <string name="user">User</string>
     <string name="remove_selected">Remove Selected</string>
     <string name="stop_download">Stop Download</string>
+    <string name="download_stopped">Download stopped</string>
     <string name="downloading_file">Downloading file…</string>
     <string name="cancel">cancel</string>
     <string name="added_to">added to</string>
@@ -123,6 +133,8 @@
     <string name="date">Date</string>
     <string name="birth_place">Birth Place</string>
     <string name="clear_tags">Clear</string>
+    <string name="clear_search">Clear search</string>
+    <string name="clear_filters">Clear filters</string>
     <string name="add_an_achievement">Add an Achievement</string>
     <string name="add_a_reference">Add a Reference</string>
     <string name="subjects">Subjects</string>
@@ -140,7 +152,9 @@
     <string name="what_would">What would you like to share?</string>
     <string name="delete_record">Are you sure you want to delete the following ?</string>
     <string name="edit_post">Edit Post</string>
-    <string name="get_started">GET STARTED</string>
+    <string name="delete_post">Delete post</string>
+    <string name="notifications">Notifications</string>
+    <string name="get_started">Get Started</string>
     <string name="year">Year</string>
     <string name="publisher">Publisher</string>
     <string name="link_to_license">Link to license</string>
@@ -165,7 +179,6 @@
     <string name="https_protocol">https://</string>
     <string name="http_protocol">http://</string>
     <string name="showing_reply_of">Showing reply of:</string>
-    <string name="reply_count_format" translatable="false">(%1$d)</string>
     <string name="open_date">Open Date</string>
     <string name="my_survey">mySurveys</string>
     <string name="failed_to_load_course">Failed to load course</string>
@@ -211,6 +224,7 @@
         <item>Graphic/Pictures</item>
         <item>Audio/Music/Book</item>
         <item>Video</item>
+        <item>Game</item>
     </string-array>
 
     <string-array name="resource_type">
@@ -296,6 +310,7 @@
     <string name="start_date">Start Date</string>
     <string name="click_here_to_pick_time">Click here to pick time</string>
     <string name="start_time">Start Time</string>
+    <string name="start_time_asterisk">Start Time *</string>
     <string name="end_date">End Date</string>
     <string name="end_time">End Time</string>
     <string name="daily">Daily</string>
@@ -316,6 +331,8 @@
     <string name="condition_and_treatment">Condition and Treatment</string>
     <string name="observation">Observations and Notes</string>
     <string name="diagnosis">Diagnosis</string>
+    <string name="search_diagnoses">Search diagnoses</string>
+    <string name="no_diagnosis_matches">No diagnosis matches. Add it under Other Diagnosis below.</string>
     <string name="treatments">Treatments</string>
     <string name="medications">Medications</string>
     <string name="immunization">Immunization Dates</string>
@@ -372,9 +389,29 @@
         <item>Order By Name - Desc</item>
     </string-array>
 
-    <string-array name="grade_level">
+    <string-array name="grade_level_values" translatable="false">
         <item>All</item>
         <item>Pre-Kindergarten</item>
+        <item>Kindergarten</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+        <item>College</item>
+        <item>Post-Graduate</item>
+    </string-array>
+
+    <string-array name="grade_level">
+        <item>All</item>
+        <item>Open</item>
         <item>Kindergarten</item>
         <item>1</item>
         <item>2</item>
@@ -493,7 +530,7 @@
     <string name="submit">Submit</string>
     <string name="our_courses">Our Courses</string>
     <string name="file">File: %s</string>
-    <string name="recording_audio">Recording audio…</string>
+    <string name="recording_audio_elapsed">Recording audio… %1$s</string>
     <string name="selected">"Selected: "</string>
     <string name="last_sync">Last sync with server: %s</string>
     <string name="last_syncs">LastSync</string>
@@ -564,7 +601,7 @@
     <string name="send_survey_to">Send Survey to:</string>
     <string name="send_survey">Send Survey</string>
     <string name="previous">Previous</string>
-    <string name="next">next</string>
+    <string name="next">Next</string>
     <string name="submit_answer">Submit Answer</string>
     <string name="all_task">All Task</string>
     <string name="my_task">My task</string>
@@ -587,11 +624,12 @@
     <string name="format_added_to_mylibrary">%1$s added to myLibrary</string>
     <string name="format_removed_from_mylibrary">%1$s removed from myLibrary</string>
     <string name="added_to_my_courses">added to myCourses</string>
+    <string name="removed_from_my_courses">Removed from myCourses</string>
+    <string name="confirm_leave_course">Leave this course? Your progress is kept if you join again.</string>
     <string name="do_you_want_to_stay_online">Do you want to stay online?</string>
     <string name="all_files_downloaded_successfully">All files downloaded successfully</string>
     <string name="removed_from_mylibrary">Removed from myLibrary</string>
     <string name="removed_from_mycourse">Removed from myCourse</string>
-    <string name="please_allow_usages_permission_to_myplanet_app">Please allow usages permission to myPlanet app.</string>
     <string name="title_is_required">Title is required</string>
     <string name="no_data_available">No data available</string>
     <string name="are_you_sure_you_want_to_leave_these_courses">Are you sure you want to leave these courses?</string>
@@ -602,8 +640,6 @@
     <string name="and">"And "</string>
     <string name="more_course_s">" more course(s)…\n"</string>
     <string name="retake_test">Retake Test [%d]</string>
-    <string name="do_you_want_to_join_this_course">Do you want to join this course?</string>
-    <string name="join_this_course">Join this course</string>
     <string name="storage_running_low">"Storage running low: "</string>
     <string name="storage_available">"Storage available: "</string>
     <string name="please_select_starting_date">"Please select starting date : "</string>
@@ -624,6 +660,8 @@
     <string name="description_is_required">Description is required</string>
     <string name="meetup_added">Meetup added</string>
     <string name="meetup_not_added">Meetup not added</string>
+    <string name="meetup_end_before_start">The meetup can\'t end before it starts</string>
+    <string name="meetup_start_time_required">Start time is required</string>
     <string name="add_transaction">Add Transaction</string>
     <string name="from_date">From Date</string>
     <string name="to_date">To Date</string>
@@ -662,7 +700,10 @@
     <string name="self_examination">%s\nSelf Examination</string>
     <string name="pending_survey_notification">you have a pending survey:</string>
     <string name="task_notification">%1$s is due in %2$s</string>
-    <string name="resource_notification">You have %1$d resources not downloaded</string>
+    <plurals name="resource_notification">
+        <item quantity="one">You have %d resource not downloaded</item>
+        <item quantity="other">You have %d resources not downloaded</item>
+    </plurals>
 
     <string name="vitals_format">
         Temperature: %1$s\n
@@ -691,10 +732,10 @@
     <string name="bp_must_be_between_60_40_and_300_200">Bp must be between 60/40 and 300/200</string>
     <string name="systolic_and_diastolic_must_be_numbers">Systolic and diastolic must be numbers</string>
     <string name="added_successfully">Added successfully</string>
-    <string name="invalid_input_must_be_between_30_and_40">Body temperature, must be between 30 and 40</string>
-    <string name="invalid_input_must_be_between_40_and_120">Pulse rate, must be between 40 and 120</string>
+    <string name="invalid_temperature_range">Body temperature, must be between 30 and 45</string>
+    <string name="invalid_pulse_range">Pulse rate, must be between 20 and 250</string>
     <string name="invalid_input_must_be_between_1_and_250">Height, must be between 1 and 250</string>
-    <string name="invalid_input_must_be_between_1_and_150">Weight, must be between 1 and 150</string>
+    <string name="invalid_weight_range">Weight, must be between 0.5 and 500</string>
     <string name="unable_to_add_health_record">Unable to add health record.</string>
     <string name="are_you_sure_you_want_to_exit_your_data_will_be_lost">Are you sure you want to cancel adding this resource? Your data will be lost</string>
     <string name="yes_i_want_to_exit">"Yes, I want to exit. "</string>
@@ -755,7 +796,7 @@
     <string name="select_resource">"Select Resource: "</string>
     <string name="add">Add</string>
     <string name="deadline_colon">Deadline: %s</string>
-    <string name="completed_colon">\n Completed: %s</string>
+    <string name="completed_colon">\nCompleted: %s</string>
     <string name="assigned_to_colon">Assigned to: %s</string>
     <string name="add_task">Add Task</string>
     <string name="edit_task">Edit Task</string>
@@ -792,6 +833,10 @@
     <string name="audio_file_saved_in_database">Audio file saved in database.</string>
     <string name="connection_failed_reason">"Connection failed: reason "</string>
     <string name="are_you_sure">Are you sure?</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_message">Your unsaved changes will be lost.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
     <string name="data_cleared">Data cleared</string>
     <string name="are_you_sure_want_to_delete_all_the_files">Are you sure want to delete all the files?</string>
     <string name="unable_to_clear_files">Unable to clear files</string>
@@ -956,7 +1001,6 @@
     <string name="password_toggle_description">Toggle password visibility</string>
     <string name="skill_level">select skill level</string>
     <string name="go_to_feedback_page">go to feedback page</string>
-    <string name="select_date_of_birth">select date of birth</string>
     <string name="confirm_membership">confirm to become a member</string>
     <string name="trial_period_ended">Trial period ended! Kindly complete registration to continue</string>
     <string name="guest_visit_limit_warning">You have 1 login remaining before you are blocked from logging in.</string>
@@ -980,9 +1024,12 @@
     <string name="no_join_request_available">no join request available</string>
     <string name="no_description_available">No description available</string>
     <string name="no_links_available">No links available</string>
+    <string name="community_links">Community Links</string>
+    <string name="local">Local</string>
+    <string name="social_and_web">Social &amp; Web</string>
     <string name="user_requested_to_join_team">%1$s has requested to join %2$s</string>
     <string name="join_request_prefix">Join Request:</string>
-    <string name="no_news">news not available</string>
+    <string name="no_news">No messages yet</string>
     <string name="no_surveys">surveys not available</string>
     <string name="edit_image">edit profile image</string>
     <string name="compulsory_first_name">first name required</string>
@@ -1022,13 +1069,13 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d total</string>
+    <string name="no_ratings_yet">No ratings yet</string>
     <string name="step_progress">Current step: %1$d of %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">This test has %d questions</string>
     <string name="course_progress">Progress %1$s of %2$s</string>
     <string name="tag_selected">Selected: %s</string>
     <string name="resources_size">Resources [%d]</string>
-    <string name="user_role">- %s</string>
     <string name="user_name">%1$s (%2$s)</string>
     <string name="two_strings">%1$s %2$s</string>
     <string name="three_strings">%1$s %2$s %3$s</string>
@@ -1119,7 +1166,7 @@
     <string name="most_opened_resource">Most Opened Resource : </string>
     <string name="number_of_resources_opened">Number of Resources Opened : </string>
     <string name="kindly_enter_reply_message">Kindly enter reply message</string>
-    <string name="start">start</string>
+    <string name="start">Start</string>
     <string name="continuation">continue</string>
     <string name="please_complete_survey">please complete the survey to finish the course</string>
     <string name="export_cancelled">export cancelled.</string>
@@ -1135,6 +1182,9 @@
     <string name="no_reports">No reports available</string>
     <string name="fetching_ai_providers">Fetching AI providers…</string>
     <string name="adopt_survey">Adopt survey</string>
+    <string name="adopt_survey_to">Adopt survey to…</string>
+    <string name="survey_adopted_to">Survey adopted to %1$s</string>
+    <string name="no_survey_adoption_targets">Join a team or enterprise to adopt this survey</string>
     <string name="survey_adopted_successfully">Survey adopted successfully!</string>
     <string name="user_verification_in_progress">User verification in progress. Please wait while we process the data.</string>
     <string name="go_to_mylibrary">Go To MyLibrary</string>
@@ -1148,6 +1198,9 @@
     <string name="show_additional_fields">show additional fields</string>
     <string name="hide_additional_fields">hide additional fields</string>
     <string name="preparing_download">Preparing download…</string>
+    <string name="download_partially_downloaded">Partially downloaded</string>
+    <string name="download_paused_at_percent">Paused at %1$d%%</string>
+    <string name="resume_download">Resume download</string>
     <string name="downloading_files">Downloading files</string>
     <string name="edit_mission_and_services">edit mission and services</string>
     <string name="this_team_has_no_description_defined">this team has no description defined</string>
@@ -1169,24 +1222,24 @@
     <string name="remind_later">Remind Later</string>
     <string name="remind_me_later">Remind Me Later</string>
     <string name="remind_me_in">Remind me in:</string>
-    <string name="minutes">Minutes</string>
-    <string name="days">Days</string>
+    <string name="minutes">minutes</string>
+    <string name="days">days</string>
     <string name="set_reminder">Set Reminder</string>
     <string name="reminder_surveys_to_complete">Reminder: You have %1$d %2$s to complete</string>
 
     <plurals name="minutes">
-        <item quantity="one">%d minute</item>
-        <item quantity="other">%d minutes</item>
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
     </plurals>
 
     <plurals name="hours">
-        <item quantity="one">%d hour</item>
-        <item quantity="other">%d hours</item>
+        <item quantity="one">hour</item>
+        <item quantity="other">hours</item>
     </plurals>
 
     <plurals name="days">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
     </plurals>
 
     <string name="your_health_data_will_appear_here_as_you_continue_tracking_it">Your health data will appear here as you continue tracking it</string>
@@ -1256,7 +1309,7 @@
     <string name="image_already_added">This image has already been added</string>
     <string name="voice_image_gif_too_large">GIFs larger than 2 MB can\'t be attached</string>
     <string name="voice_image_unreadable">This image couldn\'t be read</string>
-    <string name="debug_retry_queue">Retry Queue (Debug)</string>
+    <string name="debug_retry_queue">Retry Queue</string>
     <string name="debug_retry_queue_summary">View and manage failed upload retries</string>
     <string name="retry_queue_status">Retry Queue Status</string>
     <string name="pending_retries">Pending retries: %d</string>
@@ -1319,6 +1372,9 @@
     <string name="storage_pdfs">PDFs</string>
     <string name="storage_images">Images</string>
     <string name="storage_other">Other Files</string>
+    <string name="storage_partial_downloads">Partial downloads</string>
+    <string name="storage_clear_partial_downloads">Clear partial downloads?</string>
+    <string name="storage_clear_partial_downloads_message">These are downloads that were stopped before they finished. Clearing them frees the space, and those downloads will start over next time.</string>
     <string name="storage_empty">No downloaded content found</string>
     <string name="storage_delete_confirm">Delete all %1$s downloads?</string>
     <string name="storage_delete_selected_confirm">Delete %1$d selected item(s)?</string>
@@ -1397,6 +1453,7 @@
     <string name="view_list">List view</string>
     <string name="steps_done_of_total">%1$d of %2$d done</string>
     <string name="course_steps_count">%d steps</string>
+    <string name="course_grade_number">Grade %s</string>
     <string name="subject_label_mathematics">Mathematics</string>
     <string name="subject_label_literacy">Literacy</string>
     <string name="subject_label_health">Health</string>
@@ -1417,4 +1474,123 @@
 
     <string name="playback_speed">Playback Speed</string>
     <string name="playback_speed_format">%1$sx</string>
+    <string name="set">Set</string>
+    <string name="add_cover_image">Add Cover Image</string>
+    <string name="change_cover_image">Change Cover Image</string>
+    <string name="team_cover_image">Team cover image</string>
+    <string name="course_details">Course details</string>
+    <string name="usage_access_title">Allow usage access</string>
+    <string name="usage_access_message">myPlanet reports how much time it is used on this device to your community\'s Planet, so your community can see how the app is used. Android calls this \"Usage access\". On the next screen, find myPlanet and turn it on.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="not_now">Not now</string>
+    <plurals name="reply_count">
+        <item quantity="one">%d reply</item>
+        <item quantity="other">%d replies</item>
+    </plurals>
+    <plurals name="most_opened_resource_value">
+        <item quantity="one">%1$s (opened %2$d time)</item>
+        <item quantity="other">%1$s (opened %2$d times)</item>
+    </plurals>
+
+    <string name="enable_notifications">Enable Notifications</string>
+    <string name="notification_rationale_message">Notifications help you stay updated with:\n\n• New surveys and assignments\n• Task deadlines and reminders\n• Team join requests\n• System updates and storage warnings\n\nYou can always disable them later in Settings.</string>
+    <string name="allow">Allow</string>
+    <string name="media_access">Media Access</string>
+    <string name="media_permissions_denied_message">%1$s access was denied. You can:\n\n• Continue using the app with limited functionality\n• Grant permissions later in Settings\n• Try again now\n\nNote: Some features may not work without these permissions.</string>
+    <string name="try_again">Try Again</string>
+    <string name="continue_label">Continue</string>
+    <string name="notifications_disabled">Notifications Disabled</string>
+    <string name="notifications_disabled_message">Notifications are disabled in your device settings. To receive important updates about surveys, tasks, and team activities, please enable notifications for this app.</string>
+    <string name="enable_notifications_message">Stay informed about new surveys, task assignments, team requests, and important updates. Notifications help you never miss important activities.</string>
+    <string name="enable">Enable</string>
+    <string name="why_enable_notifications">Why Enable Notifications?</string>
+    <string name="notifications_essential_message">Notifications are essential for:\n\n📋 New surveys and forms\n✅ Task assignments and deadlines\n👥 Team join requests\n⚠️ Storage and system alerts\n📚 Course and library updates\n\nYou can customize notification types in Settings later.</string>
+    <string name="allow_notifications">Allow Notifications</string>
+    <string name="permission_camera">Camera</string>
+    <string name="permission_microphone">Microphone</string>
+    <string name="permission_photos">Photos</string>
+    <string name="permission_videos">Videos</string>
+    <string name="permission_audio">Audio</string>
+    <string name="permission_storage">Storage</string>
+    <string name="permission_name_required">Required permission</string>
+    <string name="notifications_enabled_toast">Notifications enabled! You\'ll receive important updates.</string>
+    <string name="notifications_enable_later_toast">You can enable notifications later in Settings to receive important updates.</string>
+    <string name="notifications_disabled_toast">Notifications are disabled. You can enable them in Settings to receive important updates.</string>
+    <string name="member_is_archived">Member %1$s is archived</string>
+    <string name="user_already_guest">%1$s is already a guest</string>
+    <string name="continue_only_if_you">Continue only if this is you</string>
+    <string name="user_already_member">%1$s is already a member</string>
+    <string name="continue_login_if_you">Continue to login if this is you</string>
+    <string name="edit_report">Edit Report</string>
+    <string name="start_date_required">Start date is required</string>
+    <string name="end_date_required">End date is required</string>
+    <string name="summary_required">Summary is required</string>
+    <string name="beginning_balance_required">Beginning balance is required</string>
+    <string name="sales_required">Sales are required</string>
+    <string name="other_income_required">Other income is required</string>
+    <string name="personnel_required">Personnel is required</string>
+    <string name="non_personnel_required">Non-personnel is required</string>
+    <string name="failed_to_save_achievement">Failed to save achievement: %1$s</string>
+    <string name="failed_to_save_cv">Failed to save CV: %1$s</string>
+    <string name="failed_to_update_course">Failed to update course: %1$s</string>
+    <string name="failed_to_start_exam_session">Failed to start exam session. Please retry.</string>
+    <string name="error_saving_submission">Error saving submission: %1$s</string>
+    <string name="pdf_saved_to">PDF saved to %1$s</string>
+    <string name="failed_to_generate_pdf">Failed to generate PDF</string>
+    <string name="no_submissions_to_report">No submissions to report</string>
+    <string name="user_details_updated">User details updated successfully</string>
+    <string name="view_task">View Task</string>
+    <string name="storage_settings">Storage Settings</string>
+    <string name="review">Review</string>
+    <string name="view_resource">View Resource</string>
+    <string name="channel_download_service">Download Service</string>
+    <string name="channel_download_service_description">Shows download progress for files</string>
+    <string name="channel_download_completion">Download Completion</string>
+    <string name="channel_download_completion_description">Notifies when downloads are completed</string>
+    <string name="channel_background_downloads">Background Downloads</string>
+    <string name="channel_background_downloads_description">Shows progress for background downloads</string>
+    <string name="channel_server_connectivity">Server Connectivity</string>
+    <string name="channel_server_connectivity_description">Notifications for server connectivity status</string>
+    <string name="starting_downloads_progress">Starting downloads (%1$d/%2$d)</string>
+    <string name="downloaded_file">Downloaded %1$s</string>
+    <string name="download_counts">%1$d completed, %2$d remaining</string>
+    <string name="invalid_link">Invalid link</string>
+    <string name="no_file_selected">No file selected</string>
+    <string name="recording_error">Recording error: %1$s</string>
+    <string name="unsupported_file_type">Unsupported file type</string>
+    <string name="cannot_clear_while_processing">Cannot clear while processing</string>
+    <string name="retry_already_in_progress">Retry already in progress</string>
+    <string name="rating_submitted_thanks">Thank you, your rating is submitted.</string>
+    <string name="error_leaving_team">Error leaving team: %1$s</string>
+    <string name="error_removing_member">Error removing member: %1$s</string>
+    <string name="error_making_leader">Error making leader: %1$s</string>
+    <string name="upload_complete">Upload complete</string>
+    <string name="failed_to_share_news">Failed to share news</string>
+    <string name="an_error_occurred">An error occurred: %1$s</string>
+    <string name="apk_file_not_found">APK file not found</string>
+    <string name="no_app_to_handle_installation">No app to handle the installation</string>
+    <string name="could_not_open_pdf">Could not open PDF. File saved at: %1$s</string>
+    <string name="enter_type_detail">Enter %1$s detail</string>
+    <string name="downloading_progress_complete">Downloading… %1$d%% complete</string>
+    <string name="device_not_synced_warning">It has been more than %1$d days since you last synced this device. Connect it to the server over wifi and sync it to reactivate this tablet.</string>
+    <string name="edited_label">(edited)</string>
+    <string name="relationship_label">Relationship:</string>
+    <string name="phone_no_label">Phone No.:</string>
+    <string name="email_label">Email:</string>
+    <string name="close_dialog">Close dialog</string>
+    <string name="markdown_image">Markdown image</string>
+    <string name="album_art">Album art</string>
+    <string name="team_icon">Team icon</string>
+
+    <string name="course_not_finished_test">Step %1$d still has a test to take. Complete it to finish the course.</string>
+    <string name="course_not_finished_survey">Step %1$d still has a survey to fill in. Complete it to finish the course.</string>
+    <string name="course_not_finished_step">Step %1$d isn\'t finished yet. Complete it to finish the course.</string>
+    <string name="go_to_step">Go to step</string>
+    <string name="deadline_overdue">Deadline: %s · Overdue</string>
+    <string name="resource_has_no_file">This resource has no file attached, so there is nothing to open or download. Its details are below.</string>
+    <string name="deadline_time_in_past">The deadline time has already passed. Pick a later time.</string>
+    <string name="leave_unfinished_title">Leave without finishing?</string>
+    <string name="leave_unfinished_message">This attempt won\'t be submitted if you leave now.</string>
+    <string name="keep_going">Keep going</string>
+    <string name="visits_syncing">Syncing visits</string>
 </resources>

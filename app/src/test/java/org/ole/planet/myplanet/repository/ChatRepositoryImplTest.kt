@@ -22,12 +22,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.ole.planet.myplanet.data.api.ChatApiService
+import org.ole.planet.myplanet.data.api.ChatStreamResult
 import org.ole.planet.myplanet.data.room.dao.ChatDao
 import org.ole.planet.myplanet.model.AiProvider
 import org.ole.planet.myplanet.model.ChatHistory
 import org.ole.planet.myplanet.model.ChatResponse
 import org.ole.planet.myplanet.model.CouchDBResponse
-import org.ole.planet.myplanet.model.News
+import org.ole.planet.myplanet.model.NewsShare
 import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.services.sync.ServerUrlMapper
 import org.ole.planet.myplanet.utils.ServerReachabilityProvider
@@ -47,6 +48,8 @@ class ChatRepositoryImplTest {
     @Before
     fun setup() {
         every { sharedPrefManager.rawPreferences } returns mockk(relaxed = true)
+        every { sharedPrefManager.getRawString(any(), any()) } returns ""
+        coEvery { chatApiService.streamChat(any(), any()) } returns ChatStreamResult.Unavailable
         chatRepository = ChatRepositoryImpl(chatDao, chatApiService, serverUrlMapper, sharedPrefManager,
             serverReachabilityProvider, Gson())
     }
@@ -111,6 +114,44 @@ class ChatRepositoryImplTest {
         val result = chatRepository.getChatHistoryForUser(userName)
 
         assertEquals(listOf(newestChat, middleChat, oldestChat), result)
+        coVerify(exactly = 1) { chatDao.getByUser(userName) }
+    }
+
+    @Test
+    fun getChatHistoryForUser_keepsDaoOrderForTiesNullAndUnparseableDates() = runTest {
+        val userName = "testUser"
+        val nullDates = ChatHistory().apply {
+            user = userName
+            createdDate = null
+            updatedDate = null
+        }
+        val unparseableDates = ChatHistory().apply {
+            user = userName
+            createdDate = "not-a-date"
+            updatedDate = "also-not-a-date"
+        }
+        val newestTieFirst = ChatHistory().apply {
+            user = userName
+            createdDate = "5000"
+            updatedDate = null
+        }
+        val middle = ChatHistory().apply {
+            user = userName
+            createdDate = "1000"
+            updatedDate = "1000"
+        }
+        val newestTieSecond = ChatHistory().apply {
+            user = userName
+            createdDate = null
+            updatedDate = "5000"
+        }
+
+        val daoOrder = listOf(nullDates, newestTieFirst, unparseableDates, middle, newestTieSecond)
+        coEvery { chatDao.getByUser(userName) } returns daoOrder
+
+        val result = chatRepository.getChatHistoryForUser(userName)
+
+        assertEquals(listOf(newestTieFirst, newestTieSecond, middle, nullDates, unparseableDates), result)
         coVerify(exactly = 1) { chatDao.getByUser(userName) }
     }
 
@@ -180,6 +221,38 @@ class ChatRepositoryImplTest {
 
         assertEquals(ChatResult.Success("test chat", "test-id", "test-rev"), result)
         coVerify(exactly = 1) { chatApiService.sendChatRequest(any<okhttp3.RequestBody>()) }
+    }
+
+    @Test
+    fun sendNewChatRequest_sendsCourseContextSeparatelyFromTheTitledContent() = runTest {
+        val body = slot<okhttp3.RequestBody>()
+        val couchDb = CouchDBResponse(ok = true, id = "chat-1", rev = "1-a")
+        coEvery { chatApiService.sendChatRequest(capture(body)) } returns
+            retrofit2.Response.success(ChatResponse(status = "Success", chat = "answer", couchDBResponse = couchDb))
+        val saved = slot<List<ChatHistory>>()
+        coEvery { chatDao.upsertAll(capture(saved)) } returns Unit
+
+        chatRepository.sendNewChatRequest("What is this step about?", "asake", AiProvider("openai", "gpt"), "Course \"Intro\", Step 2")
+
+        val buffer = okio.Buffer().also { body.captured.writeTo(it) }
+        val data = Gson().fromJson(buffer.readUtf8(), JsonObject::class.java).getAsJsonObject("data")
+        assertEquals("What is this step about?", data.get("content").asString)
+        assertEquals("Course \"Intro\", Step 2", data.getAsJsonObject("context").get("data").asString)
+        assertEquals("What is this step about?", saved.captured.first().title)
+    }
+
+    @Test
+    fun sendNewChatRequest_withoutContext_omitsTheContextField() = runTest {
+        val body = slot<okhttp3.RequestBody>()
+        val couchDb = CouchDBResponse(ok = true, id = "chat-1", rev = "1-a")
+        coEvery { chatApiService.sendChatRequest(capture(body)) } returns
+            retrofit2.Response.success(ChatResponse(status = "Success", chat = "answer", couchDBResponse = couchDb))
+
+        chatRepository.sendNewChatRequest("hello", "asake", AiProvider("openai", "gpt"))
+
+        val buffer = okio.Buffer().also { body.captured.writeTo(it) }
+        val data = Gson().fromJson(buffer.readUtf8(), JsonObject::class.java).getAsJsonObject("data")
+        assertTrue(!data.has("context"))
     }
 
     @Test
@@ -270,28 +343,16 @@ class ChatRepositoryImplTest {
 
     @Test
     fun `extractSharedViewInIds ignores news with null newsId`() {
-        val news = News().apply {
-            newsId = null
-            viewIn = """[{"_id":"id1"}]"""
-        }
+        val news = NewsShare(null, """[{"_id":"id1"}]""")
         val result = chatRepository.extractSharedViewInIds(listOf(news))
         assertTrue(result.isEmpty())
     }
 
     @Test
     fun `extractSharedViewInIds extracts unique viewIn ids grouped by newsId`() {
-        val news1 = News().apply {
-            newsId = "news_1"
-            viewIn = """[{"_id":"id1"}, {"_id":"id2"}]"""
-        }
-        val news2 = News().apply {
-            newsId = "news_1"
-            viewIn = """[{"_id":"id2"}, {"_id":"id3"}]"""
-        }
-        val news3 = News().apply {
-            newsId = "news_2"
-            viewIn = """[{"_id":"id4"}]"""
-        }
+        val news1 = NewsShare("news_1", """[{"_id":"id1"}, {"_id":"id2"}]""")
+        val news2 = NewsShare("news_1", """[{"_id":"id2"}, {"_id":"id3"}]""")
+        val news3 = NewsShare("news_2", """[{"_id":"id4"}]""")
 
         val result = chatRepository.extractSharedViewInIds(listOf(news1, news2, news3))
 
@@ -302,22 +363,10 @@ class ChatRepositoryImplTest {
 
     @Test
     fun `extractSharedViewInIds handles malformed json gracefully`() {
-        val news1 = News().apply {
-            newsId = "news_1"
-            viewIn = "malformed json"
-        }
-        val news2 = News().apply {
-            newsId = "news_2"
-            viewIn = """{"not":"an array"}"""
-        }
-        val news3 = News().apply {
-            newsId = "news_3"
-            viewIn = null
-        }
-        val news4 = News().apply {
-            newsId = "news_4"
-            viewIn = """[{"no_id":"present"}]"""
-        }
+        val news1 = NewsShare("news_1", "malformed json")
+        val news2 = NewsShare("news_2", """{"not":"an array"}""")
+        val news3 = NewsShare("news_3", null)
+        val news4 = NewsShare("news_4", """[{"no_id":"present"}]""")
 
         val result = chatRepository.extractSharedViewInIds(listOf(news1, news2, news3, news4))
 
@@ -366,5 +415,73 @@ class ChatRepositoryImplTest {
         val result = chatRepository.getLatestRev(id)
 
         assertNull(result)
+    }
+
+    @Test
+    fun sendNewChatRequest_whenStreamed_passesTheReplySoFarAndSavesTheFinalReply() = runTest {
+        val sentData = slot<String>()
+        coEvery { chatApiService.streamChat(capture(sentData), any()) } coAnswers {
+            secondArg<(String) -> Unit>().invoke("Hel")
+            secondArg<(String) -> Unit>().invoke("Hello")
+            ChatStreamResult.Final("Hello", "chat-1", "1-a")
+        }
+        val saved = slot<List<ChatHistory>>()
+        coEvery { chatDao.upsertAll(capture(saved)) } returns Unit
+        val replies = mutableListOf<String>()
+
+        val result = chatRepository.sendNewChatRequest("hi", "asake", AiProvider("openai", "gpt")) { replies += it }
+
+        assertEquals(ChatResult.Success("Hello", "chat-1", "1-a"), result)
+        assertEquals(listOf("Hel", "Hello"), replies)
+        assertEquals("hi", Gson().fromJson(sentData.captured, JsonObject::class.java).get("content").asString)
+        assertEquals("Hello", saved.captured.first().conversations?.first()?.response)
+        coVerify(exactly = 0) { chatApiService.sendChatRequest(any()) }
+    }
+
+    @Test
+    fun sendContinueChatRequest_whenStreamFails_reportsItWithoutPostingTheTurnAgain() = runTest {
+        coEvery { chatApiService.streamChat(any(), any()) } returns ChatStreamResult.Failed("The AI provider could not answer")
+
+        val result = chatRepository.sendContinueChatRequest("hi", "asake", AiProvider("openai", "gpt"), "chat-1", "1-a")
+
+        assertEquals(ChatResult.Error("The AI provider could not answer"), result)
+        coVerify(exactly = 0) { chatApiService.sendChatRequest(any()) }
+    }
+
+    @Test
+    fun fetchAiProviders_savesAListWithAConfiguredProvider() = runTest {
+        coEvery { chatApiService.fetchAiProviders() } returns mapOf("openai" to true, "gemini" to false)
+
+        chatRepository.fetchAiProviders("http://example.com")
+
+        verify { sharedPrefManager.setRawString("ai_providers", """{"openai":true,"gemini":false}""") }
+    }
+
+    @Test
+    fun fetchAiProviders_keepsTheSavedListWhenNoProviderIsConfigured() = runTest {
+        coEvery { chatApiService.fetchAiProviders() } returns mapOf("openai" to false)
+
+        chatRepository.fetchAiProviders("http://example.com")
+
+        verify(exactly = 0) { sharedPrefManager.setRawString("ai_providers", any()) }
+    }
+
+    @Test
+    fun getCachedAiProviders_returnsTheSavedList() {
+        every { sharedPrefManager.getRawString("ai_providers", any()) } returns """{"openai":true,"gemini":false}"""
+
+        assertEquals(mapOf("openai" to true, "gemini" to false), chatRepository.getCachedAiProviders())
+    }
+
+    @Test
+    fun getCachedAiProviders_withoutASavedList_usesTheConfiguredModels() {
+        every { sharedPrefManager.getRawString("ai_models", any()) } returns """{"openai":"gpt-4o","deepseek":"deepseek-chat"}"""
+
+        assertEquals(mapOf("openai" to true, "deepseek" to true), chatRepository.getCachedAiProviders())
+    }
+
+    @Test
+    fun getCachedAiProviders_withNothingSaved_returnsNull() {
+        assertNull(chatRepository.getCachedAiProviders())
     }
 }

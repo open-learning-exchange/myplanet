@@ -19,13 +19,16 @@ import org.ole.planet.myplanet.databinding.DialogServerUrlBinding
 import org.ole.planet.myplanet.ui.community.CommunityTabFragment
 import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.ui.courses.CoursesFragment
+import org.ole.planet.myplanet.ui.exam.ExamTakingFragment
 import org.ole.planet.myplanet.ui.feedback.FeedbackFragment
+import org.ole.planet.myplanet.ui.ratings.RatingsFragment
 import org.ole.planet.myplanet.ui.ratings.RatingsFragment.Companion.newInstance
 import org.ole.planet.myplanet.ui.resources.ResourcesFragment
 import org.ole.planet.myplanet.ui.sync.LoginActivity
 import org.ole.planet.myplanet.ui.sync.SyncActivity
 import org.ole.planet.myplanet.ui.teams.TeamFragment
 import org.ole.planet.myplanet.utils.DialogUtils
+import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.NotificationUtils
 import org.ole.planet.myplanet.utils.SecurePrefs
 
@@ -36,6 +39,22 @@ abstract class DashboardElementActivity : SyncActivity(), FragmentManager.OnBack
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         supportFragmentManager.addOnBackStackChangedListener(this)
+    }
+
+    fun confirmLeavingUnfinishedAttempt(onStay: () -> Unit = {}, onLeave: () -> Unit) {
+        val current = supportFragmentManager.findFragmentById(R.id.fragment_container)
+        if (current !is ExamTakingFragment || !current.isAttemptInProgress()) {
+            onLeave()
+            return
+        }
+        confirmDialog(
+            title = getString(R.string.leave_unfinished_title),
+            message = getString(R.string.leave_unfinished_message),
+            positiveText = getString(R.string.leave),
+            onPositive = onLeave,
+            negativeText = getString(R.string.keep_going),
+            onNegative = onStay,
+        ).setOnCancelListener { onStay() }
     }
 
     fun onClickTabItems(position: Int) {
@@ -70,10 +89,12 @@ abstract class DashboardElementActivity : SyncActivity(), FragmentManager.OnBack
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_logout -> {
-                logout()
+                confirmLeavingUnfinishedAttempt { logout() }
             }
             R.id.action_feedback -> {
-                openCallFragment(FeedbackFragment(), getString(R.string.menu_feedback))
+                confirmLeavingUnfinishedAttempt {
+                    openCallFragment(FeedbackFragment(), getString(R.string.menu_feedback))
+                }
             }
             R.id.action_sync -> {
                 logSyncInSharedPrefs()
@@ -130,8 +151,13 @@ abstract class DashboardElementActivity : SyncActivity(), FragmentManager.OnBack
 
     fun showRatingDialog(type: String?, resourceId: String?, title: String?, listener: OnRatingChangeListener?) {
         val f = newInstance(type, resourceId, title)
-        f.setListener(listener)
-        f.show(supportFragmentManager, "")
+        val host = (listener as? Fragment)?.takeIf { it.isAdded && !it.childFragmentManager.isStateSaved }
+        if (host != null) {
+            f.show(host.childFragmentManager, RatingsFragment.TAG)
+        } else {
+            f.setListener(listener)
+            f.show(supportFragmentManager, "")
+        }
     }
 
     override fun onBackStackChanged() {

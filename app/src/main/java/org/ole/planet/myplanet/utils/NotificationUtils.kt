@@ -264,11 +264,11 @@ object NotificationUtils {
                 context, (config.id + "_mark_read").hashCode(), markAsReadIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            builder.addAction(R.drawable.ole_logo, "Mark as Read", markAsReadPendingIntent)
+            builder.addAction(R.drawable.ole_logo, context.getString(R.string.mark_as_read), markAsReadPendingIntent)
 
             when (config.type) {
-                TYPE_SURVEY -> builder.addAction(R.drawable.survey, "Take Survey", createOpenPendingIntent(config))
-                TYPE_TASK -> builder.addAction(R.drawable.team, "View Task", createOpenPendingIntent(config))
+                TYPE_SURVEY -> builder.addAction(R.drawable.survey, context.getString(R.string.take_survey), createOpenPendingIntent(config))
+                TYPE_TASK -> builder.addAction(R.drawable.team, context.getString(R.string.view_task), createOpenPendingIntent(config))
                 TYPE_STORAGE -> {
                     val storageIntent = Intent(context, NotificationActionReceiver::class.java).apply {
                         action = ACTION_STORAGE_SETTINGS
@@ -278,10 +278,10 @@ object NotificationUtils {
                         context, (config.id + "_storage").hashCode(), storageIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
-                    builder.addAction(R.drawable.ole_logo, "Storage Settings", storagePendingIntent)
+                    builder.addAction(R.drawable.ole_logo, context.getString(R.string.storage_settings), storagePendingIntent)
                 }
-                TYPE_JOIN_REQUEST -> builder.addAction(R.drawable.business, "Review", createOpenPendingIntent(config))
-                TYPE_RESOURCE -> builder.addAction(R.drawable.ourlibrary, "View Resource", createOpenPendingIntent(config))
+                TYPE_JOIN_REQUEST -> builder.addAction(R.drawable.business, context.getString(R.string.review), createOpenPendingIntent(config))
+                TYPE_RESOURCE -> builder.addAction(R.drawable.ourlibrary, context.getString(R.string.view_resource), createOpenPendingIntent(config))
             }
         }
 

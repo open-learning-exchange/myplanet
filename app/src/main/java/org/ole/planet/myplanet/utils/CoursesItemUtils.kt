@@ -31,6 +31,7 @@ internal object CoursesItemUtils {
         CourseSubject.HEALTH -> R.color.subject_health
         CourseSubject.SOCIAL_STUDIES -> R.color.subject_social_studies
         CourseSubject.TECHNOLOGY -> R.color.subject_technology
+        CourseSubject.GENERAL -> R.color.subject_general
     }
 
     fun subjectIconRes(subject: CourseSubject): Int = when (subject) {
@@ -39,14 +40,16 @@ internal object CoursesItemUtils {
         CourseSubject.HEALTH -> R.drawable.ic_subject_health
         CourseSubject.SOCIAL_STUDIES -> R.drawable.ic_subject_social
         CourseSubject.TECHNOLOGY -> R.drawable.ic_subject_technology
+        CourseSubject.GENERAL -> R.drawable.ic_type_book
     }
 
-    fun subjectLabelRes(subject: CourseSubject): Int = when (subject) {
+    fun subjectLabelRes(subject: CourseSubject): Int? = when (subject) {
         CourseSubject.MATHEMATICS -> R.string.subject_label_mathematics
         CourseSubject.LITERACY -> R.string.subject_label_literacy
         CourseSubject.HEALTH -> R.string.subject_label_health
         CourseSubject.SOCIAL_STUDIES -> R.string.subject_label_social_studies
         CourseSubject.TECHNOLOGY -> R.string.subject_label_technology
+        CourseSubject.GENERAL -> null
     }
 
     private fun setCoverColor(context: Context, view: View, subject: CourseSubject) {
@@ -121,7 +124,16 @@ internal object CoursesItemUtils {
     fun buildMetaLine(context: Context, course: Course): String {
         val parts = mutableListOf<String>()
         parts.add(context.getString(R.string.course_steps_count, course.numberOfSteps))
-        course.gradeLevel.takeIf { it.isNotBlank() }?.let { parts.add(it) }
+        course.gradeLevel.takeIf { it.isNotBlank() }?.let { parts.add(gradeLevelMetaLabel(context, it)) }
         return parts.joinToString(" · ")
+    }
+
+    private fun gradeLevelMetaLabel(context: Context, value: String): String =
+        if (value.toIntOrNull() != null) context.getString(R.string.course_grade_number, value)
+        else gradeLevelLabel(context, value)
+
+    fun gradeLevelLabel(context: Context, value: String): String {
+        val index = context.resources.getStringArray(R.array.grade_level_values).indexOf(value)
+        return context.resources.getStringArray(R.array.grade_level).getOrNull(index) ?: value
     }
 }

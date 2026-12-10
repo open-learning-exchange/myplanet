@@ -3,6 +3,7 @@ package org.ole.planet.myplanet.ui.health
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import java.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -177,6 +178,29 @@ class HealthExaminationViewModelTest {
     }
 
     @Test
+    fun saveExamination_repositoryThrowsIOException_emitsFalseAndResetsIsSaving() = runTest {
+        val examination = HealthExamination()
+        val pojo = HealthExamination()
+        val user = UserEntity()
+        val sign = Examination()
+        coEvery { healthRepository.saveExamination(examination, pojo, user) } throws IOException("Disk full")
+
+        val results = mutableListOf<Boolean>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.saveResult.toList(results)
+        }
+
+        viewModel.saveExamination(examination, pojo, user, sign)
+        advanceUntilIdle()
+
+        assertEquals(1, results.size)
+        assertFalse(results.first())
+        assertFalse(viewModel.isSaving.value)
+
+        job.cancel()
+    }
+
+    @Test
     fun saveExamination_alreadySaving_isNoOp() = runTest {
         val examination = HealthExamination()
         val pojo = HealthExamination()
@@ -329,5 +353,26 @@ class HealthExaminationViewModelTest {
 
         coVerify(exactly = 1) { healthRepository.getByIdOrUserId("patient_id") }
         coVerify(exactly = 0) { healthRepository.getExaminationById("patient_id") }
+    }
+
+    @Test
+    fun loadData_calledAgainAfterRotation_keepsTheLoadedStateAndDoesNotReload() = runTest {
+        val mockUser = mockk<UserEntity>()
+        val mockPojo = mockk<HealthExamination>()
+        val mockHealth = mockk<MyHealth>()
+
+        coEvery { userRepository.getUserById("patient_id") } returns mockUser
+        coEvery { healthRepository.getByIdOrUserId("patient_id") } returns mockPojo
+        coEvery { userRepository.ensureUserSecurityKeys("patient_id") } returns mockUser
+        coEvery { healthRepository.getDecryptedHealth(mockPojo, mockUser) } returns mockHealth
+        coEvery { healthRepository.getExaminationConditions(null) } returns emptyMap()
+
+        viewModel.loadData("patient_id", null)
+        advanceUntilIdle()
+        viewModel.loadData("patient_id", null)
+
+        assertFalse(viewModel.state.value.isLoading)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { healthRepository.getByIdOrUserId("patient_id") }
     }
 }

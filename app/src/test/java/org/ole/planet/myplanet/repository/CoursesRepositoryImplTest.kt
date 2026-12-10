@@ -40,7 +40,6 @@ import org.ole.planet.myplanet.utils.StringUtils
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CoursesRepositoryImplTest {
-
     private val progressRepository: ProgressRepository = mockk(relaxed = true)
     private val submissionsRepository: SubmissionsRepository = mockk(relaxed = true)
     private val tagsRepository: TagsRepository = mockk(relaxed = true)
@@ -206,17 +205,16 @@ class CoursesRepositoryImplTest {
             MyCourse(id = "id1", courseId = "id1", courseTitle = "Course 1"),
             MyCourse(id = "id2", courseId = "id2", courseTitle = "Course 2")
         )
-        coEvery { courseStepDao.getByCourseIds(listOf("id1", "id2")) } returns listOf(
-            CourseStep(id = "step1", courseId = "id1", stepTitle = "Step 1"),
-            CourseStep(id = "step2", courseId = "id2", stepTitle = "Step 2")
-        )
+        coEvery { courseStepDao.countByCourseIds(listOf("id1", "id2")) } returns mapOf("id1" to 3, "id2" to 1)
 
         val result = repository.getCoursesByIds(listOf("id1", "id2"))
 
         assertEquals(2, result.size)
         assertEquals("Course 1", result[0].courseTitle)
-        assertEquals("Step 1", result[0].courseSteps?.first()?.stepTitle)
+        assertEquals(3, result[0].getNumberOfSteps())
         assertEquals("Course 2", result[1].courseTitle)
+        assertEquals(1, result[1].getNumberOfSteps())
+        coVerify(exactly = 0) { courseStepDao.getByCourseIds(any()) }
     }
 
     @Test
@@ -317,12 +315,12 @@ class CoursesRepositoryImplTest {
 
         val flow = repository.getMyCoursesFlow("user1")
 
-        coVerify(exactly = 0) { courseStepDao.getByCourseIds(any()) }
+        coVerify(exactly = 0) { courseStepDao.countByCourseIds(any()) }
 
         val emissions = flow.toList()
 
         assertEquals(1, emissions.size)
-        coVerify(atLeast = 1) { courseStepDao.getByCourseIds(any()) }
+        coVerify(atLeast = 1) { courseStepDao.countByCourseIds(any()) }
     }
 
     @Test
@@ -556,6 +554,40 @@ class CoursesRepositoryImplTest {
         io.mockk.unmockkStatic("androidx.room.RoomDatabaseKt")
     }
 
+    @Test
+    fun `bulkInsertFromSync keeps stored survey dates when the embedded step copy has none`() = runTest {
+        io.mockk.mockkStatic("androidx.room.RoomDatabaseKt")
+        val transactionBlock = io.mockk.slot<suspend () -> Any?>()
+        coEvery { appDatabase.withTransaction(capture(transactionBlock)) } coAnswers {
+            transactionBlock.captured.invoke()
+        }
+
+        val syncData = JsonParser.parseString(
+            """
+            [{"id": "course_103", "doc": {"_id": "course_103", "courseTitle": "Dated", "steps": [
+                {"stepTitle": "Step 1", "survey": {"_id": "survey_1", "name": "Step survey", "type": "surveys"}},
+                {"stepTitle": "Step 2", "survey": {"_id": "survey_2", "name": "Fresh survey", "type": "surveys", "createdDate": 2000}}
+            ]}}]
+            """.trimIndent()
+        ).asJsonArray
+
+        coEvery { examDao.getByIds(any()) } returns listOf(
+            StepExam(id = "survey_1", createdDate = 1000L, updatedDate = 1500L),
+            StepExam(id = "survey_2", createdDate = 900L)
+        )
+        val capturedExams = slot<List<StepExam>>()
+        coEvery { examDao.upsertAll(capture(capturedExams)) } returns Unit
+
+        repository.bulkInsertFromSync(syncData)
+
+        val byId = capturedExams.captured.associateBy { it.id }
+        assertEquals(1000L, byId.getValue("survey_1").createdDate)
+        assertEquals(1500L, byId.getValue("survey_1").updatedDate)
+        assertEquals(2000L, byId.getValue("survey_2").createdDate)
+
+        io.mockk.unmockkStatic("androidx.room.RoomDatabaseKt")
+    }
+
     @Test(expected = kotlinx.coroutines.CancellationException::class)
     fun `flushPendingCourseResources rethrows CancellationException and abandons loop`() = runTest {
         val jsonArray = com.google.gson.JsonArray().apply {
@@ -644,5 +676,81 @@ class CoursesRepositoryImplTest {
 
         assertEquals("66", step["percentage"].asString)
         assertFalse(step["completed"].asBoolean)
+    }
+
+    @Test
+    fun getCourseTitleById_blankCourseId_returnsNullWithoutQueryingCourseDaoOrCourseStepDao() = runTest {
+        assertNull(repository.getCourseTitleById(""))
+        assertNull(repository.getCourseTitleById("   "))
+
+        coVerify(exactly = 0) { courseDao.getByCourseId(any()) }
+        coVerify(exactly = 0) { courseStepDao.getByCourseId(any()) }
+        coVerify(exactly = 0) { courseStepDao.getByCourseIds(any()) }
+    }
+
+    @Test
+    fun getCourseTitleById_validCourseId_returnsTitleWithoutHydratingSteps() = runTest {
+        coEvery { courseDao.getByCourseId("course1") } returns MyCourse().apply {
+            courseId = "course1"
+            courseTitle = "Kotlin 101"
+        }
+
+        val title = repository.getCourseTitleById("course1")
+
+        assertEquals("Kotlin 101", title)
+        coVerify(exactly = 1) { courseDao.getByCourseId("course1") }
+        coVerify(exactly = 0) { courseStepDao.getByCourseId(any()) }
+        coVerify(exactly = 0) { courseStepDao.getByCourseIds(any()) }
+    }
+
+    @Test
+    fun getCourseTitleById_notFound_returnsNullWithoutHydratingSteps() = runTest {
+        coEvery { courseDao.getByCourseId("missing_course") } returns null
+
+        val title = repository.getCourseTitleById("missing_course")
+
+        assertNull(title)
+        coVerify(exactly = 1) { courseDao.getByCourseId("missing_course") }
+        coVerify(exactly = 0) { courseStepDao.getByCourseId(any()) }
+        coVerify(exactly = 0) { courseStepDao.getByCourseIds(any()) }
+    }
+
+    @Test
+    fun getCourseProgress_loadsTitleFromCourseDaoWithoutHydratingStepsThroughGetCourseById() = runTest {
+        coEvery { courseStepDao.getByCourseId("c1") } returns listOf(CourseStep(id = "s1"))
+        coEvery { courseDao.getByCourseId("c1") } returns MyCourse().apply {
+            courseId = "c1"
+            courseTitle = "Biology"
+        }
+        coEvery { examDao.getByStepIds(listOf("s1")) } returns emptyList()
+        coEvery { submissionsRepository.getExamSubmissionsByUser("user1") } returns emptyList()
+
+        val progress = repository.getCourseProgress("c1", "user1")
+
+        assertEquals("Biology", progress.title)
+        // Steps should only be queried once by getCourseSteps("c1"), never via mapCourse or getByCourseIds
+        coVerify(exactly = 1) { courseStepDao.getByCourseId("c1") }
+        coVerify(exactly = 0) { courseStepDao.getByCourseIds(any()) }
+    }
+
+    @Test
+    fun getMyCourseIds_queriesCourseDaoDirectlyWithoutHydratingSteps() = runTest {
+        coEvery { courseDao.getForUserPattern("%\"u1\"%") } returns listOf(
+            MyCourse().apply { courseId = "c1" },
+            MyCourse().apply { courseId = null },
+            MyCourse().apply { courseId = "c2" },
+            MyCourse().apply { courseId = "c1" } // preserves duplicate and ordering
+        )
+
+        val result = repository.getMyCourseIds("u1")
+
+        assertEquals(3, result.size())
+        assertEquals("c1", result[0].asString)
+        assertEquals("c2", result[1].asString)
+        assertEquals("c1", result[2].asString)
+
+        coVerify(exactly = 1) { courseDao.getForUserPattern("%\"u1\"%") }
+        coVerify(exactly = 0) { courseStepDao.getByCourseId(any()) }
+        coVerify(exactly = 0) { courseStepDao.getByCourseIds(any()) }
     }
 }

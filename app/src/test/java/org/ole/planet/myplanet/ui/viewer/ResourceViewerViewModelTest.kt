@@ -7,6 +7,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -26,7 +27,7 @@ import org.ole.planet.myplanet.repository.RatingSummary
 import org.ole.planet.myplanet.repository.RatingsRepository
 import org.ole.planet.myplanet.repository.ResourcesRepository
 import org.ole.planet.myplanet.repository.UserRepository
-import org.ole.planet.myplanet.services.ResourceDownloadCoordinator
+import org.ole.planet.myplanet.services.ResourceStreamCache
 import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.utils.MainDispatcherRule
 import org.ole.planet.myplanet.utils.PdfTextExtractor
@@ -48,7 +49,7 @@ class ResourceViewerViewModelTest {
     private val configurationsRepository: ConfigurationsRepository = mockk(relaxed = true)
     private val userRepository: UserRepository = mockk(relaxed = true)
     private val storagePathResolver: StoragePathResolver = mockk()
-    private val resourceDownloadCoordinator: ResourceDownloadCoordinator = mockk(relaxed = true)
+    private val resourceStreamCache: ResourceStreamCache = mockk(relaxed = true)
     private val pdfTextExtractor: PdfTextExtractor = mockk()
     private lateinit var viewModel: ResourceViewerViewModel
 
@@ -64,7 +65,7 @@ class ResourceViewerViewModelTest {
             userRepository = userRepository,
             sharedPrefManager = sharedPrefManager,
             storagePathResolver = storagePathResolver,
-            resourceDownloadCoordinator = resourceDownloadCoordinator,
+            resourceStreamCache = resourceStreamCache,
             pdfTextExtractor = pdfTextExtractor,
             dispatcherProvider = TestDispatcherProvider(mainDispatcherRule.testDispatcher),
             appScope = TestScope(mainDispatcherRule.testDispatcher)
@@ -248,10 +249,10 @@ class ResourceViewerViewModelTest {
     }
 
     @Test
-    fun downloadResource_delegatesToResourceDownloadCoordinator() = runTest {
-        viewModel.downloadResource("http://host/resources/file.mp4")
+    fun saveStreamedResource_delegatesToResourceStreamCache() {
+        viewModel.saveStreamedResource("http://host/resources/file.mp4", "AuthSession=abc")
 
-        coVerify(exactly = 1) { resourceDownloadCoordinator.downloadIfMissing("http://host/resources/file.mp4") }
+        verify(exactly = 1) { resourceStreamCache.saveForOffline("http://host/resources/file.mp4", "AuthSession=abc") }
     }
 
     @Test

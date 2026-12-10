@@ -10,6 +10,7 @@ import android.text.TextUtils
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -41,7 +42,6 @@ import org.ole.planet.myplanet.ui.components.CheckboxAdapter
 import org.ole.planet.myplanet.ui.dashboard.DashboardActivity
 import org.ole.planet.myplanet.utils.DialogUtils
 import org.ole.planet.myplanet.utils.DialogUtils.getProgressDialog
-import org.ole.planet.myplanet.utils.DialogUtils.showError
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.DownloadUtils
 import org.ole.planet.myplanet.utils.FileUtils
@@ -111,6 +111,12 @@ abstract class BaseResourceFragment : Fragment() {
         pendingDownloadUrls.clear()
         pendingDownloadUrls.addAll(urls)
     }
+    
+    @VisibleForTesting
+    internal fun isOwnFailure(download: Download?): Boolean {
+        val fileUrl = download?.fileUrl
+        return fileUrl.isNullOrEmpty() || fileUrl in pendingDownloadUrls
+    }
 
     private val broadcastReceiver: BroadcastReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -132,9 +138,9 @@ abstract class BaseResourceFragment : Fragment() {
                             setProgress(download.apply { completeAll = pendingDownloadUrls.isEmpty() })
                         }
                     }
-                } else {
+                } else if (isOwnFailure(download)) {
                     pendingDownloadUrls.clear()
-                    download?.message?.let { showError(prgDialog, it) } ?: prgDialog.dismiss()
+                    if (prgDialog.isShowing()) showDownloadError(download?.message ?: getString(R.string.download_failed))
                     onDownloadFailed()
                 }
             }
@@ -230,6 +236,15 @@ abstract class BaseResourceFragment : Fragment() {
             }
 
             resourceNotFoundDialog?.show()
+        }
+    }
+
+    private fun showDownloadError(message: String) {
+        prgDialog.setTitle(message)
+        prgDialog.setIndeterminateMode(false)
+        prgDialog.setNegativeButton(getString(R.string.close)) {
+            prgDialog.dismiss()
+            activity?.let { prgDialog = getProgressDialog(it) }
         }
     }
 

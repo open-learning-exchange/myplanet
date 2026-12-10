@@ -6,8 +6,6 @@ import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
-import java.io.File
-import java.util.Base64
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -16,6 +14,8 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll
+import java.io.File
+import java.util.Base64
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -41,6 +41,7 @@ import org.ole.planet.myplanet.utils.NetworkUtils
 import org.ole.planet.myplanet.utils.TestDispatcherProvider
 import org.ole.planet.myplanet.utils.TestTimeProvider
 import org.ole.planet.myplanet.utils.UrlUtils
+import org.ole.planet.myplanet.utils.VoiceImagePreparer
 import retrofit2.Response
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -145,6 +146,48 @@ class VoicesUploaderTest {
         coVerify(exactly = 0) { uploadRepository.postUpload(any(), any()) }
         coVerify(exactly = 0) { uploadRepository.uploadResource(any(), any(), any()) }
         assertEquals("Hello\n![](resources/res-1/post1.jpg)", updates.captured.single().message)
+    }
+
+    private fun uploadOneImage(file: File) {
+        coEvery { voicesRepository.getNewsForUpload() } returns listOf(voiceWithImage(imageEntry(file.path)))
+        stubImagePut(201)
+        stubBulkUpload(slot())
+        coEvery { voicesRepository.markNewsUploaded(any()) } returns Unit
+    }
+
+    @Test
+    fun `an uploaded prepared image moves to its resource path so the post shows it before resource sync`() = testScope.runTest {
+        val filesDir = tempFolder.newFolder("files")
+        val external = tempFolder.newFolder("external")
+        every { context.filesDir } returns filesDir
+        every { context.cacheDir } returns tempFolder.newFolder("cache")
+        every { FileUtils.getExternalFilesDir(any()) } returns external
+        val file = File(VoiceImagePreparer.directory(context), "post1.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        uploadOneImage(file)
+
+        voicesUploader.uploadNews()
+        advanceUntilIdle()
+
+        val kept = File(external, "ole/res-1/post1.jpg")
+        assertTrue(kept.isFile)
+        assertEquals(listOf<Byte>(1, 2, 3), kept.readBytes().toList())
+        assertTrue(!file.exists())
+    }
+
+    @Test
+    fun `an uploaded image the app does not own is copied to its resource path and left in place`() = testScope.runTest {
+        val external = tempFolder.newFolder("external")
+        every { context.filesDir } returns tempFolder.newFolder("files")
+        every { context.cacheDir } returns tempFolder.newFolder("cache")
+        every { FileUtils.getExternalFilesDir(any()) } returns external
+        val file = tempFolder.newFile("post1.jpg").apply { writeBytes(byteArrayOf(4, 5)) }
+        uploadOneImage(file)
+
+        voicesUploader.uploadNews()
+        advanceUntilIdle()
+
+        assertEquals(listOf<Byte>(4, 5), File(external, "ole/res-1/post1.jpg").readBytes().toList())
+        assertTrue(file.isFile)
     }
 
     @Test
@@ -270,6 +313,49 @@ class VoicesUploaderTest {
         val update = updates.captured.single()
         assertEquals(listOf("old-res", "new-res"), update.imagesArray.map { it.asJsonObject["resourceId"].asString })
         assertEquals("Hello\n![](resources/new-res/new.jpg)", update.message)
+    }
+
+    @Test
+    fun `a reply to a post written offline uploads in the same sync as its parent`() = testScope.runTest {
+        val parent = NewsUploadData("post", null, "Post", emptyList(), JsonObject().apply { addProperty("message", "Post") })
+        val reply = NewsUploadData("reply", null, "Reply", emptyList(), JsonObject().apply {
+            addProperty("message", "Reply")
+            addProperty("replyTo", "post_server_id")
+        })
+        coEvery { voicesRepository.getNewsForUpload() } returnsMany listOf(listOf(parent), listOf(reply), emptyList())
+        val payloads = mutableListOf<JsonObject>()
+        coEvery { uploadRepository.postUploadArray(any(), capture(payloads)) } answers {
+            val docs = secondArg<JsonObject>().getAsJsonArray("docs")
+            Response.success(JsonArray().apply {
+                docs.forEach { doc ->
+                    add(JsonObject().apply {
+                        addProperty("ok", true)
+                        addProperty("id", "${doc.asJsonObject["message"].asString.lowercase()}_server_id")
+                        addProperty("rev", "1-a")
+                    })
+                }
+            })
+        }
+
+        voicesUploader.uploadNews()
+        advanceUntilIdle()
+
+        assertEquals(2, payloads.size)
+        assertEquals("post_server_id", payloads[1].getAsJsonArray("docs")[0].asJsonObject["replyTo"].asString)
+        coVerify { voicesRepository.markNewsUploaded(match { it.single().id == "post" }) }
+        coVerify { voicesRepository.markNewsUploaded(match { it.single().id == "reply" }) }
+    }
+
+    @Test
+    fun `items that fail are not retried again within the same upload`() = testScope.runTest {
+        val news = NewsUploadData("n1", null, "Hi", emptyList(), JsonObject().apply { addProperty("message", "Hi") })
+        coEvery { voicesRepository.getNewsForUpload() } returns listOf(news)
+        coEvery { uploadRepository.postUploadArray(any(), any()) } returns Response.error(500, "{}".toResponseBody(null))
+
+        voicesUploader.uploadNews()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { uploadRepository.postUploadArray(any(), any()) }
     }
 
     @Test

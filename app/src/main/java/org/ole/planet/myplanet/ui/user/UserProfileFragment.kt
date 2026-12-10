@@ -2,7 +2,6 @@ package org.ole.planet.myplanet.ui.user
 
 import android.Manifest
 import android.app.Activity.RESULT_OK
-import android.app.DatePickerDialog
 import android.app.Dialog
 import android.content.Intent
 import android.graphics.drawable.Drawable
@@ -38,10 +37,12 @@ import java.util.ArrayList
 import java.util.Calendar
 import java.util.LinkedHashMap
 import java.util.Locale
-import java.util.TimeZone
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.R
@@ -53,6 +54,7 @@ import org.ole.planet.myplanet.databinding.EditProfileDialogBinding
 import org.ole.planet.myplanet.databinding.FragmentUserProfileBinding
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.services.UserSessionManager
+import org.ole.planet.myplanet.ui.components.BirthDatePicker
 import org.ole.planet.myplanet.ui.courses.CoursesFilterFragment
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.FileUtils
@@ -76,6 +78,8 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
     lateinit var dispatcherProvider: DispatcherProvider
     private var model: UserEntity? = null
     private var editProfileDialog: Dialog? = null
+    private var editProfileBinding: EditProfileDialogBinding? = null
+    private var pendingEditDraft: Bundle? = null
     private lateinit var pickImageLauncher: ActivityResultLauncher<Intent>
     private var selectedGender: String? = null
     var selectedLevel: String? = null
@@ -88,6 +92,7 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         photoURI = savedInstanceState?.getString(KEY_PHOTO_URI)?.let(Uri::parse)
+        pendingEditDraft = savedInstanceState?.getBundle(KEY_EDIT_DRAFT)
         pickImageLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK && result.data != null) {
                 val uri = result.data?.data ?: return@registerForActivityResult
@@ -138,6 +143,40 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         photoURI?.let { outState.putString(KEY_PHOTO_URI, it.toString()) }
+        val draft = editProfileBinding?.takeIf { editProfileDialog?.isShowing == true }?.let(::editDraft) ?: pendingEditDraft
+        draft?.let { outState.putBundle(KEY_EDIT_DRAFT, it) }
+    }
+
+    private fun editDraft(binding: EditProfileDialogBinding) = Bundle().apply {
+        putString(DRAFT_FIRST_NAME, binding.firstName.text.toString())
+        putString(DRAFT_MIDDLE_NAME, binding.middleName.text.toString())
+        putString(DRAFT_LAST_NAME, binding.lastName.text.toString())
+        putString(DRAFT_EMAIL, binding.email.text.toString())
+        putString(DRAFT_PHONE, binding.phoneNumber.text.toString())
+        putInt(DRAFT_LANGUAGE, binding.language.selectedItemPosition)
+        putInt(DRAFT_LEVEL, binding.level.selectedItemPosition)
+        putInt(DRAFT_GENDER, binding.rdGender.checkedRadioButtonId)
+        putString(DRAFT_DATE, date)
+        putString(DRAFT_DATE_TEXT, binding.dateOfBirth.text.toString())
+    }
+
+    private fun applyEditDraft(binding: EditProfileDialogBinding, draft: Bundle) {
+        binding.firstName.setText(draft.getString(DRAFT_FIRST_NAME))
+        binding.middleName.setText(draft.getString(DRAFT_MIDDLE_NAME))
+        binding.lastName.setText(draft.getString(DRAFT_LAST_NAME))
+        binding.email.setText(draft.getString(DRAFT_EMAIL))
+        binding.phoneNumber.setText(draft.getString(DRAFT_PHONE))
+        draft.getInt(DRAFT_LANGUAGE, -1).takeIf { it in 0 until binding.language.count }?.let {
+            binding.language.setSelection(it)
+            selectedLanguage = binding.language.getItemAtPosition(it).toString()
+        }
+        draft.getInt(DRAFT_LEVEL, -1).takeIf { it in 0 until binding.level.count }?.let {
+            binding.level.setSelection(it)
+            selectedLevel = CoursesFilterFragment.englishValues(requireContext(), subject_level).drop(1).getOrElse(it - 1) { "" }
+        }
+        draft.getInt(DRAFT_GENDER, View.NO_ID).takeIf { it != View.NO_ID }?.let { binding.rdGender.check(it) }
+        date = draft.getString(DRAFT_DATE)
+        draft.getString(DRAFT_DATE_TEXT)?.let { binding.dateOfBirth.text = it }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -150,6 +189,10 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
         observeUserProfile()
         viewModel.loadCurrentUserProfile()
         viewModel.getOfflineVisits()
+        pendingEditDraft?.let { draft ->
+            pendingEditDraft = null
+            openEditProfileDialog(draft)
+        }
 
         val combinedFlow = combine(
             viewModel.offlineVisits,
@@ -160,6 +203,18 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
         ) { _, _, _, _, _ -> }
 
         collectWhenStarted(combinedFlow) {
+            if (isAdded) {
+                setupStatsRecycler()
+            }
+        }
+
+        val statsRefreshTicker = flow {
+            while (true) {
+                delay(10.seconds)
+                emit(Unit)
+            }
+        }
+        collectWhenStarted(statsRefreshTicker) {
             if (isAdded) {
                 setupStatsRecycler()
             }
@@ -192,7 +247,7 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
         collectWhenStarted(viewModel.updateState) { state ->
             when (state) {
                 ProfileUpdateState.Success -> {
-                    Utilities.toast(requireContext(), "User details updated successfully")
+                    Utilities.toast(requireContext(), getString(R.string.user_details_updated))
                     editProfileDialog?.dismiss()
                     editProfileDialog = null
                     viewModel.resetUpdateState()
@@ -279,10 +334,17 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
             .into(binding.image)
     }
 
-    private fun openEditProfileDialog() {
+    private fun openEditProfileDialog(draft: Bundle? = null) {
         val dialog = Dialog(requireContext()).apply { setCancelable(false) }
         editProfileDialog = dialog
         val binding = EditProfileDialogBinding.inflate(LayoutInflater.from(requireContext()))
+        editProfileBinding = binding
+        dialog.setOnDismissListener {
+            if (editProfileDialog === dialog) {
+                editProfileDialog = null
+                editProfileBinding = null
+            }
+        }
         dialog.setContentView(binding.root)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -293,6 +355,7 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
         setupGender(binding)
         setupDatePicker(binding)
         setupSaveButton(dialog, binding)
+        draft?.let { applyEditDraft(binding, it) }
 
         binding.btnCancel.setOnClickListener {
             dialog.dismiss()
@@ -371,35 +434,14 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
 
     private fun setupDatePicker(binding: EditProfileDialogBinding) {
         binding.dateOfBirth.setOnClickListener {
-            val now = Calendar.getInstance()
-            var dobPrevious = Calendar.getInstance()
-            val previousSelectedDate = date ?: model?.dob
-            if(!previousSelectedDate.isNullOrEmpty()){
-                val instant = TimeUtils.parseInstantFromString(previousSelectedDate)
-                instant?.let {
-                    dobPrevious = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-                        timeInMillis = it.toEpochMilli()
-                    }
-                }
+            BirthDatePicker.show(requireContext(), date ?: model?.dob) { year, monthOfYear, dayOfMonth ->
+                val calendar = Calendar.getInstance()
+                calendar.set(year, monthOfYear, dayOfMonth)
+                val dobFormatted = TimeUtils.getFormattedDate(calendar.timeInMillis)
+
+                date = format(Locale.US, "%04d-%02d-%02dT00:00:00.000Z", year, monthOfYear + 1, dayOfMonth)
+                binding.dateOfBirth.text = dobFormatted
             }
-
-            val dpd = DatePickerDialog(
-                requireContext(),
-                { _, year, monthOfYear, dayOfMonth ->
-                    val calendar = Calendar.getInstance()
-                    calendar.set(year, monthOfYear, dayOfMonth)
-                    val dobMillis = calendar.timeInMillis
-                    val dobFormatted = TimeUtils.getFormattedDate(dobMillis)
-
-                    date = format(Locale.US, "%04d-%02d-%02dT00:00:00.000Z", year, monthOfYear + 1, dayOfMonth)
-                    binding.dateOfBirth.text = dobFormatted
-                },
-                dobPrevious.get(Calendar.YEAR),
-                dobPrevious.get(Calendar.MONTH),
-                dobPrevious.get(Calendar.DAY_OF_MONTH)
-            )
-            dpd.datePicker.maxDate = now.timeInMillis
-            dpd.show()
         }
     }
 
@@ -482,8 +524,14 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
             getString(R.string.community_name) to StringUtils.checkNA(communityCode()),
             getString(R.string.last_login) to viewModel.lastVisit.value?.let { TimeUtils.getRelativeTime(requireContext(), it, timeProvider) },
             getString(R.string.total_visits_overall) to viewModel.offlineVisits.value.toString(),
-            getString(R.string.most_opened_resource) to StringUtils.checkNA(viewModel.maxOpenedResource.value),
-            getString(R.string.number_of_resources_opened) to StringUtils.checkNA(viewModel.numberOfResourceOpen.value)
+            getString(R.string.most_opened_resource) to StringUtils.checkNA(
+                viewModel.maxOpenedResource.value?.let { (title, opens) ->
+                    resources.getQuantityString(R.plurals.most_opened_resource_value, opens, title, opens)
+                }
+            ),
+            getString(R.string.number_of_resources_opened) to StringUtils.checkNA(
+                viewModel.numberOfResourceOpen.value.takeIf { it > 0 }?.toString()
+            )
         )
     }
 
@@ -549,10 +597,22 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
     override fun onDestroyView() {
         editProfileDialog?.dismiss()
         editProfileDialog = null
+        editProfileBinding = null
         super.onDestroyView()
     }
 
     private companion object {
         const val KEY_PHOTO_URI = "photo_uri"
+        const val KEY_EDIT_DRAFT = "edit_profile_draft"
+        const val DRAFT_FIRST_NAME = "firstName"
+        const val DRAFT_MIDDLE_NAME = "middleName"
+        const val DRAFT_LAST_NAME = "lastName"
+        const val DRAFT_EMAIL = "email"
+        const val DRAFT_PHONE = "phoneNumber"
+        const val DRAFT_LANGUAGE = "language"
+        const val DRAFT_LEVEL = "level"
+        const val DRAFT_GENDER = "gender"
+        const val DRAFT_DATE = "date"
+        const val DRAFT_DATE_TEXT = "dateText"
     }
 }

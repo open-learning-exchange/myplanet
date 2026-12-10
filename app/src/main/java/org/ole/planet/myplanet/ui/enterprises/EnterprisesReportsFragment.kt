@@ -162,8 +162,8 @@ class EnterprisesReportsFragment : BaseTeamFragment() {
         val builder = AlertDialog.Builder(requireContext(), R.style.AlertDialogTheme)
         builder.setTitle(R.string.add_report)
             .setView(v)
-            .setPositiveButton("submit", null)
-            .setNegativeButton("cancel", null)
+            .setPositiveButton(R.string.submit, null)
+            .setNegativeButton(R.string.cancel, null)
         activeDialog = builder.create()
         activeDialog?.show()
         val submit = activeDialog?.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -242,10 +242,10 @@ class EnterprisesReportsFragment : BaseTeamFragment() {
             pickImageLauncher.launch("image/*")
         }
         val builder = AlertDialog.Builder(requireContext(), R.style.AlertDialogTheme)
-        builder.setTitle("Edit Report")
+        builder.setTitle(R.string.edit_report)
             .setView(v)
-            .setPositiveButton("submit", null)
-            .setNegativeButton("cancel", null)
+            .setPositiveButton(R.string.submit, null)
+            .setNegativeButton(R.string.cancel, null)
         activeDialog = builder.create()
         activeDialog?.show()
         val submit = activeDialog?.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -257,8 +257,8 @@ class EnterprisesReportsFragment : BaseTeamFragment() {
         startTimeStamp = currentReport.startDate.toString()
         endTimeStamp = currentReport.endDate.toString()
 
-        dialogAddReportBinding.startDate.text = getString(R.string.message_placeholder, TimeUtils.formatDate(currentReport.startDate, " MMM dd, yyyy"))
-        dialogAddReportBinding.endDate.text = getString(R.string.message_placeholder, TimeUtils.formatDate(currentReport.endDate, " MMM dd, yyyy"))
+        dialogAddReportBinding.startDate.text = getString(R.string.message_placeholder, TimeUtils.formatDate(currentReport.startDate))
+        dialogAddReportBinding.endDate.text = getString(R.string.message_placeholder, TimeUtils.formatDate(currentReport.endDate))
         dialogAddReportBinding.summary.setText(getString(R.string.message_placeholder, currentReport.description))
         dialogAddReportBinding.beginningBalance.setText(AmountUtils.toPlainString(currentReport.beginningBalance))
         dialogAddReportBinding.sales.setText(AmountUtils.toPlainString(currentReport.sales))
@@ -361,35 +361,35 @@ class EnterprisesReportsFragment : BaseTeamFragment() {
     private fun isValidReportForm(binding: DialogAddReportBinding): Boolean {
         return when {
             binding.startDate.text == "Start Date" -> {
-                binding.startDate.error = "start date is required"
+                binding.startDate.error = getString(R.string.start_date_required)
                 false
             }
             binding.endDate.text == "End Date" -> {
-                binding.endDate.error = "end date is required"
+                binding.endDate.error = getString(R.string.end_date_required)
                 false
             }
             "${binding.summary.text}".isNullOrEmpty() -> {
-                binding.summary.error = "summary is required"
+                binding.summary.error = getString(R.string.summary_required)
                 false
             }
             "${binding.beginningBalance.text}".isNullOrEmpty() -> {
-                binding.beginningBalance.error = "beginning balance is required"
+                binding.beginningBalance.error = getString(R.string.beginning_balance_required)
                 false
             }
             "${binding.sales.text}".isNullOrEmpty() -> {
-                binding.sales.error = "sales is required"
+                binding.sales.error = getString(R.string.sales_required)
                 false
             }
             "${binding.otherIncome.text}".isNullOrEmpty() -> {
-                binding.otherIncome.error = "other income is required"
+                binding.otherIncome.error = getString(R.string.other_income_required)
                 false
             }
             "${binding.personnel.text}".isNullOrEmpty() -> {
-                binding.personnel.error = "personnel is required"
+                binding.personnel.error = getString(R.string.personnel_required)
                 false
             }
             "${binding.nonPersonnel.text}".isNullOrEmpty() -> {
-                binding.nonPersonnel.error = "non-personnel is required"
+                binding.nonPersonnel.error = getString(R.string.non_personnel_required)
                 false
             }
             else -> true

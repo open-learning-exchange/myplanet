@@ -98,7 +98,7 @@ class SubmissionsRepositoryImplTest {
     @Test
     fun `isStepCompleted keeps survey-only step incomplete until survey is submitted`() = runTest {
         coEvery { examDao.getFirstByStepId("step1") } returns null
-        coEvery { examDao.getByStepIdAndType("step1", "surveys") } returns listOf(StepExam(id = "survey1", type = "surveys"))
+        coEvery { examDao.getFirstByStepIdAndType("step1", "surveys") } returns StepExam(id = "survey1", type = "surveys")
         coEvery { submissionDao.countCompletedByUserAndExamId("user1", "survey1") } returns 0
 
         assertFalse(repository.isStepCompleted("step1", "user1"))
@@ -111,7 +111,7 @@ class SubmissionsRepositoryImplTest {
     @Test
     fun `isStepCompleted treats step without test or survey as completed`() = runTest {
         coEvery { examDao.getFirstByStepId("step1") } returns null
-        coEvery { examDao.getByStepIdAndType("step1", "surveys") } returns emptyList()
+        coEvery { examDao.getFirstByStepIdAndType("step1", "surveys") } returns null
 
         assertTrue(repository.isStepCompleted("step1", "user1"))
     }
@@ -807,7 +807,7 @@ class SubmissionsRepositoryImplTest {
         // Fresh user record from Room (attachment-free, current) must win over the persisted
         // blob, whose _attachments were stripped for storage safety.
         val freshUser = mockk<UserEntity>()
-        every { freshUser.serialize() } returns JsonObject().apply { addProperty("_id", "fresh_user") }
+        every { freshUser.serializeForEmbedding() } returns JsonObject().apply { addProperty("_id", "fresh_user") }
 
         val submission = Submission().apply {
             id = "s1"; userId = "u1"; parentId = "exam1@course1"; type = "survey"
@@ -834,6 +834,47 @@ class SubmissionsRepositoryImplTest {
         val result = repository.serializeSubmission(submission, "planet", "parent", null)
 
         assertEquals("stored_user", result.getAsJsonObject("user").get("_id").asString)
+    }
+
+    @Test
+    fun `getSubmissionDetail shows checkbox picks as their text`() = runTest {
+        coEvery { examDao.getById("exam1") } returns null
+        coEvery { questionDao.getByExamId("exam1") } returns listOf(
+            ExamQuestion(id = "q1", type = "selectMultiple", choices = "[{\"id\":\"a\",\"text\":\"Apples\"},{\"id\":\"b\",\"text\":\"Bananas\"}]"),
+            ExamQuestion(id = "q2", type = "selectMultiple", choices = "[{\"id\":\"a\",\"text\":\"Apples\"},{\"id\":\"b\",\"text\":\"Bananas\"}]")
+        )
+        val submission = Submission(id = "s1", parentId = "exam1@course1").apply {
+            answers = mutableListOf(
+                Answer(id = "a1", questionId = "q1", valueChoices = listOf("{\"id\":\"a\",\"text\":\"Apples\"}", "{\"id\":\"b\",\"text\":\"Bananas\"}")),
+                Answer(id = "a2", questionId = "q2", valueChoices = listOf("b", "unknown"))
+            )
+        }
+
+        val detail = repository.getSubmissionDetail(submission, null)
+
+        assertEquals("Apples, Bananas", detail.questionAnswers[0].answer)
+        assertEquals("Bananas, unknown", detail.questionAnswers[1].answer)
+    }
+
+    @Test
+    fun `serializeSubmission strips credentials from a stored user blob`() = runTest {
+        mockkObject(NetworkUtils)
+        every { NetworkUtils.getUniqueIdentifier() } returns "androidId"
+        every { NetworkUtils.getDeviceName() } returns "device"
+        every { deviceNameProvider.getCustomDeviceName() } returns "custom"
+
+        val submission = Submission().apply {
+            id = "s1"; userId = "u1"; parentId = "exam1@course1"; type = "survey"
+            user = "{\"_id\":\"stored_user\",\"gender\":\"female\",\"derived_key\":\"dk\",\"salt\":\"s\",\"password\":\"p\"}"
+        }
+
+        val user = repository.serializeSubmission(submission, "planet", "parent", null).getAsJsonObject("user")
+
+        assertEquals("stored_user", user.get("_id").asString)
+        assertEquals("female", user.get("gender").asString)
+        assertFalse(user.has("derived_key"))
+        assertFalse(user.has("salt"))
+        assertFalse(user.has("password"))
     }
 
     @Test
@@ -1356,19 +1397,21 @@ class SubmissionsRepositoryImplTest {
 
     @Test
     fun `markSubmissionsUploaded delegates submission updates to dao`() = runTest {
-        coEvery { submissionDao.markUploaded("sub-1", "remote-1", "rev-1") } returns 1
+        val expectedDaoUploads = listOf(SubmissionDao.UploadedSubmission("sub-1", "remote-1", "rev-1"))
+        coEvery { submissionDao.markUploadedBatch(expectedDaoUploads) } returns emptyList()
 
         val failed = repository.markSubmissionsUploaded(
             listOf(UploadedItemResult("sub-1", "remote-1", "rev-1", JsonObject()))
         )
 
         assertEquals(emptyList<UploadedItemResult>(), failed)
-        coVerify { submissionDao.markUploaded("sub-1", "remote-1", "rev-1") }
+        coVerify(exactly = 1) { submissionDao.markUploadedBatch(expectedDaoUploads) }
     }
 
     @Test
     fun `markSubmissionsUploaded returns failure if dao returns 0`() = runTest {
-        coEvery { submissionDao.markUploaded("sub-1", "remote-1", "rev-1") } returns 0
+        val expectedDaoUploads = listOf(SubmissionDao.UploadedSubmission("sub-1", "remote-1", "rev-1"))
+        coEvery { submissionDao.markUploadedBatch(expectedDaoUploads) } returns expectedDaoUploads
 
         val failed = repository.markSubmissionsUploaded(
             listOf(UploadedItemResult("sub-1", "remote-1", "rev-1", JsonObject()))
@@ -1376,6 +1419,37 @@ class SubmissionsRepositoryImplTest {
 
         assertEquals(1, failed.size)
         assertEquals("sub-1", failed.first().localId)
-        coVerify { submissionDao.markUploaded("sub-1", "remote-1", "rev-1") }
+        coVerify(exactly = 1) { submissionDao.markUploadedBatch(expectedDaoUploads) }
+    }
+
+    @Test
+    fun `markSubmissionsUploaded empty list no-op does not call dao`() = runTest {
+        val failed = repository.markSubmissionsUploaded(emptyList())
+
+        assertTrue(failed.isEmpty())
+        coVerify(exactly = 0) { submissionDao.markUploadedBatch(any()) }
+    }
+
+    @Test
+    fun `markSubmissionsUploaded preserves input order and returns failed items when one missing`() = runTest {
+        val r1 = UploadedItemResult("sub-1", "remote-1", "rev-1", JsonObject())
+        val r2 = UploadedItemResult("sub-2", "remote-2", "rev-2", JsonObject())
+        val r3 = UploadedItemResult("sub-3", "remote-3", "rev-3", JsonObject())
+        val allResults = listOf(r1, r2, r3)
+
+        val daoItems = listOf(
+            SubmissionDao.UploadedSubmission("sub-1", "remote-1", "rev-1"),
+            SubmissionDao.UploadedSubmission("sub-2", "remote-2", "rev-2"),
+            SubmissionDao.UploadedSubmission("sub-3", "remote-3", "rev-3")
+        )
+        // Simulate dao returning only sub-2 as failed
+        coEvery { submissionDao.markUploadedBatch(daoItems) } returns listOf(
+            SubmissionDao.UploadedSubmission("sub-2", "remote-2", "rev-2")
+        )
+
+        val failed = repository.markSubmissionsUploaded(allResults)
+
+        assertEquals(listOf(r2), failed)
+        coVerify(exactly = 1) { submissionDao.markUploadedBatch(daoItems) }
     }
 }

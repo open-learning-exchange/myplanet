@@ -1,10 +1,12 @@
 package org.ole.planet.myplanet.ui.teams
 
+import android.content.Context
 import android.content.DialogInterface
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.widget.ViewPager2
@@ -14,10 +16,7 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.ole.planet.myplanet.MainApplication
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.base.BaseTeamFragment
 import org.ole.planet.myplanet.databinding.FragmentTeamDetailBinding
@@ -36,6 +35,8 @@ import org.ole.planet.myplanet.ui.teams.TeamPageConfig.ReportsPage
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig.ResourcesPage
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig.SurveyPage
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig.TasksPage
+import org.ole.planet.myplanet.ui.teams.members.MembersFragment
+import org.ole.planet.myplanet.ui.teams.members.RequestsFragment
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectWhenStarted
 
@@ -54,6 +55,7 @@ class TeamDetailFragment : BaseTeamFragment() {
     private var directTeamId: String? = null
     private val teamLastPage = mutableMapOf<String, String>()
     private var pageConfigs: List<TeamPageConfig> = emptyList()
+    private var canAddDocuments = false
 
     private fun pageIndexById(pageId: String?): Int? {
         pageId ?: return null
@@ -88,8 +90,30 @@ class TeamDetailFragment : BaseTeamFragment() {
         return pages
     }
 
+    override fun onAttach(context: Context) {
+        super.onAttach(context)
+        childFragmentManager.addFragmentOnAttachListener { _, page ->
+            when (page) {
+                is MembersFragment -> page.setOnMemberChangeListener { onMemberChanged() }
+                is RequestsFragment -> page.setOnMemberChangeListener { onMemberChanged() }
+                is PlanFragment -> page.setTeamUpdateListener { onTeamDetailsUpdated() }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        savedInstanceState?.getBundle(KEY_LAST_PAGES)?.let { saved ->
+            saved.keySet().forEach { teamId -> saved.getString(teamId)?.let { teamLastPage[teamId] = it } }
+        }
+        if (savedInstanceState == null) {
+            createTeamLog()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBundle(KEY_LAST_PAGES, Bundle().apply { teamLastPage.forEach { (teamId, pageId) -> putString(teamId, pageId) } })
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -122,7 +146,8 @@ class TeamDetailFragment : BaseTeamFragment() {
     private fun renderPlaceholder() {
         binding.title.text = directTeamName?.takeIf { it.isNotBlank() } ?: getString(R.string.loading_teams)
         binding.subtitle.text = directTeamType ?: ""
-        binding.btnAddDoc.isEnabled = false
+        canAddDocuments = false
+        updateAddDocFabVisibility()
         binding.btnLeave.isEnabled = false
         binding.viewPager2.adapter = null
     }
@@ -130,6 +155,8 @@ class TeamDetailFragment : BaseTeamFragment() {
     private fun setupTeamDetails(isMyTeam: Boolean, user: UserEntity?) {
         binding.title.text = getEffectiveTeamName()
         binding.subtitle.text = getEffectiveTeamType()
+        val current = team
+        TeamCoverImage.load(binding.teamCover, current?._id, current?.imageName, current?._rev)
 
         if (!isMyTeam) {
             setupNonMyTeamButtons(user)
@@ -141,7 +168,6 @@ class TeamDetailFragment : BaseTeamFragment() {
     private fun setupViewPager(isMyTeam: Boolean, restorePageId: String? = null) {
         pageConfigs = buildPages(isMyTeam)
         binding.viewPager2.apply {
-            isSaveEnabled = false
             offscreenPageLimit = 2
             isUserInputEnabled = true
             setPageTransformer { page, position ->
@@ -181,6 +207,7 @@ class TeamDetailFragment : BaseTeamFragment() {
                                 teamLastPage[teamId] = it
                             }
                         }
+                        updateAddDocFabVisibility()
 
                     }
                 }
@@ -193,8 +220,8 @@ class TeamDetailFragment : BaseTeamFragment() {
     }
 
     private fun setupNonMyTeamButtons(user: UserEntity?) {
-        binding.btnAddDoc.isEnabled = false
-        binding.btnAddDoc.visibility = View.GONE
+        canAddDocuments = false
+        updateAddDocFabVisibility()
         binding.btnLeave.isEnabled = true
         binding.btnLeave.visibility = View.VISIBLE
 
@@ -205,8 +232,8 @@ class TeamDetailFragment : BaseTeamFragment() {
     }
 
     private fun setupMyTeamButtons(user: UserEntity?) {
-        binding.btnAddDoc.isEnabled = true
-        binding.btnAddDoc.visibility = View.VISIBLE
+        canAddDocuments = true
+        updateAddDocFabVisibility()
         binding.btnLeave.isEnabled = true
         val memberCount = teamViewModel.memberCount.value
         binding.btnLeave.visibility = if (memberCount != null && memberCount <= 1) {
@@ -226,6 +253,8 @@ class TeamDetailFragment : BaseTeamFragment() {
                                 Utilities.toast(activity, getString(R.string.left_team))
                                 val lastPageId =
                                     currentTeam._id?.let { teamLastPage[it] } ?: arguments?.getString("navigateToPage")
+                                canAddDocuments = false
+                                updateAddDocFabVisibility()
                                 setupViewPager(false, lastPageId)
                                 binding.llActionButtons.visibility = View.GONE
                             }
@@ -234,30 +263,15 @@ class TeamDetailFragment : BaseTeamFragment() {
                 }.setNegativeButton(R.string.no, null).show()
         }
 
-        binding.btnAddDoc.setOnClickListener {
-            MainApplication.showDownload = true
-            val isEnterprise = team?.type == "enterprise"
-            val targetPageId = if (isEnterprise) DocumentsPage.id else CoursesPage.id
-            val targetPageIndex = pageIndexById(targetPageId)
-            val isAlreadyOnTargetPage = targetPageIndex != null && binding.viewPager2.currentItem == targetPageIndex
-
-            selectPage(targetPageId)
-            MainApplication.showDownload = false
-
-            val delayMs = if (isAlreadyOnTargetPage) 50L else 300L
-
-            viewLifecycleOwner.lifecycleScope.launch {
-                delay(delayMs.milliseconds)
-                val pageListener = resolveTeamPageListener(childFragmentManager.fragments, targetPageId)
-                if (pageListener != null) {
-                    if (isEnterprise) {
-                        pageListener.onAddDocument()
-                    } else {
-                        pageListener.onAddCourse()
-                    }
-                }
-            }
+        binding.fabAddDoc.setOnClickListener {
+            resolveTeamPageListener(childFragmentManager.fragments, CoursesPage.id)?.onAddCourse()
         }
+    }
+
+    private fun updateAddDocFabVisibility() {
+        val currentPageId = (binding.viewPager2.adapter as? TeamPagerAdapter)
+            ?.getPageConfig(binding.viewPager2.currentItem)?.id
+        binding.fabAddDoc.isVisible = canAddDocuments && currentPageId == CoursesPage.id
     }
 
     private fun refreshTeamDetails() {
@@ -285,7 +299,6 @@ class TeamDetailFragment : BaseTeamFragment() {
         super.onViewCreated(view, savedInstanceState)
         observeViewModel()
         setupRealtimeSync()
-        createTeamLog()
     }
 
     private fun updateJoinButtonState(state: TeamJoinState, user: UserEntity?) {
@@ -397,7 +410,7 @@ class TeamDetailFragment : BaseTeamFragment() {
     }
 
     private fun createTeamLog() {
-        viewLifecycleOwner.lifecycleScope.launch {
+        lifecycleScope.launch {
             val userModel = userSessionManager.getUserModel() ?: return@launch
             val userName = userModel.name
             val userPlanetCode = userModel.planetCode
@@ -430,6 +443,8 @@ class TeamDetailFragment : BaseTeamFragment() {
 
 
     companion object {
+        private const val KEY_LAST_PAGES = "teamLastPages"
+
         fun newInstance(
             teamId: String,
             teamName: String,

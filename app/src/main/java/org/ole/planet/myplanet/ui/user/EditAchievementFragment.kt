@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.text.TextUtils
+import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
@@ -14,11 +15,13 @@ import android.view.ViewGroup
 import android.widget.DatePicker
 import android.widget.EditText
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
@@ -29,12 +32,15 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.util.Calendar
 import java.util.Locale
 import kotlin.Array
 import kotlin.Int
 import kotlin.String
 import kotlin.arrayOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -53,10 +59,12 @@ import org.ole.planet.myplanet.model.Achievement.Companion.createReference
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.LibraryTitle
 import org.ole.planet.myplanet.repository.ProfileFieldsUpdate
+import org.ole.planet.myplanet.ui.components.BirthDatePicker
 import org.ole.planet.myplanet.ui.components.CheckboxAdapter
 import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.ui.viewer.ResourceViewerActivity
 import org.ole.planet.myplanet.ui.viewer.ResourceViewerFragment
+import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.DialogUtils.getDialog
 import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.GsonUtils
@@ -64,7 +72,7 @@ import org.ole.planet.myplanet.utils.TimeUtils.getFormattedDate
 import org.ole.planet.myplanet.utils.Utilities
 
 @AndroidEntryPoint
-class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDateSetListener {
+class EditAchievementFragment : BaseContainerFragment() {
     private var _binding: FragmentEditAchievementBinding? = null
     private val binding get() = _binding!!
     private lateinit var editAttachmentBinding: EditAttachementBinding
@@ -87,6 +95,7 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
     private var pendingCvFilename: String? = null
     private var deleteCv = false
     private var selectedDobIso: String? = null
+    private var loadedFormState: FormState? = null
     private lateinit var pickCvLauncher: ActivityResultLauncher<String>
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -125,45 +134,84 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
             val loaded = viewModel.achievement.filterNotNull().first()
             achievement = loaded
             populateAchievementData()
+            loadedFormState = currentFormState()
         }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = leaveScreen()
+        })
+    }
+
+    private data class FormState(
+        val fields: List<String>,
+        val achievements: String,
+        val references: String,
+        val sendToNation: Boolean,
+        val cv: String,
+    )
+
+    private fun currentFormState() = FormState(
+        fields = listOf(
+            binding.etFname, binding.etMname, binding.etLname, binding.etBirthplace,
+            binding.etPurpose, binding.etGoals, binding.etAchievement,
+        ).map { it.text.toString().trim() } + binding.txtDob.text.toString(),
+        achievements = achievementArray?.toString().orEmpty(),
+        references = referenceArray?.toString().orEmpty(),
+        sendToNation = binding.cbSendToNation.isChecked,
+        cv = "$selectedCvUri|$deleteCv",
+    )
+
+    private fun hasUnsavedChanges(): Boolean {
+        val loaded = loadedFormState ?: return false
+        return loaded != currentFormState()
+    }
+
+    private fun leaveScreen() {
+        if (!hasUnsavedChanges()) {
+            FragmentNavigator.popBackStack(parentFragmentManager)
+            return
+        }
+        requireContext().confirmDialog(
+            title = getString(R.string.discard_changes_title),
+            message = getString(R.string.discard_changes_message),
+            positiveText = getString(R.string.discard),
+            negativeText = getString(R.string.keep_editing),
+            onPositive = { FragmentNavigator.popBackStack(parentFragmentManager) },
+        )
     }
 
     private fun setListeners() {
-        binding.toolbar.setNavigationOnClickListener {
-            FragmentNavigator.popBackStack(parentFragmentManager)
-        }
+        binding.toolbar.setNavigationOnClickListener { leaveScreen() }
         binding.btnUpdate.setOnClickListener {
             val firstName = binding.etFname.text.toString().trim()
             val lastName = binding.etLname.text.toString().trim()
-            val birthDate = binding.txtDob.text.toString().trim()
 
             val missingFields = mutableListOf<String>()
 
             // Validation FIRST
             if (firstName.isEmpty()) {
-                binding.etFname.error = "First name is required"
-                missingFields.add("First Name")
+                binding.etFname.error = getString(R.string.first_name_is_required)
+                missingFields.add(getString(R.string.first_name))
             } else {
                 binding.etFname.error = null
             }
 
             if (lastName.isEmpty()) {
-                binding.etLname.error = "Last name is required"
-                missingFields.add("Last Name")
+                binding.etLname.error = getString(R.string.last_name_is_required)
+                missingFields.add(getString(R.string.last_name))
             } else {
                 binding.etLname.error = null
             }
 
-            if (birthDate.isEmpty() || birthDate == getString(R.string.birth_date)) {
-                binding.txtDob.error = "Birth date is required"
-                missingFields.add("Birth Date")
+            if ((selectedDobIso ?: user?.dob).isNullOrBlank()) {
+                binding.txtDob.error = getString(R.string.birth_date_is_required)
+                missingFields.add(getString(R.string.birth_date))
             } else {
                 binding.txtDob.error = null
             }
 
             // STOP here if there are missing fields
             if (missingFields.isNotEmpty()) {
-                val message = "Please fill required fields: ${missingFields.joinToString(", ")}"
+                val message = getString(R.string.please_fill_required_fields, missingFields.joinToString(", "))
                 Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
                 return@setOnClickListener  // DON'T SAVE
             }
@@ -182,6 +230,10 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
 
             lifecycleScope.launch {
                 val cvFilename = computeCvFilename()
+                if (cvFilename == null) {
+                    _binding?.btnUpdate?.isEnabled = true
+                    return@launch
+                }
                 val userPayload = ProfileFieldsUpdate(
                     firstName = firstName.takeIf { it.isNotEmpty() },
                     lastName = lastName.takeIf { it.isNotEmpty() },
@@ -189,22 +241,31 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
                     birthPlace = birthPlace.takeIf { it.isNotEmpty() },
                     birthDate = selectedDobIso?.takeIf { it.isNotEmpty() }
                 )
-                viewModel.saveAchievement(
-                    AchievementSaveRequest(
-                        achievementId = achievementId,
-                        header = header,
-                        goals = goals,
-                        purpose = purpose,
-                        sendToNation = sendToNation,
-                        achievements = achievementArray ?: JsonArray(),
-                        references = referenceArray ?: JsonArray(),
-                        createdOn = user?.planetCode ?: "",
-                        username = user?.name ?: "",
-                        parentCode = user?.parentCode ?: "",
-                        resumeFileName = cvFilename,
-                        profileFields = userPayload,
+                try {
+                    viewModel.saveAchievement(
+                        AchievementSaveRequest(
+                            achievementId = achievementId,
+                            header = header,
+                            goals = goals,
+                            purpose = purpose,
+                            sendToNation = sendToNation,
+                            achievements = achievementArray ?: JsonArray(),
+                            references = referenceArray ?: JsonArray(),
+                            createdOn = user?.planetCode ?: "",
+                            username = user?.name ?: "",
+                            parentCode = user?.parentCode ?: "",
+                            resumeFileName = cvFilename,
+                            profileFields = userPayload,
+                        )
                     )
-                )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to save achievement", e)
+                    Utilities.toast(activity, getString(R.string.failed_to_save_achievement, e.message))
+                    _binding?.btnUpdate?.isEnabled = true
+                    return@launch
+                }
 
                 lifecycle.withStarted {
                     Utilities.toast(activity, getString(R.string.achievement_saved))
@@ -215,9 +276,7 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
                 }
             }
         }
-        binding.btnCancel.setOnClickListener {
-            FragmentNavigator.popBackStack(parentFragmentManager)
-        }
+        binding.btnCancel.setOnClickListener { leaveScreen() }
         binding.btnAchievement.setOnClickListener {
             showAddAchievementAlert(null)
         }
@@ -225,10 +284,9 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
             showReferenceDialog(null)
         }
         binding.txtDob.setOnClickListener {
-            val now = Calendar.getInstance()
-            val dpd = DatePickerDialog(requireActivity(), this, now[Calendar.YEAR], now[Calendar.MONTH], now[Calendar.DAY_OF_MONTH])
-            dpd.datePicker.maxDate = Calendar.getInstance().timeInMillis
-            dpd.show()
+            BirthDatePicker.show(requireActivity(), selectedDobIso ?: user?.dob) { year, month, dayOfMonth ->
+                onBirthDatePicked(year, month, dayOfMonth)
+            }
         }
         binding.btnChooseCv.setOnClickListener {
             pickCvLauncher.launch("application/pdf")
@@ -378,7 +436,7 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
             .setIcon(R.drawable.ic_edit)
             .setView(alertAddAttachmentView)
             .setCancelable(false)
-            .setPositiveButton("Submit") { _: DialogInterface?, _: Int ->
+            .setPositiveButton(R.string.submit) { _: DialogInterface?, _: Int ->
                 val desc = alertAddAttachmentBinding.etDesc.text.toString().trim { it <= ' ' }
                 val title = alertAddAttachmentBinding.etTitle.text.toString().trim { it <= ' ' }
                 if (title.isEmpty()) {
@@ -434,7 +492,7 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
                 val myLibraryAlertdialogView: View = myLibraryAlertdialogBinding.root
                 val lv = createResourceList(myLibraryAlertdialogBinding, list, prevList)
                 builder.setView(myLibraryAlertdialogView)
-                builder.setPositiveButton("Ok") { _: DialogInterface?, _: Int ->
+                builder.setPositiveButton(R.string.ok) { _: DialogInterface?, _: Int ->
                     val items = (lv.adapter as CheckboxAdapter).selectedItemsList
                     val selectedIds = items.map { list[it].id }
                     fetchResourcesJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -447,14 +505,16 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
                             }
                         }
                     }
-                }.setNegativeButton("Cancel", null).show()
+                }.setNegativeButton(R.string.cancel, null).show()
             }
         }
     }
 
-    override fun onDateSet(datePicker: DatePicker, i: Int, i1: Int, i2: Int) {
+    private fun onBirthDatePicked(i: Int, i1: Int, i2: Int) {
         val iso = String.format(Locale.US, "%04d-%02d-%02d", i, i1 + 1, i2)
         binding.txtDob.text = iso
+        binding.txtDob.error = null
+        binding.tvDobLabel.isVisible = true
         selectedDobIso = iso
     }
 
@@ -465,7 +525,8 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
         binding.etPurpose.setText(achievement?.purpose)
         binding.etGoals.setText(achievement?.goals)
         binding.cbSendToNation.isChecked = achievement?.sendToNation.toBoolean()
-        binding.txtDob.text = if (TextUtils.isEmpty(user?.dob)) getString(R.string.birth_date) else getFormattedDate(user?.dob, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+        binding.txtDob.text = if (TextUtils.isEmpty(user?.dob)) getString(R.string.birth_date_asterisk) else getFormattedDate(user?.dob, "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+        binding.tvDobLabel.isVisible = !TextUtils.isEmpty(user?.dob)
         resourceArray = JsonArray()
         binding.etFname.setText(user?.firstName)
         binding.etMname.setText(user?.middleName)
@@ -484,24 +545,26 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
         }
     }
 
-    private suspend fun computeCvFilename(): String {
+    private suspend fun computeCvFilename(): String? {
         if (deleteCv) return ""
         val uri = selectedCvUri
         val filename = pendingCvFilename
         if (uri != null && filename != null) {
             val context = requireContext()
-            withContext(dispatcherProvider.io) {
+            val copied = withContext(dispatcherProvider.io) {
                 val destFile = File(FileUtils.getOlePath(context) + Achievement.cvRelativePath(achievement?._id, filename))
-                destFile.parentFile?.mkdirs()
                 try {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        destFile.outputStream().use { output -> input.copyTo(output) }
-                    }
+                    copyCvFile({ context.contentResolver.openInputStream(uri) }, destFile)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
-                    Utilities.toast(activity, "Failed to save CV: ${e.message}")
+                    Log.e(TAG, "Failed to save CV", e)
+                    Utilities.toast(activity, getString(R.string.failed_to_save_cv, e.message))
+                    false
                 }
             }
-            return filename
+            return if (copied) filename else null
         }
         return achievement?.resumeFileName ?: ""
     }
@@ -527,4 +590,21 @@ class EditAchievementFragment : BaseContainerFragment(), DatePickerDialog.OnDate
         super.onDestroyView()
     }
 
+    companion object {
+        private const val TAG = "EditAchievementFragment"
+
+        internal fun copyCvFile(openInput: () -> InputStream?, destFile: File) {
+            val tempFile = File(destFile.path + ".part")
+            try {
+                destFile.parentFile?.mkdirs()
+                val input = openInput() ?: throw IOException("Couldn't open the selected file")
+                input.use { stream -> tempFile.outputStream().use { output -> stream.copyTo(output) } }
+                if (!tempFile.renameTo(destFile)) {
+                    tempFile.copyTo(destFile, overwrite = true)
+                }
+            } finally {
+                tempFile.delete()
+            }
+        }
+    }
 }

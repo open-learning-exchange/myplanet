@@ -157,13 +157,12 @@ open class UserEntity(
         }
     }
 
-    fun getFullName(): String {
-        return "$firstName $lastName"
-    }
+    fun getFullName(): String = joinNameParts(firstName, lastName)
 
-    fun getFullNameWithMiddleName(): String {
-        return "$firstName ${middleName ?: ""} $lastName"
-    }
+    fun getFullNameWithMiddleName(): String = joinNameParts(firstName, middleName, lastName)
+
+    private fun joinNameParts(vararg parts: String?): String =
+        parts.mapNotNull { it?.trim()?.takeIf(String::isNotEmpty) }.joinToString(" ")
 
     fun addImageUrl(jsonDoc: JsonObject?) {
         if (jsonDoc?.has("_attachments") == true) {
@@ -194,7 +193,19 @@ open class UserEntity(
         return "$name"
     }
 
+    fun serializeForEmbedding(): JsonObject = stripCredentials(serialize())
+
     companion object {
+        private val NON_EMBEDDABLE_FIELDS = listOf(
+            "derived_key", "salt", "password_scheme", "iterations", "key", "iv",
+            "password", "androidId", "uniqueAndroidId", "app"
+        )
+
+        fun stripCredentials(user: JsonObject): JsonObject {
+            NON_EMBEDDABLE_FIELDS.forEach { user.remove(it) }
+            return user
+        }
+
         fun parseLeadersJson(jsonString: String): List<UserEntity> {
             val leadersList = mutableListOf<UserEntity>()
             try {

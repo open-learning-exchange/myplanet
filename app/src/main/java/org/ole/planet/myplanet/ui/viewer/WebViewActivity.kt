@@ -12,7 +12,6 @@ import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -23,6 +22,7 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewFeature
@@ -30,16 +30,22 @@ import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import java.io.FileInputStream
 import java.net.URLConnection
+import javax.inject.Inject
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.BuildConfig
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.databinding.ActivityWebViewBinding
+import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.EdgeToEdgeUtils
 import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.ServerConfigUtils
+import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.WebViewSafety
 
 @AndroidEntryPoint
 class WebViewActivity : AppCompatActivity() {
+    @Inject lateinit var dispatcherProvider: DispatcherProvider
     private lateinit var activityWebViewBinding: ActivityWebViewBinding
     private var fromDeepLink = false
     private val viewModel: ResourceViewerViewModel by viewModels()
@@ -50,12 +56,8 @@ class WebViewActivity : AppCompatActivity() {
     private val trustedHosts by lazy {
         ServerConfigUtils.getTrustedServerHosts()
     }
-    private val resourceDirectory: File? by lazy {
-        getLocalResourceDirectory(intent.getStringExtra("RESOURCE_ID"))
-    }
-    private val externalFilesPath: String by lazy {
-        getExternalFilesDir(null)?.absolutePath ?: ""
-    }
+    private var resourceDirectory: File? = null
+    private var externalFilesPath: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,11 +75,10 @@ class WebViewActivity : AppCompatActivity() {
         activityWebViewBinding.contentWebView.pBar.max = 100
         activityWebViewBinding.contentWebView.pBar.progress = 0
 
-        setupWebView()
+        exitCoordinator.register()
         setListeners()
 
         activityWebViewBinding.contentWebView.finish.setOnClickListener { handleBackNavigation() }
-        setWebClient()
 
         onBackPressedDispatcher.addCallback(this) {
             val webView = activityWebViewBinding.contentWebView.wv
@@ -88,19 +89,33 @@ class WebViewActivity : AppCompatActivity() {
             }
         }
 
-        val dir = resourceDirectory
-        if (dir != null) {
-            val entryRelativePath = intent.getStringExtra("OPEN_WHICH_FILE")
-            val indexFile = FileUtils.resolveHtmlEntryFile(dir, entryRelativePath)
-
-            if (indexFile?.exists() == true) {
-                val entryPath = indexFile.relativeTo(dir).invariantSeparatorsPath
-                val encodedEntryPath = entryPath.split("/").joinToString("/") { Uri.encode(it) }
-                activityWebViewBinding.contentWebView.wv.loadUrl("https://appassets.androidplatform.net/assets/$encodedEntryPath")
+        val resourceId = intent.getStringExtra("RESOURCE_ID")
+        val entryRelativePath = intent.getStringExtra("OPEN_WHICH_FILE")
+        lifecycleScope.launch {
+            val resolved = withContext(dispatcherProvider.io) { resolveLocalContent(resourceId, entryRelativePath) }
+            resourceDirectory = resolved.directory
+            externalFilesPath = resolved.externalFilesPath
+            setupWebView()
+            setWebClient()
+            when {
+                resolved.directory == null -> activityWebViewBinding.contentWebView.wv.loadUrl(link)
+                resolved.encodedEntryPath != null ->
+                    activityWebViewBinding.contentWebView.wv.loadUrl("https://appassets.androidplatform.net/assets/${resolved.encodedEntryPath}")
+                else -> {
+                    Utilities.toast(this@WebViewActivity, getString(R.string.unable_to_open_resource))
+                    finish()
+                }
             }
-        } else {
-            activityWebViewBinding.contentWebView.wv.loadUrl(link)
         }
+    }
+
+    private class LocalContent(val directory: File?, val encodedEntryPath: String?, val externalFilesPath: String)
+
+    private fun resolveLocalContent(resourceId: String?, entryRelativePath: String?): LocalContent {
+        val externalFilesPath = getExternalFilesDir(null)?.absolutePath ?: ""
+        val dir = getLocalResourceDirectory(resourceId)
+            ?: return LocalContent(null, null, externalFilesPath)
+        return LocalContent(dir, encodedEntryPath(dir, entryRelativePath), externalFilesPath)
     }
 
     private fun setupWebView() {
@@ -128,28 +143,23 @@ class WebViewActivity : AppCompatActivity() {
                 setGeolocationEnabled(false)
             }
 
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+                WebSettingsCompat.setAlgorithmicDarkeningAllowed(this, false)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                @Suppress("DEPRECATION")
+                forceDark = WebSettings.FORCE_DARK_OFF
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val nightModeFlags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
                 when (nightModeFlags) {
                     Configuration.UI_MODE_NIGHT_YES -> {
-                        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-                            WebSettingsCompat.setAlgorithmicDarkeningAllowed(this, true)
-                        } else {
-                            @Suppress("DEPRECATION")
-                            forceDark = WebSettings.FORCE_DARK_ON
-                        }
                         activityWebViewBinding.contentWebView.webTitle.setTextColor(ContextCompat.getColor(this@WebViewActivity, R.color.md_white_1000))
                         activityWebViewBinding.contentWebView.webSource.setTextColor(ContextCompat.getColor(this@WebViewActivity, R.color.md_white_1000))
                         activityWebViewBinding.contentWebView.contentWebView.setBackgroundColor(ContextCompat.getColor(this@WebViewActivity, R.color.md_black_1000))
                     }
 
                     Configuration.UI_MODE_NIGHT_NO -> {
-                        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-                            WebSettingsCompat.setAlgorithmicDarkeningAllowed(this, false)
-                        } else {
-                            @Suppress("DEPRECATION")
-                            forceDark = WebSettings.FORCE_DARK_OFF
-                        }
                         activityWebViewBinding.contentWebView.webTitle.setTextColor(ContextCompat.getColor(this@WebViewActivity, R.color.md_black_1000))
                         activityWebViewBinding.contentWebView.webSource.setTextColor(ContextCompat.getColor(this@WebViewActivity, R.color.md_black_1000))
                     }
@@ -222,15 +232,6 @@ class WebViewActivity : AppCompatActivity() {
                 return !checkUrlSafety(url) // Block unsafe URLs, allow safe ones
             }
 
-            override fun onPageFinished(view: WebView, url: String) {
-                super.onPageFinished(view, url)
-                applyNightMode(view)
-            }
-
-            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                super.onReceivedError(view, request, error)
-            }
-
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 if (assetLoader != null) {
                     val response = assetLoader.shouldInterceptRequest(request.url)
@@ -243,44 +244,6 @@ class WebViewActivity : AppCompatActivity() {
         }
     }
 
-    private fun applyNightMode(view: WebView) {
-        val nightModeFlags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        if (nightModeFlags == Configuration.UI_MODE_NIGHT_YES) {
-            view.evaluateJavascript(
-                """
-                    (function() {
-                        document.documentElement.setAttribute('dark', 'true');
-                        document.documentElement.style.backgroundColor = '#000';
-                        document.documentElement.style.color = '#FFF';
-                        const elements = document.querySelectorAll('*');
-                        elements.forEach(el => {
-                            if (window.getComputedStyle(el).color === 'rgb(0, 0, 0)') {
-                                el.style.color = '#FFF';
-                            }
-                        });
-                    })();
-                """.trimIndent(),
-                null
-            )
-        } else {
-            view.evaluateJavascript(
-                """
-                    (function() {
-                        document.documentElement.removeAttribute('dark');
-                        document.documentElement.style.backgroundColor = '#FFF';
-                        document.documentElement.style.color = '#000';
-                        const elements = document.querySelectorAll('*');
-                        elements.forEach(el => {
-                            if (window.getComputedStyle(el).color === 'rgb(255, 255, 255)') {
-                                el.style.color = '#000';
-                            }
-                        });
-                    })();
-                """.trimIndent(),
-                null
-            )
-        }
-    }
     private fun clearCookie() {
         val cookieManager = CookieManager.getInstance()
         cookieManager.removeAllCookies(null)
@@ -314,6 +277,14 @@ class WebViewActivity : AppCompatActivity() {
     }
 
     companion object {
+        internal fun headerTitle(passedTitle: String?, pageTitle: String): String? =
+            pageTitle.takeIf { passedTitle.isNullOrBlank() && it.isNotBlank() }
+
+        internal fun encodedEntryPath(dir: File, entryRelativePath: String?): String? {
+            val indexFile = FileUtils.resolveHtmlEntryFile(dir, entryRelativePath)?.takeIf { it.exists() } ?: return null
+            return indexFile.relativeTo(dir.canonicalFile).invariantSeparatorsPath.split("/").joinToString("/") { Uri.encode(it) }
+        }
+
         internal fun isWithinDirectory(file: File, directory: File): Boolean {
             val canonicalFile = file.canonicalFile
             val canonicalDirectory = directory.canonicalFile
@@ -336,7 +307,9 @@ class WebViewActivity : AppCompatActivity() {
 
             override fun onReceivedTitle(view: WebView, title: String) {
                 val sanitizedTitle = title.take(100).filter { it.isLetterOrDigit() || it.isWhitespace() || it in ".,!?-_" }
-                activityWebViewBinding.contentWebView.webTitle.text = sanitizedTitle
+                headerTitle(intent.getStringExtra("title"), sanitizedTitle)?.let {
+                    activityWebViewBinding.contentWebView.webTitle.text = it
+                }
                 super.onReceivedTitle(view, sanitizedTitle)
             }
 

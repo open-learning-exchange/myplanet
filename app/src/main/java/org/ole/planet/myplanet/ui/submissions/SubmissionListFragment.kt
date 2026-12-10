@@ -7,6 +7,7 @@ import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.DividerItemDecoration
 import androidx.recyclerview.widget.LinearLayoutManager
 import dagger.hilt.android.AndroidEntryPoint
+import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.base.BaseBindingFragment
 import org.ole.planet.myplanet.callback.OnHomeItemClickListener
 import org.ole.planet.myplanet.databinding.FragmentSubmissionListBinding
@@ -50,10 +51,10 @@ class SubmissionListFragment : BaseBindingFragment<FragmentSubmissionListBinding
         collectWhenStarted(viewModel.exportFile) { file ->
             if (_binding != null) {
                 if (file != null) {
-                    Toast.makeText(requireContext(), "PDF saved to ${file.absolutePath}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(requireContext(), getString(R.string.pdf_saved_to, file.absolutePath), Toast.LENGTH_LONG).show()
                     FileUtils.openPdf(requireContext(), file)
                 } else {
-                    Toast.makeText(requireContext(), "Failed to generate PDF", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), R.string.failed_to_generate_pdf, Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -63,7 +64,7 @@ class SubmissionListFragment : BaseBindingFragment<FragmentSubmissionListBinding
             if (submissionIds.isNotEmpty()) {
                 generateReport(submissionIds)
             } else {
-                Toast.makeText(context, "No submissions to report", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, R.string.no_submissions_to_report, Toast.LENGTH_SHORT).show()
             }
         }
 

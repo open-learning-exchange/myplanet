@@ -1,9 +1,11 @@
 package org.ole.planet.myplanet.ui.courses
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +41,7 @@ class CoursesViewModel @Inject constructor(
     private var isDateAscending = true
     private var activeSort: SortType? = null
     private var sortJob: Job? = null
+    private var filterJob: Job? = null
 
     var currentFilterState: FilterState = FilterState("", "", "", emptyList())
         private set
@@ -108,6 +111,7 @@ class CoursesViewModel @Inject constructor(
     }
 
     fun loadCourses(isMyCourseLib: Boolean, userId: String?) {
+        filterJob?.cancel()
         viewModelScope.launch {
             val newState = withContext(dispatcherProvider.io) {
                 try {
@@ -138,8 +142,10 @@ class CoursesViewModel @Inject constructor(
                     } else {
                         processCourses(isMyCourseLib, userId, validCourses, myCourses, progressMap, tagsMap)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Log.e(TAG, "Failed to load courses", e)
                     null
                 }
             }
@@ -161,7 +167,9 @@ class CoursesViewModel @Inject constructor(
     ) {
         val filterState = FilterState(searchText, selectedGrade, selectedSubject, tagNames, progressFilter, tags)
         currentFilterState = filterState
-        viewModelScope.launch {
+        
+        filterJob?.cancel()
+        filterJob = viewModelScope.launch {
             val newState = withContext(dispatcherProvider.io) {
                 val progressMap = _coursesState.value.progressMap
                 val tagsMap = _coursesState.value.tagsMap
@@ -231,5 +239,9 @@ class CoursesViewModel @Inject constructor(
             }
             onComplete()
         }
+    }
+
+    companion object {
+        private const val TAG = "CoursesViewModel"
     }
 }

@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.ImageView
 import android.widget.PopupMenu
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.ListAdapter
@@ -48,6 +49,7 @@ class ResourcesAdapter(
     private var adapterScope = CoroutineScope(SupervisorJob() + dispatcherProvider.main)
     private val htmlCoverCache = mutableMapOf<String, File?>()
     private val fileLengthCache = mutableMapOf<String, Long?>()
+    private val partialDownloads = mutableMapOf<String, PartialDownload>()
 
     init {
         setHasStableIds(true)
@@ -239,7 +241,7 @@ class ResourcesAdapter(
         if (flatPayloads.contains(PAYLOAD_SELECTION) || flatPayloads.contains(PAYLOAD_IDENTITY)) {
             when (holder) {
                 is GridViewHolder -> {
-                    bindSelectionAndDownload(holder.binding.checkbox, holder.binding.ivDownloaded, model)
+                    bindSelectionAndDownload(holder.binding.checkbox, holder.binding.ivDownloaded, model, holder.binding.badgeDownloaded)
                     if (flatPayloads.contains(PAYLOAD_IDENTITY)) bindClicks(holder.itemView, holder.binding.checkbox, model)
                 }
                 is ListViewHolder -> {
@@ -261,7 +263,7 @@ class ResourcesAdapter(
         val type = ResourcesMediaType.classify(model.library)
         binding.title.text = model.item.title
         binding.tvMeta.text = ResourcesCardBinder.buildMetaLine(context, type, model.library.language, fileSize = null, mediaType = model.library.mediaType)
-        bindSelectionAndDownload(binding.checkbox, binding.ivDownloaded, model)
+        bindSelectionAndDownload(binding.checkbox, binding.ivDownloaded, model, binding.badgeDownloaded)
         bindClicks(holder.itemView, binding.checkbox, model)
         ResourcesCardBinder.setCoverColor(binding.coverContainer, type)
         binding.ivTypeIcon.setImageResource(ResourcesCardBinder.typeIconRes(type))
@@ -285,6 +287,7 @@ class ResourcesAdapter(
             )
             val fileSize = resourceFileLength(model)
             binding.tvMeta.text = ResourcesCardBinder.buildMetaLine(context, type, model.library.language, fileSize, mediaType = model.library.mediaType)
+            bindPartialDownload(model, binding.tvMeta, binding.ivDownloaded)
         })
     }
 
@@ -319,7 +322,37 @@ class ResourcesAdapter(
             )
             val fileSize = resourceFileLength(model)
             binding.tvMeta.text = ResourcesCardBinder.buildMetaLine(context, type, model.library.language, fileSize, mediaType = model.library.mediaType)
+            bindPartialDownload(model, binding.tvMeta, binding.ivDownloaded)
         })
+    }
+
+    private suspend fun bindPartialDownload(model: ResourceListModel, tvMeta: TextView, ivDownloaded: ImageView) {
+        val id = model.item.id ?: return
+        val isOffline = model.item.isOffline || locallyOfflineIds.contains(id) || model.isLocallyOffline
+        val partial = if (isOffline) null else partialDownloadFor(model)
+        if (partial == null) {
+            partialDownloads.remove(id)
+            return
+        }
+        partialDownloads[id] = partial
+        tvMeta.text = "${tvMeta.text} · ${ResourcesCardBinder.partialLabel(context, partial)}"
+        applyPartialIcon(ivDownloaded)
+    }
+
+    private suspend fun partialDownloadFor(model: ResourceListModel): PartialDownload? {
+        val address = model.library.resourceLocalAddress?.takeIf { it.isNotBlank() } ?: return null
+        val libraryId = model.library.id.takeIf { it.isNotBlank() } ?: return null
+        val dir = externalFilesDir ?: return null
+        return ResourcesCardBinder.partialDownloadPercent(FileUtils.getLibraryFile(dir, libraryId, address), dispatcherProvider)
+    }
+
+    private fun applyPartialIcon(ivDownloaded: ImageView) {
+        ivDownloaded.setImageResource(R.drawable.ic_download)
+        ImageViewCompat.setImageTintList(
+            ivDownloaded,
+            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(context, R.color.list_status_in_progress_text))
+        )
+        ivDownloaded.contentDescription = context.getString(R.string.resume_download)
     }
 
     private suspend fun resourceFileLength(model: ResourceListModel): Long? {
@@ -334,10 +367,15 @@ class ResourcesAdapter(
         return ResourcesCardBinder.cachedFileLength(file, dispatcherProvider, fileLengthCache)
     }
 
-    private fun bindSelectionAndDownload(checkbox: CheckBox, ivDownloaded: ImageView, model: ResourceListModel) {
+    private fun bindSelectionAndDownload(checkbox: CheckBox, ivDownloaded: ImageView, model: ResourceListModel, badge: View = ivDownloaded) {
         checkbox.isChecked = selectedItemIds.contains(model.item.id)
         checkbox.visibility = if (isGuest) View.GONE else View.VISIBLE
 
+        if (!model.library.hasFile()) {
+            badge.visibility = View.INVISIBLE
+            return
+        }
+        badge.visibility = View.VISIBLE
         val isResourceOpened = openedResourceIds.contains(model.item.id) || model.isOpened
         val isOffline = model.item.isOffline || locallyOfflineIds.contains(model.item.id) || model.isLocallyOffline
 
@@ -354,6 +392,7 @@ class ResourcesAdapter(
             context.getString(R.string.download)
         }
         ivDownloaded.visibility = if (isResourceOpened && isOffline) View.INVISIBLE else View.VISIBLE
+        if (!isOffline && partialDownloads.containsKey(model.item.id)) applyPartialIcon(ivDownloaded)
     }
 
     private fun bindClicks(itemView: View, checkbox: CheckBox, model: ResourceListModel) {

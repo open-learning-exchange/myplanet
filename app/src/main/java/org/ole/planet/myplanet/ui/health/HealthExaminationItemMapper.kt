@@ -14,14 +14,14 @@ internal object HealthExaminationItemMapper {
     ): List<HealthExaminationAdapter.HealthExaminationItem> {
         val displayNameCache = mutableMapOf<String, String>()
         return list.map { item ->
-            val formattedDate = formatDate(item.date, "MMM dd, yyyy")
+            val formattedDate = formatDate(item.date)
             val encrypted = userModel?.let { user -> item.getEncryptedDataAsJson(user) }
             val createdBy = getString("createdBy", encrypted)
 
             val (resolvedName, isSelfExamination) = if (!TextUtils.isEmpty(createdBy) && !TextUtils.equals(createdBy, userModel?.id)) {
                 val name = displayNameCache.getOrPut(createdBy) {
                     val model = userMap[createdBy]
-                    model?.getFullName() ?: createdBy.substringAfter(':', "").takeIf { it.isNotBlank() } ?: createdBy
+                    model?.getFullName()?.takeIf { it.isNotEmpty() } ?: createdBy.substringAfter(':', "").takeIf { it.isNotBlank() } ?: createdBy
                 }
                 name to false
             } else {

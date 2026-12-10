@@ -11,23 +11,28 @@ import android.speech.SpeechRecognizer
 import android.text.Editable
 import android.text.TextUtils
 import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.view.children
 import androidx.core.view.isNotEmpty
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.SimpleItemAnimator
 import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.ole.planet.myplanet.MainApplication
 import org.ole.planet.myplanet.MainApplication.Companion.isPrimaryServerReachable
@@ -65,6 +70,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
     var user: UserEntity? = null
 
     private var lastChatHistory: List<Conversation>? = null
+    private var hasRenderedHistory = false
     private var lastAiProvider: String? = null
     private var lastAiProvidersLoading: Boolean? = null
     private var lastAiProvidersError: Boolean? = null
@@ -81,12 +87,16 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
     private var stepTitle: String? = null
     private var stepDescription: String? = null
     private var stepNumber: Int = 0
+    private var stepId: String? = null
     private var selectedText: String? = null
     private var hasCourseContext = false
     private var contextIncluded = false
     private var speechRecognizer: SpeechRecognizer? = null
     private var isListening = false
     private var textBeforeVoice: String = ""
+    private var pendingQueryShown = false
+    private var handledRequestId = -1L
+    private var newsConversationLoaded = false
 
     private val requestMicPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -116,6 +126,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         stepTitle = arguments?.getString(ARG_STEP_TITLE)
         stepDescription = arguments?.getString(ARG_STEP_DESCRIPTION)
         stepNumber = arguments?.getInt(ARG_STEP_NUMBER, 0) ?: 0
+        stepId = arguments?.getString(ARG_STEP_ID)
         selectedText = arguments?.getString(ARG_SELECTED_TEXT)
         hasCourseContext = !courseTitle.isNullOrBlank() || !stepTitle.isNullOrBlank()
     }
@@ -148,7 +159,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             binding.courseContextBanner.text = buildBannerText()
         }
         val prefill = selectedText
-        if (!prefill.isNullOrBlank()) {
+        if (savedInstanceState == null && !prefill.isNullOrBlank()) {
             binding.editGchatMessage.setText(prefill)
             binding.editGchatMessage.setSelection(prefill.length)
         }
@@ -266,6 +277,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             user = sharedViewModel.getUserById(userId)
             isUserLoaded = true
             refreshInputState()
+            restoreCourseStepChat()
         }
         mAdapter = ChatAdapter(requireContext(), binding.recyclerGchat) { response, onUpdate, onComplete ->
             val job = viewLifecycleOwner.lifecycleScope.launch {
@@ -277,6 +289,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         mAdapter.onLoadMoreClick = ::loadMoreConversations
         binding.recyclerGchat.apply {
             adapter = mAdapter
+            (itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
             layoutManager = LinearLayoutManager(requireContext())
             isNestedScrollingEnabled = true
             setHasFixedSize(true)
@@ -297,20 +310,13 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
                 binding.textGchatIndicator.text = context?.getString(R.string.kindly_enter_message)
             } else {
                 val message = "${binding.editGchatMessage.text}".replace("\n", " ")
+                if (sharedViewModel.chatRequest.value is ChatRequestState.Sending) return@setOnClickListener
                 mAdapter.addQuery(message)
+                pendingQueryShown = true
                 when {
-                    _id.isNotEmpty() -> {
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            val newRev = getLatestRev(_id) ?: _rev
-                            launchContinueChatRequest(message, user?.name, aiProvider, _id, newRev)
-                        }
-                    }
-                    currentID.isNotEmpty() -> {
-                        launchContinueChatRequest(message, user?.name, aiProvider, currentID, _rev)
-                    }
-                    else -> {
-                        launchNewChatRequest(message, user?.name, aiProvider)
-                    }
+                    _id.isNotEmpty() -> startChatRequest(message, aiProvider, _id, _rev, refreshRev = true)
+                    currentID.isNotEmpty() -> startChatRequest(message, aiProvider, currentID, _rev, refreshRev = false)
+                    else -> startChatRequest(message, aiProvider, "", "", refreshRev = false)
                 }
                 binding.editGchatMessage.text.clear()
                 binding.textGchatIndicator.visibility = View.GONE
@@ -354,8 +360,10 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             try {
                 val messages = sharedViewModel.parseAndBuildInitialPage(newsConversations)
                 mAdapter.submitList(messages) {
-                    binding.recyclerGchat.post {
-                        binding.recyclerGchat.scrollToPosition(mAdapter.itemCount - 1)
+                    newsConversationLoaded = true
+                    handleChatRequest(sharedViewModel.chatRequest.value)
+                    _binding?.recyclerGchat?.post {
+                        _binding?.recyclerGchat?.scrollToPosition(mAdapter.itemCount - 1)
                     }
                 }
             } catch (e: Exception) {
@@ -367,7 +375,8 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
     }
 
     private fun observeUiState() {
-        collectWhenStarted(sharedViewModel.chatUiState) { state ->
+        val uiAndRequest = combine(sharedViewModel.chatUiState, sharedViewModel.chatRequest) { state, request -> state to request }
+        collectWhenStarted(uiAndRequest) { (state, request) ->
             // aiProviders
             if (state.aiProviders != lastAiProviders) {
                 lastAiProviders = state.aiProviders
@@ -410,10 +419,20 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
                     lastChatHistory = state.selectedChatHistory
                     mAdapter.clearData()
                     sharedViewModel.clearPaginationState()
-                    binding.editGchatMessage.text.clear()
+                    if (hasRenderedHistory) {
+                        binding.editGchatMessage.text.clear()
+                    }
+                    hasRenderedHistory = true
                     binding.textGchatIndicator.visibility = View.GONE
+                    pendingQueryShown = false
                     if (!state.selectedChatHistory.isNullOrEmpty()) {
-                        val messages = sharedViewModel.processChatHistory(state.selectedChatHistory)
+                        val history = sharedViewModel.processChatHistory(state.selectedChatHistory)
+                        val messages = if (request is ChatRequestState.Sending) {
+                            pendingQueryShown = true
+                            history + ChatMessage(request.query, ChatMessage.QUERY)
+                        } else {
+                            history
+                        }
                         mAdapter.submitList(messages) {
                             binding.recyclerGchat.post {
                                 binding.recyclerGchat.scrollToPosition(mAdapter.itemCount - 1)
@@ -436,6 +455,37 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
                 if (state.selectedRev != _rev) {
                     _rev = state.selectedRev
                 }
+            }
+            handleChatRequest(request)
+        }
+    }
+
+    private fun isConversationLoaded() = newsId == null || newsConversationLoaded
+
+    private fun handleChatRequest(request: ChatRequestState) {
+        if (_binding == null) return
+        when (request) {
+            is ChatRequestState.Idle -> Unit
+            is ChatRequestState.Sending -> {
+                disableUI()
+                if (!pendingQueryShown && isConversationLoaded()) {
+                    mAdapter.addQuery(request.query)
+                    pendingQueryShown = true
+                }
+                if (pendingQueryShown && request.reply.isNotEmpty()) {
+                    mAdapter.showStreamingReply(request.reply)
+                }
+            }
+            is ChatRequestState.Done -> {
+                if (request.requestId == handledRequestId || !isConversationLoaded()) return
+                handledRequestId = request.requestId
+                if (pendingQueryShown) {
+                    handleChatResult(request.result, request.query)
+                } else {
+                    handleChatResultAfterRecreate(request.result, request.query)
+                }
+                pendingQueryShown = false
+                sharedViewModel.consumeChatResult(request.requestId)
             }
         }
     }
@@ -463,9 +513,26 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             aiTableRow.addView(createProviderButton(currentContext, providerName, modelName))
 
         }
-        aiTableRow.getChildAt(0)?.performClick()
+
+        val current = aiTableRow.children.filterIsInstance<Button>()
+            .firstOrNull { aiName.isNotEmpty() && it.text.toString().equals(aiName, ignoreCase = true) }
+        if (current != null) {
+            updateButtonStyles(current, aiTableRow, currentContext)
+        } else {
+            aiTableRow.getChildAt(0)?.performClick()
+        }
         isAiUnavailable = false
         refreshInputState()
+        aiTableRow.post { matchProviderButtonTextSizes(aiTableRow) }
+    }
+
+    private fun matchProviderButtonTextSizes(aiTableRow: LinearLayout) {
+        val buttons = aiTableRow.children.filterIsInstance<Button>().toList()
+        val smallest = buttons.minOfOrNull { it.textSize } ?: return
+        buttons.forEach {
+            it.setAutoSizeTextTypeWithDefaults(TextView.AUTO_SIZE_TEXT_TYPE_NONE)
+            it.setTextSize(TypedValue.COMPLEX_UNIT_PX, smallest)
+        }
     }
 
     private fun createProviderButton(context: Context, providerName: String, modelName: String): Button =
@@ -475,7 +542,9 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             }
             text = providerName.lowercase(Locale.getDefault())
             setTextColor(ContextCompat.getColor(context, R.color.md_black_1000))
-            textSize = 18f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setAutoSizeTextTypeUniformWithConfiguration(12, 18, 1, TypedValue.COMPLEX_UNIT_SP)
             setTypeface(null, Typeface.BOLD)
             setPadding(16, 8, 16, 8)
             isAllCaps = false
@@ -552,27 +621,20 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         refreshInputState()
     }
 
-    private fun launchNewChatRequest(query: String, userName: String?, aiProvider: AiProvider) {
-        disableUI()
-        val mapping = processServerUrl()
-        val contextualQuery = if (hasCourseContext && !contextIncluded) {
+    private fun startChatRequest(message: String, aiProvider: AiProvider, conversationId: String, rev: String, refreshRev: Boolean) {
+        val context = if (conversationId.isEmpty() && hasCourseContext && !contextIncluded) {
             contextIncluded = true
-            buildContextPrefix() + query
+            buildCourseContext()
         } else {
-            query
+            null
         }
-        viewLifecycleOwner.lifecycleScope.launch {
-            updateServerIfNecessary(mapping)
-            sendNewChatRequest(contextualQuery, userName, aiProvider, displayQuery = query)
-        }
-    }
-
-    private fun launchContinueChatRequest(query: String, userName: String?, aiProvider: AiProvider, id: String, rev: String) {
-        disableUI()
         val mapping = processServerUrl()
-        viewLifecycleOwner.lifecycleScope.launch {
-            updateServerIfNecessary(mapping)
-            sendContinueChatRequest(query, userName, aiProvider, id, rev)
+        val mapper = serverUrlMapper
+        val preferences = sharedPrefManager.rawPreferences
+        disableUI()
+
+        sharedViewModel.sendChat(message, context, user?.name, aiProvider, conversationId, rev, refreshRev) {
+            mapper.updateServerIfNecessary(mapping, preferences) { url -> isServerReachable(url) }
         }
     }
 
@@ -593,7 +655,8 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
 
     private fun refreshInputState() {
         _binding?.let { binding ->
-            val enableInput = isUserLoaded && !isAiUnavailable
+            val enableInput = isUserLoaded && !isAiUnavailable &&
+                sharedViewModel.chatRequest.value !is ChatRequestState.Sending
             binding.buttonGchatSend.isEnabled = enableInput
             binding.editGchatMessage.isEnabled = enableInput
         }
@@ -601,12 +664,6 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
 
     private fun processServerUrl(): ServerUrlMapper.UrlMapping =
         serverUrlMapper.processUrl(serverUrl)
-
-    private suspend fun updateServerIfNecessary(mapping: ServerUrlMapper.UrlMapping) {
-        serverUrlMapper.updateServerIfNecessary(mapping, sharedPrefManager.rawPreferences) { url ->
-            isServerReachable(url)
-        }
-    }
 
     private fun getModelsMap(): Map<String, String> {
         val modelsString = sharedPrefManager.getRawString("ai_models")
@@ -633,33 +690,37 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             .takeIf { it.isNotEmpty() }
     }
 
-    private suspend fun getLatestRev(id: String): String? {
-        return try {
-            sharedViewModel.getLatestRev(id)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
-        }
-    }
-
-    private fun sendNewChatRequest(query: String, userName: String?, aiProvider: AiProvider, displayQuery: String = query) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val result = sharedViewModel.sendNewChatRequest(query, userName, aiProvider)
-            handleChatResult(result, displayQuery)
-        }
-    }
-
-    private fun sendContinueChatRequest(query: String, userName: String?, aiProvider: AiProvider, id: String, rev: String) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val result = sharedViewModel.sendContinueChatRequest(query, userName, aiProvider, id, rev)
-            handleChatResult(result, query)
-        }
-    }
-
     private fun handleChatResult(result: ChatResult, query: String) {
         when (result) {
             is ChatResult.Success -> {
-                mAdapter.addResponse(result.response, ChatMessage.RESPONSE_SOURCE_NETWORK)
+                if (!mAdapter.finishStreamingReply(result.response)) {
+                    mAdapter.addResponse(result.response, ChatMessage.RESPONSE_SOURCE_NETWORK)
+                }
+                _rev = result.rev
+                currentID = result.id
+                keepConversationInViewModel(result, query)
+                if (isAdded && activity is DashboardActivity) {
+                    (activity as DashboardActivity).refreshChatHistory()
+                }
+            }
+            is ChatResult.Error -> {
+                mAdapter.dropStreamingReply()
+                restoreUnsentQuery(query)
+                showError(result.message)
+            }
+        }
+        enableUI()
+    }
+
+    private fun handleChatResultAfterRecreate(result: ChatResult, query: String) {
+        when (result) {
+            is ChatResult.Success -> {
+                val messages = mAdapter.currentList +
+                    ChatMessage(query, ChatMessage.QUERY) +
+                    ChatMessage(result.response, ChatMessage.RESPONSE, ChatMessage.RESPONSE_SOURCE_NETWORK)
+                mAdapter.submitList(messages) {
+                    _binding?.recyclerGchat?.scrollToPosition(mAdapter.itemCount - 1)
+                }
                 _rev = result.rev
                 currentID = result.id
                 keepConversationInViewModel(result, query)
@@ -675,7 +736,23 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         enableUI()
     }
 
+    private suspend fun restoreCourseStepChat() {
+        val userName = user?.name ?: return
+        val step = stepId?.takeIf { hasCourseContext && it.isNotBlank() } ?: return
+        val chatId = sharedPrefManager.getCourseStepChatId(userName, step) ?: return
+        if (sharedViewModel.restoreChat(chatId, userName, hideCourseContext = true)) {
+            contextIncluded = true
+        }
+    }
+
+    private fun rememberCourseStepChat(chatId: String) {
+        val userName = user?.name ?: return
+        val step = stepId?.takeIf { hasCourseContext && it.isNotBlank() } ?: return
+        if (chatId.isNotBlank()) sharedPrefManager.setCourseStepChatId(userName, step, chatId)
+    }
+
     private fun keepConversationInViewModel(result: ChatResult.Success, query: String) {
+        rememberCourseStepChat(result.id)
         val turn = Conversation().apply {
             this.query = query
             response = result.response
@@ -710,6 +787,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
     }
 
     private fun clearChatDetail() {
+        if (sharedViewModel.chatRequest.value !is ChatRequestState.Idle) return
         if (newsId == null && sharedViewModel.selectedChatHistory.value.isNullOrEmpty()) {
             if (::mAdapter.isInitialized) {
                 mAdapter.clearData()
@@ -728,6 +806,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         speechRecognizer?.destroy()
 
         lastChatHistory = null
+        hasRenderedHistory = false
         lastAiProvider = null
         lastAiProvidersLoading = null
         lastAiProvidersError = null
@@ -752,8 +831,8 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         }
     }
 
-    private fun buildContextPrefix(): String {
-        val sb = StringBuilder("[Context: ")
+    private fun buildCourseContext(): String {
+        val sb = StringBuilder()
         if (!courseTitle.isNullOrBlank()) sb.append("Course \"$courseTitle\"")
         if (stepNumber > 0) sb.append(", Step $stepNumber")
         if (!stepTitle.isNullOrBlank()) sb.append(": \"$stepTitle\"")
@@ -766,7 +845,6 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             val truncated = desc.take(400)
             sb.append(". Content: $truncated${if (desc.length > 400) "..." else ""}")
         }
-        sb.append("]\n\n")
         return sb.toString()
     }
 
@@ -785,6 +863,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         const val ARG_STEP_TITLE = "step_title"
         const val ARG_STEP_DESCRIPTION = "step_description"
         const val ARG_STEP_NUMBER = "step_number"
+        const val ARG_STEP_ID = "step_id"
         const val ARG_SELECTED_TEXT = "selected_text"
     }
 }

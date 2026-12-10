@@ -26,6 +26,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -390,7 +391,8 @@ class ActivitiesRepositoryImplTest {
         coEvery {
             resourceActivityDao.getMostOpenedResource("john", UserSessionManager.KEY_RESOURCE_OPEN)
         } returns ResourceOpenCount("Res 1", 1)
-        coEvery { offlineActivityDao.getGlobalLastVisit() } returns 123456L
+        coEvery { offlineActivityDao.getGlobalLastVisit() } returns 999999L
+        coEvery { offlineActivityDao.getLastVisit("john") } returns 123456L
         coEvery { resourceActivityDao.countByUserAndType("john", UserSessionManager.KEY_RESOURCE_OPEN) } returns 3L
 
         val stats = repository.getProfileActivityStats("john")
@@ -591,6 +593,8 @@ class ActivitiesRepositoryImplTest {
 
         val postedBodySlot = slot<KJsonObject>()
         val mockResponse = mockk<retrofit2.Response<KJsonObject>>()
+        every { mockResponse.isSuccessful } returns true
+        every { mockResponse.code() } returns 200
         every { mockResponse.body() } returns buildJsonObject { put("ok", true) }
         coEvery {
             apiInterface.postDoc(
@@ -608,6 +612,93 @@ class ActivitiesRepositoryImplTest {
             "mock_custom_device_provider",
             (postedBodySlot.captured["customDeviceName"] as? JsonPrimitive)?.content
         )
+    }
+
+    private fun loggedOut() = OfflineActivity().apply {
+        id = "act1"; _id = "remote1"; _rev = "1-a"; userId = "user1"; userName = "john"
+        type = "login"; loginTime = 1000L; logoutTime = 2000L; isUpdated = true
+    }
+
+    @Test
+    fun `uploadActivities keeps a logout update pending when the server errors`() = testScope.runTest {
+        val login = loggedOut()
+        coEvery { offlineActivityDao.getPendingLoginUploads() } returns listOf(login)
+        coEvery { offlineActivityDao.getByIds(listOf("act1")) } returns listOf(login)
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns retrofit2.Response.error(500, "".toResponseBody(null))
+
+        repository.uploadActivities()
+
+        coVerify(exactly = 0) { offlineActivityDao.upsertAll(any()) }
+    }
+
+    @Test
+    fun `uploadActivities stops resending a logout update the server rejects for good`() = testScope.runTest {
+        val login = loggedOut()
+        coEvery { offlineActivityDao.getPendingLoginUploads() } returns listOf(login)
+        coEvery { offlineActivityDao.getByIds(listOf("act1")) } returns listOf(login)
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns retrofit2.Response.error(400, "".toResponseBody(null))
+
+        repository.uploadActivities()
+
+        val saved = slot<List<OfflineActivity>>()
+        coVerify { offlineActivityDao.upsertAll(capture(saved)) }
+        assertFalse(saved.captured.single().isUpdated)
+    }
+
+    @Test
+    fun `uploadActivities creates a new login under its local id`() = testScope.runTest {
+        val login = OfflineActivity().apply { id = "local-login"; userId = "user1"; userName = "john"; type = "login"; loginTime = 1000L }
+        coEvery { offlineActivityDao.getPendingLoginUploads() } returns listOf(login)
+        coEvery { offlineActivityDao.getByIds(listOf("local-login")) } returns listOf(login)
+        val posted = slot<KJsonObject>()
+        coEvery { apiInterface.postDoc(any(), any(), any(), capture(posted)) } returns
+            retrofit2.Response.success(buildJsonObject { put("id", "local-login"); put("rev", "1-a") })
+
+        repository.uploadActivities()
+
+        assertEquals("local-login", (posted.captured["_id"] as? JsonPrimitive)?.content)
+        val saved = slot<List<OfflineActivity>>()
+        coVerify { offlineActivityDao.upsertAll(capture(saved)) }
+        assertEquals("1-a", saved.captured.single()._rev)
+    }
+
+    @Test
+    fun `uploadActivities resend after a lost response overwrites its own login instead of duplicating it`() = testScope.runTest {
+        val login = OfflineActivity().apply { id = "local-login"; userId = "user1"; userName = "john"; type = "login"; loginTime = 1000L; logoutTime = 2000L }
+        coEvery { offlineActivityDao.getPendingLoginUploads() } returns listOf(login)
+        coEvery { offlineActivityDao.getByIds(listOf("local-login")) } returns listOf(login)
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns
+            retrofit2.Response.error(409, "".toResponseBody(null))
+        coEvery { apiInterface.getJsonObject(any(), match { it.endsWith("/login_activities/local-login") }) } returns
+            retrofit2.Response.success(buildJsonObject { put("_id", "local-login"); put("_rev", "1-first-send") })
+        val put = slot<KJsonObject>()
+        coEvery { apiInterface.putDoc(any(), any(), match { it.endsWith("/login_activities/local-login") }, capture(put)) } returns
+            retrofit2.Response.success(buildJsonObject { put("id", "local-login"); put("rev", "2-b") })
+
+        repository.uploadActivities()
+
+        assertEquals("1-first-send", (put.captured["_rev"] as? JsonPrimitive)?.content)
+        assertEquals("2000", (put.captured["logoutTime"] as? JsonPrimitive)?.content)
+        val saved = slot<List<OfflineActivity>>()
+        coVerify { offlineActivityDao.upsertAll(capture(saved)) }
+        assertEquals("local-login", saved.captured.single()._id)
+        assertEquals("2-b", saved.captured.single()._rev)
+        coVerify(exactly = 1) { apiInterface.postDoc(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `uploadActivities leaves a login pending when the server copy was edited since the first send`() = testScope.runTest {
+        val login = OfflineActivity().apply { id = "local-login"; userId = "user1"; userName = "john"; type = "login"; loginTime = 1000L }
+        coEvery { offlineActivityDao.getPendingLoginUploads() } returns listOf(login)
+        coEvery { offlineActivityDao.getByIds(listOf("local-login")) } returns listOf(login)
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns
+            retrofit2.Response.error(409, "".toResponseBody(null))
+        coEvery { apiInterface.getJsonObject(any(), match { it.endsWith("/login_activities/local-login") }) } returns
+            retrofit2.Response.success(buildJsonObject { put("_id", "local-login"); put("_rev", "2-edited") })
+
+        repository.uploadActivities()
+
+        coVerify(exactly = 0) { apiInterface.putDoc(any(), any(), any(), any()) }
     }
 
     @Test

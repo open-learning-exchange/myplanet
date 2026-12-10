@@ -4,6 +4,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.mockk
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -15,7 +18,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.ole.planet.myplanet.model.CourseStep
+import org.ole.planet.myplanet.model.CourseStepData
 import org.ole.planet.myplanet.model.MyCourse
+import org.ole.planet.myplanet.model.StepExam
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.ActivitiesRepository
 import org.ole.planet.myplanet.repository.CoursesRepository
@@ -109,6 +114,67 @@ class TakeCourseViewModelTest {
     }
 
     @Test
+    fun loadCourse_readsIndependentRepositoriesConcurrently() = runTest {
+        val userGate = CompletableDeferred<Unit>()
+        val courseGate = CompletableDeferred<Unit>()
+        val stepsGate = CompletableDeferred<Unit>()
+        val progressGate = CompletableDeferred<Unit>()
+        val user = UserEntity().apply { id = "user_1" }
+        val course = MyCourse().apply { courseId = this@TakeCourseViewModelTest.courseId }
+
+        var userStarted = false
+        var courseStarted = false
+        var stepsStarted = false
+        var progressStarted = false
+
+        coEvery { userRepository.getUserModel() } coAnswers {
+            userStarted = true
+            userGate.await()
+            user
+        }
+        coEvery { coursesRepository.getCourseById(this@TakeCourseViewModelTest.courseId) } coAnswers {
+            courseStarted = true
+            courseGate.await()
+            course
+        }
+        coEvery { coursesRepository.getCourseSteps(this@TakeCourseViewModelTest.courseId) } coAnswers {
+            stepsStarted = true
+            stepsGate.await()
+            emptyList()
+        }
+        coEvery { progressRepository.getCourseProgress(listOf(this@TakeCourseViewModelTest.courseId), "user_1") } coAnswers {
+            progressStarted = true
+            progressGate.await()
+            hashMapOf<String, org.ole.planet.myplanet.model.CourseProgressState>()
+        }
+        coEvery { progressRepository.saveEarnedExamPasses(any(), any(), any(), any(), any()) } returns Unit
+        coEvery { progressRepository.getBlockingStepIndex(any(), any(), any()) } returns -1
+
+        viewModel.loadCourse(courseId)
+        advanceUntilIdle()
+
+        // Both reads of the first pair have started before either has finished.
+        assertTrue(userStarted)
+        assertTrue(courseStarted)
+        assertFalse(stepsStarted)
+        assertFalse(progressStarted)
+
+        userGate.complete(Unit)
+        courseGate.complete(Unit)
+        advanceUntilIdle()
+
+        // The course was found, so both reads of the second pair now start before either finishes.
+        assertTrue(stepsStarted)
+        assertTrue(progressStarted)
+
+        stepsGate.complete(Unit)
+        progressGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value is TakeCourseUiState.Success)
+    }
+
+    @Test
     fun loadCourse_whenCourseMissing_emitsNotFound() = runTest {
         stubCourseLoad(course = null)
 
@@ -116,6 +182,28 @@ class TakeCourseViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value is TakeCourseUiState.NotFound)
+    }
+
+    @Test
+    fun loadCourse_whenRepositoryThrows_emitsNotFound() = runTest {
+        coEvery { userRepository.getUserModel() } returns UserEntity().apply { id = "user_1" }
+        coEvery { coursesRepository.getCourseById(courseId) } throws IOException("Network error")
+
+        viewModel.loadCourse(courseId)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value is TakeCourseUiState.NotFound)
+    }
+
+    @Test
+    fun loadCourse_whenCancelled_doesNotEmitNotFound() = runTest {
+        coEvery { userRepository.getUserModel() } returns UserEntity().apply { id = "user_1" }
+        coEvery { coursesRepository.getCourseById(courseId) } throws CancellationException("cancelled")
+
+        viewModel.loadCourse(courseId)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value is TakeCourseUiState.Loading)
     }
 
     @Test
@@ -168,13 +256,6 @@ class TakeCourseViewModelTest {
     }
 
     @Test
-    fun joinDialog_isOnlyOfferedOnce() {
-        assertFalse(viewModel.hasOfferedJoinDialog)
-        viewModel.markJoinDialogOffered()
-        assertTrue(viewModel.hasOfferedJoinDialog)
-    }
-
-    @Test
     fun getRatingPromptDecision_whenParamsNullOrEmpty_returnsSkip() = runTest {
         assertEquals(RatingPromptDecision.Skip, viewModel.getRatingPromptDecision(null, "user_1"))
         assertEquals(RatingPromptDecision.Skip, viewModel.getRatingPromptDecision("", "user_1"))
@@ -214,5 +295,60 @@ class TakeCourseViewModelTest {
         viewModel.logCourseVisit("c1", "Title", "alice")
 
         coVerify(exactly = 1) { activitiesRepository.logCourseVisit("c1", "Title", "alice") }
+    }
+
+    private val twoSteps = listOf(CourseStep(id = "step_1"), CourseStep(id = "step_2"))
+
+    private fun stepData(stepId: String, surveys: List<StepExam> = emptyList(), exams: List<StepExam> = emptyList(), done: Boolean = false) =
+        CourseStepData(
+            step = CourseStep(id = stepId),
+            resources = emptyList(),
+            stepExams = exams,
+            stepSurvey = surveys,
+            userHasCourse = true,
+            hasExam = done,
+            hasSurvey = done
+        )
+
+    @Test
+    fun findUnfinishedStep_pointsAtTheStepWhoseSurveyIsStillOpen() = runTest {
+        coEvery { coursesRepository.getCurrentProgress(twoSteps, "user_1", courseId) } returns 1
+        coEvery { coursesRepository.getCourseStepData("step_2", "user_1") } returns
+            stepData("step_2", surveys = listOf(StepExam(id = "survey_1")))
+
+        val unfinished = viewModel.findUnfinishedStep(twoSteps, "user_1", courseId)
+
+        assertEquals(UnfinishedStep(2, StepRequirement.SURVEY), unfinished)
+    }
+
+    @Test
+    fun findUnfinishedStep_namesAnUntakenTest() = runTest {
+        coEvery { coursesRepository.getCurrentProgress(twoSteps, "user_1", courseId) } returns 0
+        coEvery { coursesRepository.getCourseStepData("step_1", "user_1") } returns
+            stepData("step_1", exams = listOf(StepExam(id = "exam_1")))
+
+        assertEquals(UnfinishedStep(1, StepRequirement.TEST), viewModel.findUnfinishedStep(twoSteps, "user_1", courseId))
+    }
+
+    @Test
+    fun findUnfinishedStep_isNullWhenEveryStepIsComplete() = runTest {
+        coEvery { coursesRepository.getCurrentProgress(twoSteps, "user_1", courseId) } returns 2
+
+        assertEquals(null, viewModel.findUnfinishedStep(twoSteps, "user_1", courseId))
+        coVerify(exactly = 0) { coursesRepository.getCourseStepData(any(), any()) }
+    }
+
+    @Test
+    fun findUnfinishedStep_fallsBackToTheStepItselfWhenItsDataCannotBeRead() = runTest {
+        coEvery { coursesRepository.getCurrentProgress(twoSteps, "user_1", courseId) } returns 1
+        coEvery { coursesRepository.getCourseStepData("step_2", "user_1") } throws IllegalStateException("Step not found")
+
+        assertEquals(UnfinishedStep(2, StepRequirement.VISIT), viewModel.findUnfinishedStep(twoSteps, "user_1", courseId))
+    }
+
+    @Test
+    fun findUnfinishedStep_skipsTheCheckWithoutACourseOrSteps() = runTest {
+        assertEquals(null, viewModel.findUnfinishedStep(emptyList(), "user_1", courseId))
+        assertEquals(null, viewModel.findUnfinishedStep(twoSteps, "user_1", null))
     }
 }

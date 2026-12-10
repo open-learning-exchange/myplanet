@@ -42,6 +42,7 @@ import org.ole.planet.myplanet.utils.DownloadUtils
 import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.GsonUtils
 import org.ole.planet.myplanet.utils.NetworkUtils
+import org.ole.planet.myplanet.utils.PartialDownloadCleaner
 import org.ole.planet.myplanet.utils.StoragePathResolver
 import org.ole.planet.myplanet.utils.StringUtils
 import org.ole.planet.myplanet.utils.TimeProvider
@@ -495,17 +496,28 @@ class ResourcesRepositoryImpl @Inject constructor(
 
     override suspend fun downloadResources(resources: List<MyLibrary>): Boolean {
         return try {
-            val urls = resources.mapNotNull { if (!it.isResourceOffline()) it.resourceRemoteAddress else null }
-            if (urls.isEmpty()) {
-                return false
-            }
             withContext(dispatcherProvider.io) {
+                val urls = resources.mapNotNull { library ->
+                    val url = library.resourceRemoteAddress ?: return@mapNotNull null
+                    url.takeIf { !library.isResourceOffline() || discardHtmlStandIn(url) }
+                }
+                if (urls.isEmpty()) return@withContext false
                 DownloadUtils.openPriorityDownloadService(context, ArrayList(urls))
+                true
             }
-            true
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun discardHtmlStandIn(url: String): Boolean = try {
+        val file = FileUtils.getSDPathFromUrl(context, url)
+        FileUtils.isHtmlStandIn(file) && file.delete().also {
+            Log.w("ResourcesRepository", "Discarded HTML page saved in place of ${file.name}; re-downloading")
+        }
+    } catch (e: Exception) {
+        Log.w("ResourcesRepository", "Could not check the saved file for ${UrlUtils.redactForLog(url)}", e)
+        false
     }
 
     override suspend fun downloadResourcesPriority(resources: List<MyLibrary>): Boolean {
@@ -619,7 +631,7 @@ class ResourcesRepositoryImpl @Inject constructor(
 
         val urls = withContext(dispatcherProvider.io) {
             resource.attachments?.mapNotNull { attachment ->
-                attachment.name?.let { name ->
+                attachment.name?.takeUnless(::isPackagingJunk)?.let { name ->
                     val baseDir = File(context.getExternalFilesDir(null), "ole/$resourceId")
                     val lastSlashIndex = name.lastIndexOf('/')
                     if (lastSlashIndex > 0) {
@@ -852,6 +864,8 @@ class ResourcesRepositoryImpl @Inject constructor(
         val library = myLibraryDao.getById(localId) ?: return false
         library._id = remoteId
         library._rev = remoteRev
+        
+        if (library.resourceOffline) library.downloadedRev = remoteRev
 
         val rekey = remoteId.isNotBlank() && library.id != remoteId && moveResourceFolder(localId, remoteId)
         if (rekey) {
@@ -902,7 +916,7 @@ class ResourcesRepositoryImpl @Inject constructor(
         }
 
         val grouped = mutableMapOf<String, ResourceAccumulator>()
-        oleDir.walkTopDown().filter { it.isFile }.forEach { file ->
+        oleDir.walkTopDown().filter { it.isFile && !PartialDownloadCleaner.isPartialFile(it.name) }.forEach { file ->
             val ext = file.extension.lowercase()
             val matchesCategory = if (extensions.isEmpty()) {
                 ext !in allKnownExtensions
@@ -957,7 +971,7 @@ class ResourcesRepositoryImpl @Inject constructor(
 
         oleDir.walkTopDown()
             .onEnter { it == oleDir || it.parentFile != oleDir || it.name !in NON_RESOURCE_DIRS }
-            .filter { it.isFile }
+            .filter { it.isFile && !PartialDownloadCleaner.isPartialFile(it.name) }
             .forEach { file ->
                 val index = StorageCategoryType.indexOf(file.extension)
                 val size = file.length()
@@ -1009,7 +1023,16 @@ class ResourcesRepositoryImpl @Inject constructor(
         }
     }
 
-    private companion object {
+    internal companion object {
         val NON_RESOURCE_DIRS = setOf("cv", "team_attachments", "course_attachments", "userimages", "personals")
+
+        private val JUNK_DIRS = setOf(".git", ".svn", ".hg", "__MACOSX")
+        private val JUNK_FILES = setOf(".DS_Store", ".gitignore", ".gitattributes", ".gitmodules")
+
+        fun isPackagingJunk(name: String): Boolean {
+            val segments = name.split('/').filter { it.isNotEmpty() }
+            return segments.dropLast(1).any { it in JUNK_DIRS } ||
+                segments.lastOrNull()?.let { it in JUNK_FILES || it in JUNK_DIRS } == true
+        }
     }
 }

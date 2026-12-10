@@ -27,13 +27,16 @@ import androidx.annotation.RequiresApi
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
 import com.afollestad.materialdialogs.DialogAction
 import com.afollestad.materialdialogs.MaterialDialog
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -48,6 +51,7 @@ import org.ole.planet.myplanet.MainApplication.Companion.context
 import org.ole.planet.myplanet.MainApplication.Companion.createLog
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.databinding.DialogServerUrlBinding
+import org.ole.planet.myplanet.di.ApplicationScope
 import org.ole.planet.myplanet.model.MyPlanet
 import org.ole.planet.myplanet.model.ServerAddress
 import org.ole.planet.myplanet.repository.CommunityRepository
@@ -58,7 +62,6 @@ import org.ole.planet.myplanet.services.BroadcastService
 import org.ole.planet.myplanet.services.ResourceDownloadCoordinator
 import org.ole.planet.myplanet.services.UserSessionManager
 import org.ole.planet.myplanet.services.sync.SyncManager
-import org.ole.planet.myplanet.services.sync.TransactionSyncManager
 import org.ole.planet.myplanet.ui.dashboard.DashboardActivity
 import org.ole.planet.myplanet.utils.Constants
 import org.ole.planet.myplanet.utils.Constants.autoSynFeature
@@ -142,7 +145,8 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
     lateinit var syncManager: SyncManager
 
     @Inject
-    lateinit var transactionSyncManager: TransactionSyncManager
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
     @Inject
     open lateinit var broadcastService: BroadcastService
@@ -197,7 +201,6 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
                 }
             }
         }
-        requestAllPermissions()
         processedUrl = UrlUtils.getUrl()
     }
 
@@ -343,8 +346,8 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
         syncFailed = true
         val protocol = extractProtocol("$processedUrl")
         val errorMessage = when (protocol) {
-            context.getString(R.string.http_protocol) -> context.getString(R.string.device_couldn_t_reach_local_server)
-            context.getString(R.string.https_protocol) -> context.getString(R.string.device_couldn_t_reach_nation_server)
+            getString(R.string.http_protocol) -> getString(R.string.device_couldn_t_reach_local_server)
+            getString(R.string.https_protocol) -> getString(R.string.device_couldn_t_reach_nation_server)
             else -> ""
         }
         customProgressDialog.dismiss()
@@ -385,26 +388,6 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
         prefData.setAutoSyncInterval(syncTimeInterval[spinner.selectedItemPosition])
         prefData.setAutoSyncPosition(spinner.selectedItemPosition)
         (applicationContext as? MainApplication)?.applyAutoSyncSettings()
-    }
-
-    suspend fun authenticateUser(username: String?, password: String?, isManagerMode: Boolean): Boolean {
-        return try {
-            if (!userRepository.hasAtLeastOneUser()) {
-                alertDialogOkay(getString(R.string.server_not_configured_properly_connect_this_device_with_planet_server))
-                false
-            } else {
-                val user = userRepository.authenticateUser(username, password, isManagerMode)
-                if (user != null) {
-                    profileDbHandler.saveUserInfoPref(password, user)
-                    true
-                } else {
-                    false
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to authenticate user", e)
-            false
-        }
     }
 
     fun startSync(type: String) {
@@ -580,25 +563,40 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
         }
     }
 
-    fun forceSyncTrigger(): Boolean {
-        if (::lblLastSyncDate.isInitialized) {
-            if (prefData.getLastSync() <= 0) {
-                lblLastSyncDate.text = getString(R.string.last_synced_never)
-                txtSyncState?.text = getString(R.string.sync_chip_offline)
-                dotSync?.backgroundTintList = ColorStateList.valueOf(0xFFEF4444.toInt())
+    private fun updateLastSyncLabel() {
+        if (!::lblLastSyncDate.isInitialized) return
+        val lastSyncMillis = prefData.getLastSync()
+        if (lastSyncMillis <= 0) {
+            lblLastSyncDate.text = getString(R.string.last_synced_never)
+            txtSyncState?.text = getString(R.string.sync_chip_offline)
+            dotSync?.backgroundTintList = ColorStateList.valueOf(0xFFEF4444.toInt())
+        } else {
+            val relativeTime = if (timeProvider.now() - lastSyncMillis in 0 until DateUtils.MINUTE_IN_MILLIS) {
+                getString(R.string.a_few_seconds_ago)
             } else {
-                val lastSyncMillis = prefData.getLastSync()
-                val relativeTime = if (timeProvider.now() - lastSyncMillis in 0 until DateUtils.MINUTE_IN_MILLIS) {
-                    getString(R.string.a_few_seconds_ago)
-                } else {
-                    TimeUtils.getRelativeTime(this, lastSyncMillis, timeProvider)
-                }
+                TimeUtils.getRelativeTime(this, lastSyncMillis, timeProvider)
+            }
 
-                lblLastSyncDate.text = getString(R.string.last_sync, relativeTime)
-                txtSyncState?.text = getString(R.string.sync_chip_synced)
-                dotSync?.backgroundTintList = ColorStateList.valueOf(0xFF22C55E.toInt())
+            lblLastSyncDate.text = getString(R.string.last_sync, relativeTime)
+            txtSyncState?.text = getString(R.string.sync_chip_synced)
+            dotSync?.backgroundTintList = ColorStateList.valueOf(0xFF22C55E.toInt())
+        }
+    }
+
+    // The label shows a relative time ("5 minutes ago"), so refresh it while the screen is visible.
+    protected fun startLastSyncLabelTicker() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                while (true) {
+                    updateLastSyncLabel()
+                    delay(LAST_SYNC_LABEL_REFRESH_INTERVAL_MS.milliseconds)
+                }
             }
         }
+    }
+
+    fun forceSyncTrigger(): Boolean {
+        updateLastSyncLabel()
         val maxDays = ForceSyncPolicy.maxDaysForAutoSync(
             autoSynFeature(Constants.KEY_AUTOSYNC_, applicationContext),
             autoSynFeature(Constants.KEY_AUTOSYNC_WEEKLY, applicationContext),
@@ -618,7 +616,7 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
             prefData.getLastSync(), timeProvider.now(), maxDays
         ) ?: return false
         val alertDialogBuilder = AlertDialog.Builder(this, R.style.AlertDialogTheme)
-        alertDialogBuilder.setMessage("${getString(R.string.it_has_been_more_than)}${(daysDiff - 1)}${getString(R.string.days_since_you_last_synced_this_device)}${getString(R.string.connect_it_to_the_server_over_wifi_and_sync_it_to_reactivate_this_tablet)}")
+        alertDialogBuilder.setMessage(getString(R.string.device_not_synced_warning, daysDiff - 1))
         alertDialogBuilder.setPositiveButton(R.string.okay) { _: DialogInterface?, _: Int ->
             Toast.makeText(applicationContext, getString(R.string.connect_to_the_server_over_wifi_and_sync_your_device_to_continue), Toast.LENGTH_LONG).show()
         }
@@ -640,13 +638,13 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
 
         val prefData = prefData
         val syncRepository = syncRepository
-        val transactionSyncManager = transactionSyncManager
         val timeProvider = timeProvider
+        val applicationScope = applicationScope
         loginNetworkJob = isNetworkConnectedFlow.onEach { isConnected ->
             if (isConnected) {
                 val serverUrl = prefData.getServerUrl()
                 if (serverUrl.isNotEmpty()) {
-                    MainApplication.applicationScope.launch {
+                    applicationScope.launch {
                         val canReachServer = MainApplication.isServerReachable(serverUrl)
                         if (canReachServer) {
                             val state = syncRepository.uploadLoginData()
@@ -654,12 +652,11 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
                             if (state is SyncUiState.Success) {
                                 prefData.setLastUsageUploaded(timeProvider.now())
                             }
-                            transactionSyncManager.syncDb("login_activities")
                         }
                     }
                 }
             }
-        }.launchIn(MainApplication.applicationScope)
+        }.launchIn(applicationScope)
     }
 
     fun settingDialog() {
@@ -815,6 +812,7 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
     }
 
     companion object {
+        private const val LAST_SYNC_LABEL_REFRESH_INTERVAL_MS = 60_000L
         private const val TAG = "SyncActivity"
         private var loginNetworkJob: Job? = null
         

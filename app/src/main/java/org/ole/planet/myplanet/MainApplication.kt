@@ -25,6 +25,7 @@ import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.HiltAndroidApp
+import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.data.room.AppDatabase
+import org.ole.planet.myplanet.data.room.EmbeddedCredentialBackfill
 import org.ole.planet.myplanet.di.CoreDependenciesEntryPoint
 import org.ole.planet.myplanet.di.DefaultPreferences
 import org.ole.planet.myplanet.di.ServiceDependenciesEntryPoint
@@ -58,6 +60,7 @@ import org.ole.planet.myplanet.utils.MarkdownUtils
 import org.ole.planet.myplanet.utils.NetworkUtils.isNetworkConnectedFlow
 import org.ole.planet.myplanet.utils.NetworkUtils.startListenNetworkState
 import org.ole.planet.myplanet.utils.NetworkUtils.stopListenNetworkState
+import org.ole.planet.myplanet.utils.PartialDownloadCleaner
 import org.ole.planet.myplanet.utils.PdfThumbnailLoader
 import org.ole.planet.myplanet.utils.SecurePrefs
 import org.ole.planet.myplanet.utils.ThemeMode
@@ -92,6 +95,9 @@ class MainApplication : Application(), WorkManagerConfiguration.Provider {
 
     @Inject
     lateinit var resourceDownloadCoordinator: ResourceDownloadCoordinator
+
+    @Inject
+    lateinit var embeddedCredentialBackfill: EmbeddedCredentialBackfill
 
     override val workManagerConfiguration: WorkManagerConfiguration
         get() = WorkManagerConfiguration.Builder()
@@ -233,6 +239,14 @@ class MainApplication : Application(), WorkManagerConfiguration.Provider {
             runBestEffort("Utilities.warmUp") { Utilities.warmUp() }
             runBestEffort("defaultPref.warmUp") { defaultPref }
             runBestEffort("GifInfoHandle preload") { Class.forName("pl.droidsonroids.gif.GifInfoHandle") }
+            runBestEffort("PartialDownloadCleaner.delete stale") {
+                PartialDownloadCleaner.delete(
+                    File(FileUtils.getOlePath(this@MainApplication)),
+                    coreDependenciesEntryPoint.timeProvider().now(),
+                    PartialDownloadCleaner.STALE_AFTER_MILLIS
+                )
+            }
+            runBestEffort("EmbeddedCredentialBackfill.scrubOnce") { embeddedCredentialBackfill.scrubOnce() }
         }
         applicationScope.launch {
             initApp()
@@ -444,6 +458,7 @@ class MainApplication : Application(), WorkManagerConfiguration.Provider {
 
     private fun startNetworkMonitoring() {
         NetworkMonitorWorker.start(this)
+        NetworkMonitorWorker.observeReconnects(this, isNetworkConnectedFlow, applicationScope)
     }
 
     override fun attachBaseContext(base: Context) {

@@ -28,6 +28,7 @@ class SubmissionsAdapter(
 ) {
     private var listener: OnHomeItemClickListener? = null
     private var type = ""
+    private val dateCache = HashMap<Long, String>()
 
     init {
         if (context is OnHomeItemClickListener) {
@@ -75,7 +76,7 @@ class SubmissionsAdapter(
     inner class SubmissionsViewHolder(val binding: RowMysurveyBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(submission: SubmissionUiModel) {
             binding.status.text = submission.status
-            binding.date.text = getFormattedDate(submission.startTime)
+            binding.date.text = dateCache.getOrPut(submission.startTime) { getFormattedDate(submission.startTime) }
             showSubmittedBy(submission)
             binding.title.text = submission.examTitle
             updateSubmissionCount(submission)
@@ -111,11 +112,12 @@ class SubmissionsAdapter(
     }
 
     companion object {
-        fun openSurvey(listener: OnHomeItemClickListener?, id: String?, isMySurvey: Boolean, isTeam: Boolean, teamId: String?) {
+        fun openSurvey(listener: OnHomeItemClickListener?, id: String?, isMySurvey: Boolean, isTeam: Boolean, teamId: String?, stepNum: Int = 0) {
             if (listener != null) {
                 val b = Bundle()
                 b.putString("type", "survey")
                 b.putString("id", id)
+                b.putInt("stepNum", stepNum)
                 b.putBoolean("isMySurvey", isMySurvey)
                 b.putBoolean("isTeam", isTeam)
                 b.putString("teamId", teamId)

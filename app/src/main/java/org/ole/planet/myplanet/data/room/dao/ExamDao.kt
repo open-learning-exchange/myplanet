@@ -36,6 +36,7 @@ interface ExamDao {
     }
 
     @Query("SELECT * FROM exams WHERE stepId = :stepId AND type = :type") suspend fun getByStepIdAndType(stepId: String, type: String): List<StepExam>
+    @Query("SELECT * FROM exams WHERE stepId = :stepId AND type = :type LIMIT 1") suspend fun getFirstByStepIdAndType(stepId: String, type: String): StepExam?
     @Query("SELECT * FROM exams WHERE sourceSurveyId IS NOT NULL AND _rev IS NULL") suspend fun getPendingAdoptedSurveys(): List<StepExam>
     @Query("SELECT * FROM exams") suspend fun getAll(): List<StepExam>
     @Query("SELECT * FROM exams") fun observeAll(): Flow<List<StepExam>>
@@ -52,7 +53,8 @@ interface ExamDao {
 
     @Query("SELECT * FROM exams WHERE type = :type AND isTeamShareAllowed = 1 AND id NOT IN (:excludedIds)") suspend fun getAdoptableTeamSurveys(excludedIds: Collection<String>, type: String = "surveys"): List<StepExam>
     @Query("SELECT * FROM exams WHERE type = :type AND isTeamShareAllowed = 1") suspend fun getAdoptableTeamSurveys(type: String = "surveys"): List<StepExam>
-    @Query("SELECT * FROM exams WHERE type = :type AND isTeamShareAllowed = 0 AND (teamId IS NULL OR teamId = '')") suspend fun getIndividualSurveys(type: String = "surveys"): List<StepExam>
+    @Query("SELECT * FROM exams WHERE type = :type AND (teamId IS NULL OR teamId = '')") suspend fun getIndividualSurveys(type: String = "surveys"): List<StepExam>
+    @Query("SELECT DISTINCT teamId FROM exams WHERE sourceSurveyId = :sourceSurveyId AND teamId IS NOT NULL AND teamId != ''") suspend fun getAdoptingTeamIds(sourceSurveyId: String): List<String>
     @Query("DELETE FROM exams WHERE id = :id") suspend fun deleteById(id: String): Int
     @Upsert suspend fun upsert(item: StepExam)
     @Upsert suspend fun upsertAll(items: List<StepExam>)

@@ -121,11 +121,7 @@ class TeamsVoicesFragment : BaseTeamFragment() {
         changeLayoutManager(resources.configuration.orientation, binding.rvDiscussion)
 
         viewModel.observeDiscussions(getEffectiveTeamId())
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            val realmNewsList = viewModel.getFilteredNews(getEffectiveTeamId())
-            showRecyclerView(realmNewsList)
-        }
+        viewModel.markDiscussionsSeen(getEffectiveTeamId())
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -188,6 +184,7 @@ class TeamsVoicesFragment : BaseTeamFragment() {
     private fun showRecyclerView(realmNewsList: List<News?>?) {
         val existingAdapter = binding.rvDiscussion.adapter
         if (existingAdapter == null) {
+            realmNewsList?.let { viewModel.downloadReferencedResources(it) }
             val labelManager = VoicesLabelManager(
                 context = requireActivity(),
                 scope = viewLifecycleOwner.lifecycleScope,

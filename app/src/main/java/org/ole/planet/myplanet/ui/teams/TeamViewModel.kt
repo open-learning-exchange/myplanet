@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.model.CreateTeamRequest
 import org.ole.planet.myplanet.model.MyTeam
@@ -19,8 +21,10 @@ import org.ole.planet.myplanet.model.TeamStatus
 import org.ole.planet.myplanet.model.TeamTask
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.TeamsRepository
+import org.ole.planet.myplanet.services.sync.HeavyTableSyncMonitor
 import org.ole.planet.myplanet.services.sync.RealtimeSyncManager
 import org.ole.planet.myplanet.utils.DispatcherProvider
+import org.ole.planet.myplanet.utils.UriAttachment
 
 sealed class TeamActionResult {
     object Success : TeamActionResult()
@@ -45,10 +49,16 @@ sealed class TeamDetailState {
 class TeamViewModel @Inject constructor(
     private val teamsRepository: TeamsRepository,
     private val dispatcherProvider: DispatcherProvider,
-    private val realtimeSyncManager: RealtimeSyncManager
+    private val realtimeSyncManager: RealtimeSyncManager,
+    heavyTableSyncMonitor: HeavyTableSyncMonitor
 ) : ViewModel() {
+    private val teamSaveMutex = Mutex()
+
     private val _teamData = MutableStateFlow<List<TeamDetails>>(emptyList())
     val teamData: StateFlow<List<TeamDetails>> = _teamData
+
+    private val _visitCountsSyncing = MutableStateFlow(false)
+    val visitCountsSyncing: StateFlow<Boolean> = _visitCountsSyncing.asStateFlow()
 
     private val _taskList = MutableStateFlow<List<TeamTask>>(emptyList())
     val taskList: StateFlow<List<TeamTask>> = _taskList
@@ -132,12 +142,24 @@ class TeamViewModel @Inject constructor(
     private var currentSearchQuery: String = ""
     private var currentUserId: String? = null
     private var currentFromDashboard: Boolean = false
+    private var teamsRequested = false
     private var currentType: String? = null
     private var loadJob: Job? = null
     private var loadTaskJob: Job? = null
 
+    init {
+        viewModelScope.launch {
+            heavyTableSyncMonitor.isSyncing(TEAM_VISITS_TABLE).collect { syncing ->
+                val justFinished = _visitCountsSyncing.value && !syncing
+                _visitCountsSyncing.value = syncing
+                if (justFinished && teamsRequested) loadTeams(currentFromDashboard, currentType, currentUserId)
+            }
+        }
+    }
+
 
     fun loadTeams(fromDashboard: Boolean, type: String?, userId: String?) {
+        teamsRequested = true
         currentFromDashboard = fromDashboard
         currentType = type
         currentUserId = userId
@@ -259,11 +281,12 @@ class TeamViewModel @Inject constructor(
         teamType: String,
         isPublic: Boolean,
         category: String?,
-        userModel: UserEntity
-    ): TeamActionResult {
+        userModel: UserEntity,
+        cover: UriAttachment? = null
+    ): TeamActionResult = teamSaveMutex.withLock {
         val teamTypeForValidation = if (category == "enterprise") "enterprise" else "team"
         if (teamsRepository.isTeamNameExists(name, teamTypeForValidation, null)) {
-            return TeamActionResult.NameExists
+            return@withLock TeamActionResult.NameExists
         }
 
         val request = CreateTeamRequest(
@@ -273,10 +296,11 @@ class TeamViewModel @Inject constructor(
             rules = rules,
             teamType = teamType,
             isPublic = isPublic,
-            category = category
+            category = category,
+            cover = cover
         )
 
-        return teamsRepository.createTeamAndAddMember(request, userModel)
+        teamsRepository.createTeamAndAddMember(request, userModel)
             .fold(
                 onSuccess = { TeamActionResult.Success },
                 onFailure = { TeamActionResult.Failure(it.message) }
@@ -289,19 +313,21 @@ class TeamViewModel @Inject constructor(
         description: String,
         services: String,
         rules: String,
-        category: String?
-    ): TeamActionResult {
+        category: String?,
+        cover: UriAttachment? = null
+    ): TeamActionResult = teamSaveMutex.withLock {
         val teamTypeForValidation = if (category == "enterprise") "enterprise" else "team"
         if (teamsRepository.isTeamNameExists(name, teamTypeForValidation, teamId)) {
-            return TeamActionResult.NameExists
+            return@withLock TeamActionResult.NameExists
         }
 
-        return teamsRepository.updateTeam(
+        teamsRepository.updateTeam(
             teamId = teamId,
             name = name,
             description = description,
             services = services,
             rules = rules,
+            cover = cover,
         ).fold(
             onSuccess = { updated ->
                 if (updated) {
@@ -312,5 +338,9 @@ class TeamViewModel @Inject constructor(
             },
             onFailure = { TeamActionResult.Failure(it.message) }
         )
+    }
+
+    companion object {
+        private const val TEAM_VISITS_TABLE = "team_activities"
     }
 }

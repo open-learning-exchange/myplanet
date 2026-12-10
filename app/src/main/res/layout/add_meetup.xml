@@ -27,6 +27,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:padding="@dimen/padding_large"
@@ -46,6 +47,7 @@
                 android:layout_height="wrap_content">
 
                 <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_link"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -56,7 +58,7 @@
                         android:id="@+id/et_link"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Link"
+                        android:hint="@string/link"
                         android:textColor="@color/daynight_textColor"
                         android:backgroundTint="@color/hint_color" />
                 </com.google.android.material.textfield.TextInputLayout>
@@ -79,6 +81,7 @@
             </LinearLayout>
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_description"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:padding="@dimen/padding_large"
@@ -131,7 +134,7 @@
                         android:layout_height="wrap_content"
                         android:paddingLeft="@dimen/padding_normal"
                         android:paddingRight="@dimen/padding_normal"
-                        android:text="@string/start_time"
+                        android:text="@string/start_time_asterisk"
                         android:textColor="@color/daynight_textColor" />
                     <TextView
                         android:id="@+id/tv_start_time"
@@ -140,6 +143,16 @@
                         android:padding="@dimen/padding_normal"
                         android:text="@string/click_here_to_pick_time"
                         android:textColor="@color/hint_color" />
+                    <TextView
+                        android:id="@+id/tv_start_time_error"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingLeft="@dimen/padding_normal"
+                        android:paddingRight="@dimen/padding_normal"
+                        android:text="@string/meetup_start_time_required"
+                        android:textColor="@color/md_red_700"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 

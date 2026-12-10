@@ -64,6 +64,7 @@ interface SubmissionsRepository {
     suspend fun getUnuploadedPhotos(): List<Pair<String?, JsonObject>>
     suspend fun markPhotoUploaded(photoId: String?, rev: String, id: String)
     suspend fun markPhotosUploadedBatch(uploads: List<PhotoUpload>)
+    suspend fun recordPhotoRemoteDoc(photoId: String, rev: String, remoteId: String)
     suspend fun getOrCreateSubmission(userId: String?, parentId: String): Submission
     suspend fun getPhotosByIds(ids: Array<String>): List<SubmitPhotos>
     suspend fun bulkInsertFromSync(jsonArray: JsonArray)
@@ -79,6 +80,7 @@ interface SubmissionsRepository {
     suspend fun markSubmitPhotosUploaded(localId: String, remoteId: String, rev: String): Boolean
     suspend fun startExamSession(examId: String, parentId: String?, userId: String?, request: CreateExamSubmissionRequest, recreate: Boolean, deleteStale: Boolean = recreate): Submission
     suspend fun getExamSubmissionsByUser(userId: String?): List<Submission>
+    suspend fun getFinishedSubmissionParentIds(userId: String?): List<String>
     suspend fun getAnswersBySubmissionIds(ids: List<String>): List<Answer>
     suspend fun getUnuploadedNonSurveySubmissionsByParentIds(parentIds: List<String>): List<Submission>
     suspend fun deleteSubmissionsWithAnswers(ids: List<String>)

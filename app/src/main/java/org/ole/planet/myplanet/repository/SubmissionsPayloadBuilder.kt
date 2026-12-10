@@ -78,10 +78,10 @@ internal class SubmissionsPayloadBuilder @Inject constructor(
             val parent = gson.fromJson(submission.parent, JsonObject::class.java)
             `object`.add("parent", parent)
         }
-        val freshUser = resolvedUser?.serialize()
+        val freshUser = resolvedUser?.serializeForEmbedding()
         when {
             freshUser != null -> `object`.add("user", freshUser)
-            !submission.user.isNullOrEmpty() -> `object`.add("user", JsonParser.parseString(submission.user))
+            !submission.user.isNullOrEmpty() -> `object`.add("user", UserEntity.stripCredentials(JsonParser.parseString(submission.user).asJsonObject))
         }
         return `object`
     }
@@ -149,8 +149,8 @@ internal class SubmissionsPayloadBuilder @Inject constructor(
                 jsonObject.add("parent", JsonParser.parseString(submission.parent))
             }
 
-            val userJson = payloadData.user?.serialize()
-                ?: submission.user?.takeIf { it.isNotEmpty() }?.let { JsonParser.parseString(it).asJsonObject }
+            val userJson = payloadData.user?.serializeForEmbedding()
+                ?: submission.user?.takeIf { it.isNotEmpty() }?.let { UserEntity.stripCredentials(JsonParser.parseString(it).asJsonObject) }
             if (userJson != null) {
                 if (submission.membershipDoc != null) {
                     val membershipJson = JsonObject()
@@ -159,6 +159,8 @@ internal class SubmissionsPayloadBuilder @Inject constructor(
                 }
                 jsonObject.add("user", userJson)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             e.printStackTrace()
         }

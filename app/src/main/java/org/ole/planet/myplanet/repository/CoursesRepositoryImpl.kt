@@ -441,7 +441,7 @@ class CoursesRepositoryImpl @Inject constructor(
     override suspend fun getCourseProgress(courseId: String, userId: String?): CourseProgressData {
         val stepsList = getCourseSteps(courseId)
         val current = progressRepository.getCurrentProgress(stepsList, userId, courseId)
-        val courseTitle = getCourseById(courseId)?.courseTitle
+        val courseTitle = courseDao.getByCourseId(courseId)?.courseTitle
         val stepIds = stepsList.map { it.id }
         val allExams = if (stepIds.isEmpty()) emptyList() else examDao.getByStepIds(stepIds)
         val max = stepsList.size
@@ -523,7 +523,8 @@ class CoursesRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getCourseTitleById(courseId: String): String? {
-        return getCourseById(courseId)?.courseTitle
+        if (courseId.isBlank()) return null
+        return courseDao.getByCourseId(courseId)?.courseTitle
     }
 
     override suspend fun isCourseCertified(courseId: String): Boolean {
@@ -567,7 +568,7 @@ class CoursesRepositoryImpl @Inject constructor(
 
     override suspend fun getMyCourseIds(userId: String): JsonArray {
         val ids = JsonArray()
-        getMyCourses(userId).mapNotNull { it.courseId }.forEach { ids.add(it) }
+        courseDao.getForUserPattern(userIdPattern(userId)).mapNotNull { it.courseId }.forEach { ids.add(it) }
         return ids
     }
 
@@ -658,6 +659,8 @@ class CoursesRepositoryImpl @Inject constructor(
 
         if (courses.isEmpty() && steps.isEmpty() && exams.isEmpty() && questions.isEmpty()) return processedCount
 
+        preserveExamDates(exams)
+
         appDatabase.withTransaction {
             if (courses.isNotEmpty()) courseDao.upsertAll(courses)
             if (steps.isNotEmpty()) courseStepDao.upsertAll(steps)
@@ -735,6 +738,19 @@ class CoursesRepositoryImpl @Inject constructor(
                     )
 
         return ParsedCourseSyncPayload(course, parsedSteps, parsedExams, parsedQuestions)
+    }
+
+    // The exam/survey copy embedded in a course step carries no dates; keep the ones the
+    // exams-db sync stored rather than overwriting them with 0 (rendered as Jan 1, 1970).
+    private suspend fun preserveExamDates(exams: List<StepExam>) {
+        if (exams.isEmpty()) return
+        val existingById = examDao.getByIds(exams.map { it.id }).associateBy { it.id }
+        exams.forEach { exam ->
+            val existing = existingById[exam.id] ?: return@forEach
+            if (exam.createdDate <= 0) exam.createdDate = existing.createdDate
+            if (exam.updatedDate <= 0) exam.updatedDate = existing.updatedDate
+            if (exam.adoptionDate <= 0) exam.adoptionDate = existing.adoptionDate
+        }
     }
 
     private fun collectRoomExam(
@@ -885,15 +901,10 @@ class CoursesRepositoryImpl @Inject constructor(
     private suspend fun mapCourses(courses: List<MyCourse>): List<MyCourse> {
         if (courses.isEmpty()) return emptyList()
         val courseIds = courses.map { it.courseId ?: it.id }.distinct()
-        val stepsByCourseId = if (courseIds.isEmpty()) {
-            emptyMap()
-        } else {
-            courseStepDao.getByCourseIds(courseIds)
-                .groupBy { it.courseId ?: "" }
-        }
+        val stepCounts = courseStepDao.countByCourseIds(courseIds)
         return courses.map { course ->
             val courseKey = course.courseId ?: course.id
-            course.apply { val steps = stepsByCourseId[courseKey].orEmpty(); courseSteps = steps.toMutableList(); setNumberOfSteps(steps.size) }
+            course.apply { setNumberOfSteps(stepCounts[courseKey] ?: 0) }
         }
     }
 

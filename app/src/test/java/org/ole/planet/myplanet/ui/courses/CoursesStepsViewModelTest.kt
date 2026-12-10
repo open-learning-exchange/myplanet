@@ -5,9 +5,11 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -242,6 +244,71 @@ class CoursesStepsViewModelTest {
     }
 
     @Test
+    fun loadStep_whenNextStepHasResourceWithoutFile_skipsItInPrefetch() = runTest {
+        val stepId = "step_1"
+        val nextStepId = "step_2"
+        val withFile = MyLibrary().apply {
+            id = "lib_2"
+            resourceId = "res_2"
+            resourceLocalAddress = "file2.pdf"
+        }
+        val withoutFile = MyLibrary().apply {
+            id = "lib_3"
+            resourceId = "res_3"
+        }
+
+        val stepData = CourseStepData(
+            step = CourseStep().apply { id = stepId },
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = emptyList(),
+            userHasCourse = false,
+            hasExam = false,
+            hasSurvey = false
+        )
+
+        coEvery { userRepository.getUserModel() } returns null
+        coEvery { coursesRepository.getCourseStepData(stepId, null) } returns stepData
+        coEvery { resourcesRepository.getAllStepResources(nextStepId) } returns listOf(withFile, withoutFile)
+
+        viewModel.loadStep(stepId, nextStepId)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) {
+            resourceDownloadCoordinator.startBackgroundDownload(arrayListOf("http://localhost:5984/db/resources/res_2/file2.pdf"))
+        }
+    }
+
+    @Test
+    fun loadStep_whenNextStepOnlyHasResourcesWithoutFiles_doesNotPrefetch() = runTest {
+        val stepId = "step_1"
+        val nextStepId = "step_2"
+        val withoutFile = MyLibrary().apply {
+            id = "lib_3"
+            resourceId = "res_3"
+        }
+
+        val stepData = CourseStepData(
+            step = CourseStep().apply { id = stepId },
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = emptyList(),
+            userHasCourse = false,
+            hasExam = false,
+            hasSurvey = false
+        )
+
+        coEvery { userRepository.getUserModel() } returns null
+        coEvery { coursesRepository.getCourseStepData(stepId, null) } returns stepData
+        coEvery { resourcesRepository.getAllStepResources(nextStepId) } returns listOf(withoutFile)
+
+        viewModel.loadStep(stepId, nextStepId)
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { resourceDownloadCoordinator.startBackgroundDownload(any()) }
+    }
+
+    @Test
     fun saveCourseProgress_whenUserHasCourse_callsProgressRepository() = runTest {
         val stepId = "step_1"
         val courseId = "course_1"
@@ -283,6 +350,42 @@ class CoursesStepsViewModelTest {
                 true
             )
         }
+    }
+
+    private fun TestScope.saveProgressForSurveyStep(hasSurvey: Boolean) {
+        val stepId = "step_1"
+        val step = CourseStep().apply { id = stepId; courseId = "course_1" }
+        val user = UserEntity().apply { id = "user_1"; planetCode = "planet_1"; parentCode = "parent_1" }
+        val stepData = CourseStepData(
+            step = step,
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = listOf(StepExam(id = "survey_1")),
+            userHasCourse = true,
+            hasExam = false,
+            hasSurvey = hasSurvey
+        )
+        coEvery { userRepository.getUserModel() } returns user
+        coEvery { coursesRepository.getCourseStepData(stepId, user.id) } returns stepData
+
+        viewModel.loadStep(stepId, null)
+        advanceUntilIdle()
+        viewModel.saveCourseProgress(2)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun saveCourseProgress_surveyStepNotSubmitted_doesNotMarkPassed() = runTest {
+        saveProgressForSurveyStep(hasSurvey = false)
+
+        coVerify { progressRepository.saveCourseProgress("user_1", "planet_1", "parent_1", "course_1", 2, null) }
+    }
+
+    @Test
+    fun saveCourseProgress_surveyStepSubmitted_marksPassed() = runTest {
+        saveProgressForSurveyStep(hasSurvey = true)
+
+        coVerify { progressRepository.saveCourseProgress("user_1", "planet_1", "parent_1", "course_1", 2, true) }
     }
 
     @Test
@@ -483,5 +586,122 @@ class CoursesStepsViewModelTest {
         assertEquals(step2Data.step, state2AfterComplete.step)
         assertFalse(state2AfterComplete.isDownloadingResources)
         coVerify(exactly = 0) { resourcesRepository.downloadResourcesPriority(listOf(libraryItem1)) }
+    }
+
+    @Test
+    fun loadStep_whenNextStepPrefetchPendingForSupersededStep_doesNotStartBackgroundDownloadForCancelledStep() = runTest {
+        val stepAId = "step_a"
+        val nextStepAId = "step_a_next"
+        val stepAData = CourseStepData(
+            step = CourseStep().apply { id = stepAId },
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = emptyList(),
+            userHasCourse = false,
+            hasExam = false,
+            hasSurvey = false
+        )
+        val nextStepAResource = MyLibrary().apply {
+            id = "lib_a_next"
+            resourceId = "res_a_next"
+            resourceLocalAddress = "file_a_next.pdf"
+        }
+
+        val stepBId = "step_b"
+        val stepBData = CourseStepData(
+            step = CourseStep().apply { id = stepBId },
+            resources = emptyList(),
+            stepExams = emptyList(),
+            stepSurvey = emptyList(),
+            userHasCourse = false,
+            hasExam = false,
+            hasSurvey = false
+        )
+
+        val prefetchDeferred = CompletableDeferred<List<MyLibrary>>()
+        coEvery { userRepository.getUserModel() } returns null
+        coEvery { coursesRepository.getCourseStepData(stepAId, null) } returns stepAData
+        coEvery { coursesRepository.getCourseStepData(stepBId, null) } returns stepBData
+        coEvery { resourcesRepository.getAllStepResources(nextStepAId) } coAnswers { prefetchDeferred.await() }
+
+        viewModel.loadStep(stepAId, nextStepAId)
+        runCurrent()
+
+        viewModel.loadStep(stepBId, null)
+        advanceUntilIdle()
+
+        prefetchDeferred.complete(listOf(nextStepAResource))
+        advanceUntilIdle()
+
+        assertEquals(stepBData.step, viewModel.uiState.value.step)
+        coVerify(exactly = 0) { resourceDownloadCoordinator.startBackgroundDownload(any()) }
+    }
+
+    @Test
+    fun loadStep_whenPriorityDownloadPendingForSupersededStep_cancelsPreparationAndKeepsNewState() = runTest {
+        val stepAId = "step_a"
+        val libraryA = MyLibrary().apply {
+            id = "lib_a"
+            resourceId = "res_a"
+            resourceLocalAddress = "file_a.pdf"
+            resourceRemoteAddress = "http://server/resources/res_a/file_a.pdf"
+        }
+        val stepAData = CourseStepData(
+            step = CourseStep().apply { id = stepAId },
+            resources = listOf(libraryA),
+            stepExams = emptyList(),
+            stepSurvey = emptyList(),
+            userHasCourse = true,
+            hasExam = false,
+            hasSurvey = false
+        )
+
+        val stepBId = "step_b"
+        val libraryB = MyLibrary().apply {
+            id = "lib_b"
+            resourceId = "res_b"
+            resourceLocalAddress = "file_b.pdf"
+            resourceRemoteAddress = "http://server/resources/res_b/file_b.pdf"
+        }
+        val stepBData = CourseStepData(
+            step = CourseStep().apply { id = stepBId },
+            resources = listOf(libraryB),
+            stepExams = emptyList(),
+            stepSurvey = emptyList(),
+            userHasCourse = true,
+            hasExam = false,
+            hasSurvey = false
+        )
+
+        val downloadDeferred = CompletableDeferred<Boolean>()
+        var preparationACancelled = false
+        coEvery { userRepository.getUserModel() } returns null
+        coEvery { coursesRepository.getCourseStepData(stepAId, null) } returns stepAData
+        coEvery { coursesRepository.getCourseStepData(stepBId, null) } returns stepBData
+        coEvery { configurationsRepository.checkServerAvailability() } returns true
+        coEvery { resourcesRepository.downloadResourcesPriority(listOf(libraryA)) } coAnswers {
+            try {
+                downloadDeferred.await()
+            } catch (e: CancellationException) {
+                preparationACancelled = true
+                throw e
+            }
+        }
+        coEvery { resourcesRepository.downloadResourcesPriority(listOf(libraryB)) } returns true
+
+        viewModel.loadStep(stepAId, null)
+        runCurrent()
+
+        viewModel.loadStep(stepBId, null)
+        advanceUntilIdle()
+
+        downloadDeferred.complete(true)
+        advanceUntilIdle()
+
+        assertTrue(preparationACancelled)
+        val state = viewModel.uiState.value
+        assertEquals(stepBData.step, state.step)
+        assertTrue(state.isDownloadingResources)
+        coVerify(exactly = 1) { resourcesRepository.downloadResourcesPriority(listOf(libraryB)) }
     }
 }

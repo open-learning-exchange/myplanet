@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.model.AiProvider
@@ -27,6 +29,7 @@ import org.ole.planet.myplanet.model.ChatMessage
 import org.ole.planet.myplanet.model.ChatShareTargets
 import org.ole.planet.myplanet.model.Conversation
 import org.ole.planet.myplanet.model.News
+import org.ole.planet.myplanet.model.NewsShare
 import org.ole.planet.myplanet.model.TeamSummary
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.ChatRepository
@@ -50,6 +53,12 @@ data class ChatUiState(
     val aiProvidersLoading: Boolean = false,
     val aiProvidersError: Boolean = false
 )
+
+sealed class ChatRequestState {
+    object Idle : ChatRequestState()
+    data class Sending(val requestId: Long, val query: String, val reply: String = "") : ChatRequestState()
+    data class Done(val requestId: Long, val query: String, val result: ChatResult) : ChatRequestState()
+}
 @HiltViewModel
 class ChatViewModel @Inject constructor(
     private val chatRepository: ChatRepository,
@@ -131,16 +140,14 @@ class ChatViewModel @Inject constructor(
             aiProvidersError = aiState.third
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ChatUiState())
-    fun loadChatHistoryScreenData(
-        userId: String?
-    ) {
+    fun loadChatHistoryScreenData() {
         val config = configurationsRepository.getCommunityConfiguration()
         loadDataJob?.cancel()
         loadDataJob = viewModelScope.launch {
             val result = RetryUtils.retry(maxAttempts = 3, delayMs = 2000L) {
-                val currentUser = cachedUser ?: loadCurrentUser(userId).also { cachedUser = it }
-                val (newsMessages, chatHistory) = coroutineScope {
-                    val newsDeferred = async { voicesRepository.getPlanetNewsMessages(currentUser?.planetCode) }
+                val currentUser = cachedUser ?: userRepository.getUserModel().also { cachedUser = it }
+                val (shares, chatHistory) = coroutineScope {
+                    val newsDeferred = async { voicesRepository.getPlanetMessageShares(currentUser?.planetCode) }
                     val historyDeferred = async { chatRepository.getChatHistoryForUser(currentUser?.name) }
                     Pair(newsDeferred.await(), historyDeferred.await())
                 }
@@ -148,9 +155,9 @@ class ChatViewModel @Inject constructor(
                 allChats = chatHistory
                 searchIndex = null
                 val sharedViewInIds = withContext(dispatcherProvider.default) {
-                    chatRepository.extractSharedViewInIds(newsMessages)
+                    chatRepository.extractSharedViewInIds(shares)
                 }
-                ChatHistoryScreenData(currentUser, chatHistory, newsMessages, targets, sharedViewInIds)
+                ChatHistoryScreenData(currentUser, chatHistory, targets, sharedViewInIds)
             }
             result?.let { data ->
                 _screenData.value = data
@@ -183,12 +190,6 @@ class ChatViewModel @Inject constructor(
             val index = searchIndex ?: ChatSearch.Index(allChats).also { searchIndex = it }
             _filteredChats.value = ChatSearch.search(query, mode, index, dispatcherProvider.default)
         }
-    }
-    private suspend fun loadCurrentUser(userId: String?): UserEntity? {
-        if (userId.isNullOrEmpty()) {
-            return null
-        }
-        return userRepository.getUserById(userId)
     }
     private suspend fun loadShareTargets(parentCode: String?, communityName: String?, userId: String?): ChatShareTargets {
         val teams = teamsRepository.getTeamSummaries(userId)
@@ -231,6 +232,24 @@ class ChatViewModel @Inject constructor(
     fun setSelectedAiProvider(aiProvider: String?) {
         _selectedAiProvider.value = aiProvider
     }
+    suspend fun restoreChat(chatId: String, userName: String?, hideCourseContext: Boolean = false): Boolean {
+        val chat = chatRepository.getChatHistoryForUser(userName).firstOrNull { it._id == chatId } ?: return false
+        val conversations = chat.conversations.orEmpty()
+        _selectedChatHistory.value = if (hideCourseContext) {
+            conversations.map { turn ->
+                Conversation().apply {
+                    query = stripCourseContext(turn.query)
+                    response = turn.response
+                }
+            }
+        } else {
+            conversations
+        }
+        _selectedId.value = chatId
+        _selectedRev.value = chat._rev.orEmpty()
+        _selectedAiProvider.value = chat.aiProvider
+        return true
+    }
     fun setAiProviders(providers: Map<String, Boolean>?) {
         _aiProviders.value = providers
     }
@@ -259,33 +278,96 @@ class ChatViewModel @Inject constructor(
             }
         }
     }
+    private var providersJob: kotlinx.coroutines.Job? = null
+    private var providersRefreshed = false
+    
     fun fetchAiProviders(serverUrl: String, cachedProviders: Map<String, Boolean>? = null) {
-        if (!shouldFetchAiProviders()) {
+        if (providersRefreshed || providersJob?.isActive == true) {
             return
         }
-
-        setAiProvidersLoading(true)
+        if (_aiProviders.value == null) {
+            (chatRepository.getCachedAiProviders() ?: cachedProviders)?.let { setAiProviders(it) }
+        }
         setAiProvidersError(false)
+        setAiProvidersLoading(_aiProviders.value == null)
 
-        viewModelScope.launch {
-            val providers = chatRepository.fetchAiProviders(serverUrl)
-            setAiProvidersLoading(false)
-            if (providers == null || providers.values.all { !it }) {
+        providersJob = viewModelScope.launch {
+            val providers = try {
+                chatRepository.fetchAiProviders(serverUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (providers != null && providers.values.any { it }) {
+                providersRefreshed = true
+                setAiProviders(providers)
+            } else if (_aiProviders.value == null) {
                 if (cachedProviders != null) {
-                    setAiProvidersError(false)
                     setAiProviders(cachedProviders)
                 } else {
                     setAiProvidersError(true)
-                    setAiProviders(null)
                 }
-            } else {
-                setAiProvidersError(false)
-                setAiProviders(providers)
             }
+            setAiProvidersLoading(false)
         }
     }
     suspend fun getLatestRev(id: String): String? {
         return chatRepository.getLatestRev(id)
+    }
+
+    private val _chatRequest = MutableStateFlow<ChatRequestState>(ChatRequestState.Idle)
+    val chatRequest: StateFlow<ChatRequestState> = _chatRequest.asStateFlow()
+    private var nextRequestId = 0L
+
+    fun sendChat(query: String, context: String?, userName: String?, aiProvider: AiProvider,
+        conversationId: String, rev: String, refreshRev: Boolean, beforeSend: suspend () -> Unit = {}
+    ): Boolean {
+        if (_chatRequest.value is ChatRequestState.Sending) return false
+        val requestId = ++nextRequestId
+        _chatRequest.value = ChatRequestState.Sending(requestId, query)
+        viewModelScope.launch {
+            val result = try {
+                beforeSend()
+                val onText: (String) -> Unit = { reply ->
+                    _chatRequest.update { state ->
+                        if (state.isSending(requestId)) ChatRequestState.Sending(requestId, query, reply) else state
+                    }
+                }
+                if (conversationId.isEmpty()) {
+                    chatRepository.sendNewChatRequest(query, userName, aiProvider, context, onText)
+                } else {
+                    val latestRev = if (refreshRev) {
+                        try {
+                            chatRepository.getLatestRev(conversationId)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null
+                        } ?: rev
+                    } else {
+                        rev
+                    }
+                    chatRepository.sendContinueChatRequest(query, userName, aiProvider, conversationId, latestRev, onText)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ChatResult.Error(e.message ?: "")
+            }
+            _chatRequest.value = ChatRequestState.Done(requestId, query, result)
+        }
+        return true
+    }
+
+    private fun ChatRequestState.isSending(requestId: Long) =
+        this is ChatRequestState.Sending && this.requestId == requestId
+
+    fun consumeChatResult(requestId: Long) {
+        val state = _chatRequest.value
+        if (state is ChatRequestState.Done && state.requestId == requestId) {
+            _chatRequest.value = ChatRequestState.Idle
+        }
     }
     suspend fun sendNewChatRequest(query: String, userName: String?, aiProvider: AiProvider): ChatResult {
         return chatRepository.sendNewChatRequest(query, userName, aiProvider)
@@ -296,7 +378,18 @@ class ChatViewModel @Inject constructor(
     suspend fun getUserById(userId: String): UserEntity? {
         return userRepository.getUserById(userId)
     }
-    fun extractSharedViewInIds(sharedNewsMessages: List<News>): Map<String, Set<String>> {
-        return chatRepository.extractSharedViewInIds(sharedNewsMessages)
+    fun extractSharedViewInIds(shares: List<NewsShare>): Map<String, Set<String>> {
+        return chatRepository.extractSharedViewInIds(shares)
+    }
+
+    companion object {
+        private const val COURSE_CONTEXT_START = "[Context: "
+        private const val COURSE_CONTEXT_END = "]\n\n"
+
+        fun stripCourseContext(query: String?): String? {
+            if (query == null || !query.startsWith(COURSE_CONTEXT_START)) return query
+            val end = query.indexOf(COURSE_CONTEXT_END)
+            return if (end < 0) query else query.substring(end + COURSE_CONTEXT_END.length)
+        }
     }
 }

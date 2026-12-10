@@ -30,7 +30,15 @@ class TeamsAdapter(
     private var actionLeaveString: String? = null
     private var actionRequestedString: String? = null
     private var actionRequestToJoinString: String? = null
+    private var feedbackString: String? = null
     private var pendingColor: Int = 0
+    private var visitCountsSyncing = false
+
+    fun setVisitCountsSyncing(syncing: Boolean) {
+        if (visitCountsSyncing == syncing) return
+        visitCountsSyncing = syncing
+        notifyItemRangeChanged(0, itemCount)
+    }
 
     init {
         setHasStableIds(true)
@@ -49,6 +57,7 @@ class TeamsAdapter(
             actionLeaveString = context.getString(R.string.leave)
             actionRequestedString = context.getString(R.string.requested)
             actionRequestToJoinString = context.getString(R.string.request_to_join)
+            feedbackString = context.getString(R.string.feedback)
             pendingColor = ContextCompat.getColor(context, R.color.pending_request_indicator)
         }
         val binding = ItemTeamListBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -64,6 +73,9 @@ class TeamsAdapter(
             type.visibility = if (team.teamType == null) View.GONE else View.VISIBLE
             name.text = team.name
             noOfVisits.text = root.context.getString(R.string.number_placeholder, team.visitCount)
+            val visitCountPending = visitCountsSyncing && team.visitCount == 0L
+            noOfVisits.visibility = if (visitCountPending) View.INVISIBLE else View.VISIBLE
+            visitsLoading.visibility = if (visitCountPending) View.VISIBLE else View.GONE
 
             val teamStatus = team.teamStatus ?: TeamStatus(
                 isMember = false,
@@ -77,6 +89,7 @@ class TeamsAdapter(
                 onItemClick(team)
             }
 
+            btnFeedback.contentDescription = "$feedbackString ${team.name}"
             btnFeedback.setOnClickListener {
                 onFeedbackClick(team)
             }

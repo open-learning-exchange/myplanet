@@ -19,6 +19,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.ole.planet.myplanet.callback.OnSuccessListener
+import org.ole.planet.myplanet.repository.HealthRepository
+import org.ole.planet.myplanet.services.upload.UploadError
+import org.ole.planet.myplanet.services.upload.UploadResult
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UserDataWorkerTest {
@@ -27,6 +30,7 @@ class UserDataWorkerTest {
     private lateinit var workerParams: WorkerParameters
     private lateinit var uploadManager: UploadManager
     private lateinit var uploadToShelfService: UploadToShelfService
+    private lateinit var healthRepository: HealthRepository
     private lateinit var worker: UserDataWorker
 
     @Before
@@ -35,12 +39,14 @@ class UserDataWorkerTest {
         workerParams = mockk(relaxed = true)
         uploadManager = mockk(relaxed = true)
         uploadToShelfService = mockk(relaxed = true)
+        healthRepository = mockk(relaxed = true)
 
         worker = UserDataWorker(
             appContext = context,
             workerParams = workerParams,
             uploadManager = uploadManager,
-            uploadToShelfService = uploadToShelfService
+            uploadToShelfService = uploadToShelfService,
+            healthRepository = healthRepository
         )
     }
 
@@ -97,7 +103,7 @@ class UserDataWorkerTest {
         }
 
         // 4. uploadFeedback returns true
-        coEvery { uploadManager.uploadFeedback() } returns true
+        coEvery { uploadManager.uploadFeedback() } returns UploadResult.Empty
 
         // 5. uploadResource completes
         coEvery { uploadManager.uploadResource(any()) } answers {
@@ -119,7 +125,12 @@ class UserDataWorkerTest {
 
         val result = worker.doWork()
 
-        assertEquals(Result.success(), result)
+        // The stuck step is reported, so the user isn't told everything uploaded.
+        assertTrue(result is Result.Failure)
+        assertEquals(
+            listOf("user activities"),
+            (result as Result.Failure).outputData.getStringArray(UserDataWorker.KEY_FAILED_STEPS)?.toList()
+        )
 
         // Verify that subsequent uploads were still executed in order
         coVerifyOrder {
@@ -132,6 +143,54 @@ class UserDataWorkerTest {
             uploadManager.uploadSubmitPhotos(any())
             uploadManager.uploadActivities(any())
         }
+    }
+
+    @Test
+    fun `doWork for UPLOAD_TYPE_BULK syncs pending health examinations once after the user data callback`() = runTest {
+        val inputData = Data.Builder()
+            .putString(UserDataWorker.KEY_UPLOAD_TYPE, UserDataWorker.UPLOAD_TYPE_BULK)
+            .build()
+        every { workerParams.inputData } returns inputData
+
+        val events = mutableListOf<String>()
+        coEvery { uploadToShelfService.uploadUserData(any()) } answers {
+            val listener = firstArg<OnSuccessListener>()
+            listener.onSuccess("Shelf sync ok")
+            events.add("uploadUserDataCallback")
+        }
+        coEvery { healthRepository.syncPendingHealthExaminations() } answers {
+            events.add("healthSync")
+        }
+
+        worker.doWork()
+
+        coVerify(exactly = 1) { healthRepository.syncPendingHealthExaminations() }
+        assertEquals(listOf("uploadUserDataCallback", "healthSync"), events)
+    }
+
+    @Test
+    fun `doWork for UPLOAD_TYPE_BULK keeps going when the health sync throws but reports it`() = runTest {
+        val inputData = Data.Builder()
+            .putString(UserDataWorker.KEY_UPLOAD_TYPE, UserDataWorker.UPLOAD_TYPE_BULK)
+            .build()
+        every { workerParams.inputData } returns inputData
+
+        coEvery { uploadToShelfService.uploadUserData(any()) } answers {
+            val listener = firstArg<OnSuccessListener>()
+            listener.onSuccess("Shelf sync ok")
+        }
+        coEvery { healthRepository.syncPendingHealthExaminations() } throws RuntimeException("health upload failed")
+        stubCallbackStepsToComplete()
+
+        val result = worker.doWork()
+
+        assertTrue(result is Result.Failure)
+        assertEquals(
+            listOf("health examinations"),
+            (result as Result.Failure).outputData.getStringArray(UserDataWorker.KEY_FAILED_STEPS)?.toList()
+        )
+        coVerify(exactly = 1) { healthRepository.syncPendingHealthExaminations() }
+        coVerify(exactly = 1) { uploadManager.uploadFeedback() }
     }
 
     @Test
@@ -153,5 +212,48 @@ class UserDataWorkerTest {
         coVerify(exactly = 1) { uploadManager.uploadAchievement() }
         coVerify(exactly = 0) { uploadManager.uploadNews() }
         coVerify(exactly = 0) { uploadManager.uploadResourceActivities(any()) }
+    }
+
+    private fun bulkInput() {
+        every { workerParams.inputData } returns Data.Builder()
+            .putString(UserDataWorker.KEY_UPLOAD_TYPE, UserDataWorker.UPLOAD_TYPE_BULK)
+            .build()
+    }
+
+    private fun stubCallbackStepsToComplete() {
+        coEvery { uploadToShelfService.uploadUserData(any()) } answers { firstArg<OnSuccessListener>().onSuccess("ok") }
+        coEvery { uploadManager.uploadUserActivities(any()) } answers { firstArg<OnSuccessListener>().onSuccess("ok") }
+        coEvery { uploadManager.uploadExamResult(any()) } answers { firstArg<OnSuccessListener>().onSuccess("ok") }
+        coEvery { uploadManager.uploadResource(any()) } answers { firstArg<OnSuccessListener?>()?.onSuccess("ok") }
+        coEvery { uploadManager.uploadSubmitPhotos(any()) } answers { firstArg<OnSuccessListener?>()?.onSuccess("ok") }
+        coEvery { uploadManager.uploadActivities(any()) } answers { firstArg<OnSuccessListener?>()?.onSuccess("ok") }
+    }
+
+    @Test
+    fun `doWork for UPLOAD_TYPE_BULK succeeds when every step uploads`() = runTest {
+        bulkInput()
+        stubCallbackStepsToComplete()
+        coEvery { uploadManager.uploadSubmissions(any()) } returns UploadResult.Empty
+
+        assertEquals(Result.success(), worker.doWork())
+    }
+
+    @Test
+    fun `doWork for UPLOAD_TYPE_BULK fails when the server rejects submissions`() = runTest {
+        bulkInput()
+        stubCallbackStepsToComplete()
+        coEvery { uploadManager.uploadSubmissions(any()) } returns UploadResult.Failure(
+            listOf(UploadError("sub1", java.io.IOException("server unreachable"), retryable = true))
+        )
+
+        val result = worker.doWork()
+
+        assertTrue(result is Result.Failure)
+        assertEquals(
+            listOf("submissions"),
+            (result as Result.Failure).outputData.getStringArray(UserDataWorker.KEY_FAILED_STEPS)?.toList()
+        )
+        // Later steps still run after a failure.
+        coVerify(exactly = 1) { uploadManager.uploadActivities(any()) }
     }
 }

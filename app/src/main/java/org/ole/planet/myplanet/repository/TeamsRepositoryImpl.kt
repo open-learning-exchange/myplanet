@@ -55,6 +55,7 @@ import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.DownloadUtils
 import org.ole.planet.myplanet.utils.GsonUtils
 import org.ole.planet.myplanet.utils.NetworkUtils
+import org.ole.planet.myplanet.utils.UriAttachment
 import org.ole.planet.myplanet.utils.UrlUtils
 import org.ole.planet.myplanet.utils.addDocumentOrigin
 import org.ole.planet.myplanet.utils.toSyncDocuments
@@ -154,7 +155,7 @@ class TeamsRepositoryImpl @Inject constructor(
                     _rev = uploadedTeams[_id]
                     updated = false
                 }
-            }
+            }.toList()
         if (teamsToUpdate.isNotEmpty()) {
             teamDao.upsertAll(teamsToUpdate)
         }
@@ -186,6 +187,7 @@ class TeamsRepositoryImpl @Inject constructor(
                 limit = MyTeam.DEFAULT_MEMBER_LIMIT
                 updated = true
             }
+            writeCover(teamId, request.cover)?.let { team.imageName = it }
             val membership = MyTeam().apply {
                 _id = AndroidDecrypter.generateIv()
                 userId = user._id
@@ -268,6 +270,8 @@ class TeamsRepositoryImpl @Inject constructor(
                 description = team.description,
                 services = team.services,
                 rules = team.rules,
+                imageName = team.imageName,
+                rev = team._rev,
                 teamId = team.teamId
             )
         }.sortedWith(
@@ -523,13 +527,25 @@ class TeamsRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun attachTeamImage(teamId: String, imageName: String, imageData: ByteArray) {
-        if (teamId.isBlank()) return
-        val destFile = MyTeam.getAttachmentFile(MainApplication.context, teamId, imageName) ?: return
+    private suspend fun writeCover(teamId: String, cover: UriAttachment?): String? {
+        val name = cover?.name?.takeIf { it.isNotBlank() } ?: return null
+        val bytes = cover.bytes ?: return null
+        if (!writeTeamAttachment(teamId, name, bytes)) return null
+        return name
+    }
+
+    private suspend fun writeTeamAttachment(teamId: String, imageName: String, imageData: ByteArray): Boolean {
+        if (teamId.isBlank()) return false
+        val destFile = MyTeam.getAttachmentFile(MainApplication.context, teamId, imageName) ?: return false
         withContext(dispatcherProvider.io) {
             destFile.parentFile?.mkdirs()
             destFile.writeBytes(imageData)
         }
+        return true
+    }
+
+    private suspend fun attachTeamImage(teamId: String, imageName: String, imageData: ByteArray) {
+        if (!writeTeamAttachment(teamId, imageName, imageData)) return
         updateTeamEntityById(teamId) { team ->
             team.imageName = imageName
             team.updated = true
@@ -606,12 +622,7 @@ class TeamsRepositoryImpl @Inject constructor(
         if (validIds.isEmpty()) return emptyMap()
 
         val cutoff = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -30) }.timeInMillis
-        val recentLogs = teamLogDao.getRecentTeamVisits(cutoff, validIds)
-
-        return recentLogs.mapNotNull { it.teamId }
-            .groupingBy { it }
-            .eachCount()
-            .mapValues { it.value.toLong() }
+        return teamLogDao.countRecentTeamVisits(cutoff, validIds).associate { it.teamId to it.visits }
     }
 
     override suspend fun requestToJoin(teamId: String, userId: String?, userPlanetCode: String?, teamType: String?) {
@@ -881,9 +892,11 @@ class TeamsRepositoryImpl @Inject constructor(
         description: String,
         services: String,
         rules: String,
+        cover: UriAttachment?,
     ): Result<Boolean> {
         return runCatching {
             val team = getTeamEntityByAnyId(teamId) ?: return@runCatching false
+            writeCover(team._id, cover)?.let { team.imageName = it }
             team.name = name
             team.services = services
             team.rules = rules
@@ -903,9 +916,11 @@ class TeamsRepositoryImpl @Inject constructor(
         teamType: String,
         isPublic: Boolean,
         createdBy: String,
+        cover: UriAttachment?,
     ): Boolean {
         if (teamId.isBlank()) return false
         val team = getTeamEntityByAnyId(teamId) ?: return false
+        writeCover(team._id, cover)?.let { team.imageName = it }
         team.name = name
         team.description = description
         team.services = services
@@ -981,7 +996,7 @@ class TeamsRepositoryImpl @Inject constructor(
 
     override suspend fun getJoinedMembers(teamId: String): List<UserEntity> {
         val teamMembers = teamDao.getByTeamIdAndDocType(teamId, "membership")
-            .filter { !it.isDeletePending } // Filter so only the not pending members get query
+            .filter { !it.isDeletePending }
             .mapNotNull { it.userId }
             .distinct()
         return mapUsersByAnyId(teamMembers)
@@ -1102,7 +1117,6 @@ class TeamsRepositoryImpl @Inject constructor(
 
         val updatedMemberships = memberships.map { membership ->
             membership.apply {
-                // Explicitly set isLeader to true ONLY for the new leader, false for everyone else
                 val shouldBeLeader = membership.userId == newLeader.userId
                 if (isLeader != shouldBeLeader) {
                     isLeader = shouldBeLeader
@@ -1214,15 +1228,17 @@ class TeamsRepositoryImpl @Inject constructor(
         return ob
     }
 
-    private fun processDescription(description: String?) {
+    private fun collectDescriptionLinks(description: String?, into: MutableSet<String>) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val links = DownloadUtils.extractLinks(description ?: "")
+        if (links.isEmpty()) return
         val baseUrl = UrlUtils.getUrl()
-        val concatenatedLinks = LinkedHashSet<String>()
-        for (link in links) {
-            concatenatedLinks.add("$baseUrl/$link")
-        }
-        DownloadUtils.openDownloadService(MainApplication.context, ArrayList(concatenatedLinks), true)
+        links.mapTo(into) { "$baseUrl/$it" }
+    }
+    
+    private fun startTeamDescriptionDownloads(links: Set<String>) {
+        if (links.isEmpty()) return
+        DownloadUtils.openDownloadService(MainApplication.context, ArrayList(links), true)
     }
 
     override suspend fun batchInsertMyTeams(documents: List<JsonObject>): Int {
@@ -1240,9 +1256,10 @@ class TeamsRepositoryImpl @Inject constructor(
                 .associateBy { it._id }
                 .toMutableMap()
 
+            val descriptionLinks = LinkedHashSet<String>()
             validDocuments.forEach { doc ->
                 try {
-                    insertMyTeam(doc, existingTeams)
+                    insertMyTeam(doc, existingTeams, descriptionLinks)
                     processedCount++
                 } catch (e: CancellationException) {
                     throw e
@@ -1250,6 +1267,7 @@ class TeamsRepositoryImpl @Inject constructor(
                     Log.e(TAG, "Failed to insert team document", e)
                 }
             }
+            startTeamDescriptionDownloads(descriptionLinks)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1259,10 +1277,16 @@ class TeamsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun insertMyTeam(doc: JsonObject) {
-        insertMyTeam(doc, null)
+        val descriptionLinks = LinkedHashSet<String>()
+        insertMyTeam(doc, null, descriptionLinks)
+        startTeamDescriptionDownloads(descriptionLinks)
     }
 
-    private suspend fun insertMyTeam(doc: JsonObject, existingTeams: MutableMap<String, MyTeam>?) {
+    private suspend fun insertMyTeam(
+        doc: JsonObject,
+        existingTeams: MutableMap<String, MyTeam>?,
+        descriptionLinks: MutableSet<String>
+    ) {
         val teamId = GsonUtils.getString("_id", doc)
         if (teamId.isBlank()) return
 
@@ -1297,8 +1321,8 @@ class TeamsRepositoryImpl @Inject constructor(
             return
         }
         val model = existingTeam ?: MyTeam().apply { _id = teamId }
-        MyTeam.populateTeamFields(doc, model, true)
-        processDescription(model.description)
+        MyTeam.populateTeamFields(doc, model)
+        collectDescriptionLinks(model.description, descriptionLinks)
         teamDao.upsert(model)
         existingTeams?.put(teamId, model)
     }
@@ -1312,15 +1336,13 @@ class TeamsRepositoryImpl @Inject constructor(
             .distinctBy { it._id }
             .associateBy { it._id }
             .toMutableMap()
-        // Wrap the whole batch in a single Room transaction. insertMyTeam upserts one row at a
-        // time (it also runs per-doc membership/request dedup deletes), so without this each of
-        // the ~1000 docs in a heavy-table sync page would commit — and fsync — on its own,
-        // turning one page into minutes of work. One transaction => one commit for the page.
+        val descriptionLinks = LinkedHashSet<String>()
         appDatabase.withTransaction {
             syncDocs.forEach { (_, jsonDoc) ->
-                insertMyTeam(jsonDoc, existingTeams)
+                insertMyTeam(jsonDoc, existingTeams, descriptionLinks)
             }
         }
+        startTeamDescriptionDownloads(descriptionLinks)
     }
 
     override suspend fun bulkInsertTasksFromSync(jsonArray: JsonArray) {

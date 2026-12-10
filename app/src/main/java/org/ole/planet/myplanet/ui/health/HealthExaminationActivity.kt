@@ -16,6 +16,7 @@ import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.chip.Chip
 import dagger.hilt.android.AndroidEntryPoint
+import java.text.Normalizer
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.flow.first
@@ -32,9 +33,15 @@ import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.DimenUtils.dpToPx
 import org.ole.planet.myplanet.utils.EdgeToEdgeUtils
 import org.ole.planet.myplanet.utils.GsonUtils
+import org.ole.planet.myplanet.utils.HEIGHT_RANGE
+import org.ole.planet.myplanet.utils.PULSE_RANGE
+import org.ole.planet.myplanet.utils.TEMPERATURE_RANGE
 import org.ole.planet.myplanet.utils.TimeUtils.getAge
 import org.ole.planet.myplanet.utils.Utilities
+import org.ole.planet.myplanet.utils.WEIGHT_RANGE
 import org.ole.planet.myplanet.utils.collectWhenStarted
+import org.ole.planet.myplanet.utils.formatVitalReading
+import org.ole.planet.myplanet.utils.isValidVitalReading
 import org.ole.planet.myplanet.utils.parseVitalReading
 
 @AndroidEntryPoint
@@ -52,6 +59,8 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
     private var examination: HealthExamination? = null
     private var conditionsMap: Map<String, Boolean> = emptyMap()
     private var savedCreatedBy: String? = null
+    private var restoredForm = false
+    private var loadedForm: List<String>? = null
     private fun initViews() {
         binding.btnAddDiag.setOnClickListener {
             val text = binding.etOtherDiag.text.toString().trim()
@@ -61,6 +70,7 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
                 showOtherDiagnosis()
             }
         }
+        binding.etSearchDiagnosis.doOnTextChanged { _, _, _, _ -> filterDiagnoses() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,6 +83,7 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
         customDiag = HashSet()
         initViews()
         mapConditions = HashMap()
+        if (savedInstanceState != null) restoreForm(savedInstanceState)
         userId = intent.getStringExtra("userId")
         val btnSave = findViewById<View>(R.id.btn_save)
         btnSave.isEnabled = false
@@ -96,9 +107,10 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
             health = state.health
             examination = state.examination
             conditionsMap = state.conditionsMap
-            seedSavedConditions()
+            if (!restoredForm) seedSavedConditions()
 
             initExamination()
+            if (loadedForm == null) loadedForm = formSnapshot()
             validateFields()
             btnSave.isEnabled = true
         }
@@ -117,13 +129,34 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val conditions = mapConditions.orEmpty().filterKeys { it != null }
+        outState.putStringArray(STATE_CONDITION_KEYS, conditions.keys.map { it.orEmpty() }.toTypedArray())
+        outState.putBooleanArray(STATE_CONDITION_VALUES, conditions.values.toBooleanArray())
+        outState.putStringArrayList(STATE_CUSTOM_DIAGNOSES, ArrayList(customDiag.orEmpty().filterNotNull()))
+        loadedForm?.let { outState.putStringArrayList(STATE_LOADED_FORM, ArrayList(it)) }
+    }
+
+    private fun restoreForm(state: Bundle) {
+        val keys = state.getStringArray(STATE_CONDITION_KEYS) ?: return
+        val values = state.getBooleanArray(STATE_CONDITION_VALUES) ?: return
+        keys.forEachIndexed { i, key -> values.getOrNull(i)?.let { mapConditions?.set(key, it) } }
+        state.getStringArrayList(STATE_CUSTOM_DIAGNOSES)?.let { customDiag?.addAll(it) }
+        loadedForm = state.getStringArrayList(STATE_LOADED_FORM)
+        restoredForm = true
+    }
+
     private fun initExamination() {
-        if (examination != null) {
-            binding.etTemperature.setText("%.1f".format(Locale.ROOT, examination?.temperature))
-            binding.etPulseRate.setText(getString(R.string.number_placeholder, examination?.pulse))
+        if (examination != null && restoredForm) {
+            val encrypted = user?.let { examination?.getEncryptedDataAsJson(it) }
+            savedCreatedBy = encrypted?.let { runCatching { GsonUtils.gson.fromJson(it, Examination::class.java) }.getOrNull() }?.createdBy
+        } else if (examination != null) {
+            binding.etTemperature.setText(formatVitalReading(examination?.temperature))
+            binding.etPulseRate.setText(examination?.pulse?.takeIf { it > 0 }?.let { getString(R.string.number_placeholder, it) }.orEmpty())
             binding.etBloodpressure.setText(examination?.bp?.takeUnless { it == "null" }.orEmpty())
-            binding.etHeight.setText("%.1f".format(Locale.ROOT, examination?.height))
-            binding.etWeight.setText("%.1f".format(Locale.ROOT, examination?.weight))
+            binding.etHeight.setText(formatVitalReading(examination?.height))
+            binding.etWeight.setText(formatVitalReading(examination?.weight))
             binding.etVision.setText(examination?.vision)
             binding.etHearing.setText(examination?.hearing)
             val encrypted = user?.let { examination?.getEncryptedDataAsJson(it) }
@@ -139,8 +172,8 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
             binding.etLabtest.setText(saved?.tests.orEmpty())
             binding.etReferrals.setText(saved?.referrals.orEmpty())
         }
-        showCheckbox(examination)
-        preloadCustomDiagnosis()
+        showCheckbox()
+        if (!restoredForm) preloadCustomDiagnosis()
         showOtherDiagnosis()
     }
 
@@ -220,7 +253,7 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
         }
     }
 
-    private fun showCheckbox(examination: HealthExamination?) {
+    private fun showCheckbox() {
         val keys = diagnosisKeys(this)
         val labels = resources.getStringArray(R.array.diagnosis_list)
         binding.containerCheckbox.removeAllViews()
@@ -232,15 +265,28 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
             c.buttonTintList = textColorStateList
             c.setTextColor(textColor)
 
-            if (examination != null) {
-                c.isChecked = savedCondition(key, labels[i]) ?: false
-            }
+            c.isChecked = mapConditions?.get(key) ?: false
             c.setPadding(padding, padding, padding, padding)
             c.text = labels[i]
             c.tag = key
             c.setOnCheckedChangeListener(this)
             binding.containerCheckbox.addView(c)
         }
+        filterDiagnoses()
+    }
+    
+    private fun filterDiagnoses() {
+        val query = binding.etSearchDiagnosis.text?.toString().orEmpty()
+        var matches = 0
+        for (i in 0 until binding.containerCheckbox.childCount) {
+            val checkBox = binding.containerCheckbox.getChildAt(i) as? CheckBox ?: continue
+            val matched = diagnosisMatches(checkBox.text?.toString(), query) ||
+                diagnosisMatches(checkBox.tag as? String, query)
+            checkBox.visibility = if (matched || checkBox.isChecked) View.VISIBLE else View.GONE
+            if (matched) matches++
+        }
+        binding.tvNoDiagnosisMatch.visibility =
+            if (matches == 0 && query.isNotBlank()) View.VISIBLE else View.GONE
     }
 
     private val otherConditions: Unit
@@ -322,26 +368,18 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
     private val isValidInput: Boolean
         get() {
 
-            val isValidTemp = (parseVitalReading("${binding.etTemperature.text}".trim { it <= ' ' }) in 30.0..40.0 ||
-                        parseVitalReading("${binding.etTemperature.text}".trim { it <= ' ' }) == 0f) &&
-                    "${binding.etTemperature.text}".trim { it <= ' ' }.isNotEmpty()
-            val isValidPulse = (getInt("${binding.etPulseRate.text}".trim { it <= ' ' }) in 40..120 ||
-                    parseVitalReading("${binding.etPulseRate.text}".trim { it <= ' ' }) == 0f) &&
-                    "${binding.etPulseRate.text}".trim { it <= ' ' }.isNotEmpty()
-            val isValidHeight = (parseVitalReading("${binding.etHeight.text}".trim { it <= ' ' }) in 1.0..250.0 ||
-                    parseVitalReading("${binding.etHeight.text}".trim { it <= ' ' }) == 0f) &&
-                    "${binding.etHeight.text}".trim { it <= ' ' }.isNotEmpty()
-            val isValidWeight = (parseVitalReading("${binding.etWeight.text}".trim { it <= ' ' }) in 1.0..150.0 ||
-                    parseVitalReading("${binding.etWeight.text}".trim { it <= ' ' }) == 0f) &&
-                    "${binding.etWeight.text}".trim { it <= ' ' }.isNotEmpty()
+            val isValidTemp = isValidVitalReading("${binding.etTemperature.text}", TEMPERATURE_RANGE)
+            val isValidPulse = isValidVitalReading("${binding.etPulseRate.text}", PULSE_RANGE)
+            val isValidHeight = isValidVitalReading("${binding.etHeight.text}", HEIGHT_RANGE)
+            val isValidWeight = isValidVitalReading("${binding.etWeight.text}", WEIGHT_RANGE)
             if (!isValidTemp) {
-                binding.etTemperature.error = getString(R.string.invalid_input_must_be_between_30_and_40)
+                binding.etTemperature.error = getString(R.string.invalid_temperature_range)
                 scrollToView(binding.etTemperature)
-                Utilities.toast(this, getString(R.string.invalid_input_must_be_between_30_and_40))
+                Utilities.toast(this, getString(R.string.invalid_temperature_range))
             }
             if (!isValidPulse) {
-                binding.etPulseRate.error = getString(R.string.invalid_input_must_be_between_40_and_120)
-                Utilities.toast(this, getString(R.string.invalid_input_must_be_between_40_and_120))
+                binding.etPulseRate.error = getString(R.string.invalid_pulse_range)
+                Utilities.toast(this, getString(R.string.invalid_pulse_range))
                 scrollToView(binding.etPulseRate)
             }
             if (!isValidHeight) {
@@ -350,8 +388,8 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
                 scrollToView(binding.etHeight)
             }
             if (!isValidWeight) {
-                binding.etWeight.error = getString(R.string.invalid_input_must_be_between_1_and_150)
-                Utilities.toast(this, getString(R.string.invalid_input_must_be_between_1_and_150))
+                binding.etWeight.error = getString(R.string.invalid_weight_range)
+                Utilities.toast(this, getString(R.string.invalid_weight_range))
                 scrollToView(binding.etWeight)
             }
             return isValidTemp && isValidHeight && isValidPulse && isValidWeight
@@ -390,8 +428,29 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
         }
         return super.onOptionsItemSelected(item)
     }
+    
+    private fun formSnapshot(): List<String> {
+        val texts = listOf(
+            binding.etTemperature, binding.etPulseRate, binding.etBloodpressure, binding.etHeight, binding.etWeight,
+            binding.etVision, binding.etHearing, binding.etObservation, binding.etOtherDiag, binding.etDiag,
+            binding.etTreatments, binding.etMedications, binding.etImmunization, binding.etAllergies, binding.etXray,
+            binding.etLabtest, binding.etReferrals
+        ).map { "${it.text}".trim() }
+        val conditions = mapConditions.orEmpty().filterValues { it }.keys.filterNotNull().sorted().map { "condition:$it" }
+        val diagnoses = customDiag.orEmpty().filterNotNull().sorted().map { "diagnosis:$it" }
+        return texts + conditions + diagnoses
+    }
+
+    private fun hasUnsavedInput(): Boolean {
+        val current = formSnapshot()
+        return loadedForm?.let { it != current } ?: current.any { it.isNotEmpty() }
+    }
 
     override fun finish() {
+        if (!hasUnsavedInput()) {
+            super.finish()
+            return
+        }
         confirmDialog(
             message = getString(R.string.cancel_adding_examination),
             positiveText = getString(R.string.yes_i_want_to_exit),
@@ -418,6 +477,21 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
 
     companion object {
         private const val TAG = "HealthExaminationActivity"
+        private const val STATE_CONDITION_KEYS = "conditionKeys"
+        private const val STATE_CONDITION_VALUES = "conditionValues"
+        private const val STATE_CUSTOM_DIAGNOSES = "customDiagnoses"
+        private const val STATE_LOADED_FORM = "loadedForm"
+        private val DIACRITICS = "\\p{Mn}+".toRegex()
+
+        /** Case- and accent-insensitive "contains", so "diarrea" finds "Diarrea" and "fievre" finds "Fièvre". */
+        internal fun diagnosisMatches(label: String?, query: String): Boolean {
+            val needle = normalizeForSearch(query)
+            if (needle.isEmpty()) return true
+            return label != null && normalizeForSearch(label).contains(needle)
+        }
+
+        private fun normalizeForSearch(text: String): String =
+            Normalizer.normalize(text.trim(), Normalizer.Form.NFD).replace(DIACRITICS, "").lowercase(Locale.ROOT)
 
         fun diagnosisKeys(context: Context): Array<String> {
             val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }

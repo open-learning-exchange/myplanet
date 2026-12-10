@@ -13,7 +13,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.ole.planet.myplanet.model.MyTeam
-import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.ConfigurationsRepository
 import org.ole.planet.myplanet.repository.TeamsRepository
@@ -60,17 +59,31 @@ class TeamsVoicesViewModelTest {
     }
 
     @Test
-    fun `getFilteredNews triggers updateTeamNotification and returns the list`() = runTest(testDispatcher) {
+    fun `markDiscussionsSeen updates notifications with countTopLevelByTeam`() = runTest(testDispatcher) {
         val teamId = "team123"
-        val newsList = listOf<News>(mockk(relaxed = true), mockk(relaxed = true))
-        coEvery { voicesRepository.getFilteredNews(teamId) } returns newsList
+        coEvery { userRepository.getUserModel() } returns UserEntity().apply { id = "org.couchdb.user:dewie" }
+        coEvery { voicesRepository.countTopLevelByTeam(teamId, "org.couchdb.user:dewie") } returns 5L
 
-        val result = viewModel.getFilteredNews(teamId)
+        viewModel.markDiscussionsSeen(teamId)
+        advanceUntilIdle()
 
-        assertEquals(newsList, result)
-        coVerify(exactly = 1) { notificationsRepository.updateTeamNotification(teamId, newsList.size) }
-        coVerify(exactly = 0) { voicesRepository.countTopLevelByTeam(teamId) }
-        coVerify(exactly = 0) { voicesRepository.countTeamChats(teamId) }
+        coVerify(exactly = 1) { voicesRepository.countTopLevelByTeam(teamId, "org.couchdb.user:dewie") }
+        coVerify(exactly = 1) { notificationsRepository.updateTeamNotification(teamId, 5) }
+        coVerify(exactly = 0) { voicesRepository.getFilteredNews(any()) }
+    }
+
+    @Test
+    fun `createTeamNews marks the team chat seen so the poster's own message is not unread`() = runTest(testDispatcher) {
+        val teamId = "team123"
+        val map = hashMapOf<String?, String>("viewInId" to teamId, "message" to "hi")
+        val user = UserEntity().apply { id = "org.couchdb.user:dewie" }
+        coEvery { voicesRepository.createTeamNews(map, user, emptyList()) } returns true
+        coEvery { voicesRepository.countTopLevelByTeam(teamId, "org.couchdb.user:dewie") } returns 6L
+
+        viewModel.createTeamNews(map, user, emptyList())
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { notificationsRepository.updateTeamNotification(teamId, 6) }
     }
 
     @Test

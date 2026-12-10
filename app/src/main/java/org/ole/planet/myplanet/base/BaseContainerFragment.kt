@@ -58,6 +58,7 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
     private var timesRated: TextView? = null
     var rating: TextView? = null
     private var ratingBar: AppCompatRatingBar? = null
+    private var averageLabel: View? = null
     private var currentLibrary: MyLibrary? = null
     private var installApkLauncher: ActivityResultLauncher<Intent>? = null
     private var pendingAutoOpenLibrary: MyLibrary? = null
@@ -78,13 +79,13 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
 
     fun setRatings(ratingSummary: org.ole.planet.myplanet.repository.RatingSummary?) {
         if (ratingSummary != null) {
-            CourseRatingUtils.showRating(requireContext(), ratingSummary, rating, timesRated, ratingBar)
+            CourseRatingUtils.showRating(requireContext(), ratingSummary, rating, timesRated, ratingBar, averageLabel)
         }
     }
 
     fun setRatings(`object`: JsonObject?) {
         if (`object` != null) {
-            CourseRatingUtils.showRating(requireContext(), `object`, rating, timesRated, ratingBar)
+            CourseRatingUtils.showRating(requireContext(), `object`, rating, timesRated, ratingBar, averageLabel)
         }
     }
 
@@ -137,6 +138,7 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
         timesRated = requireView().findViewById(R.id.times_rated)
         rating = requireView().findViewById(R.id.tv_rating)
         ratingBar = requireView().findViewById(R.id.rating_bar)
+        averageLabel = requireView().findViewById(R.id.average)
         ratingBar?.apply {
             setOnTouchListener { view, e: MotionEvent ->
                 if (e.action == MotionEvent.ACTION_UP) {
@@ -248,8 +250,6 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
                 isVideo || isAudio -> {
                     resourcesAccessViewModel.trackOpen(items)
                     ResourceOpener.openFileType(requireActivity(), items, "online")
-                    val arrayList = arrayListOf(UrlUtils.getUrl(items))
-                    startDownload(arrayList)
                 }
                 else -> {
                     val arrayList = arrayListOf(UrlUtils.getUrl(items))
@@ -272,7 +272,7 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
         val apkFile = items.resourceLocalAddress?.let { File(directory, it) }
         if (apkFile != null) {
             if (!apkFile.exists()) {
-                Utilities.toast(activity,"APK file not found")
+                Utilities.toast(activity, getString(R.string.apk_file_not_found))
                 return
             }
         }
@@ -290,7 +290,7 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
                 requestInstallPermission()
             }
         } else {
-            Utilities.toast(activity,"No app to handle the installation")
+            Utilities.toast(activity, getString(R.string.no_app_to_handle_installation))
         }
     }
 

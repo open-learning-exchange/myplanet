@@ -3,13 +3,14 @@ package org.ole.planet.myplanet.ui.courses
 import android.os.Bundle
 import android.text.Spannable
 import android.text.style.URLSpan
-import android.util.Log
 import android.view.ActionMode
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -134,9 +135,7 @@ class CourseStepFragment : BaseContainerFragment(), ImageCaptureCallback {
                         }
                     }
 
-                    if (userHasCourse) {
-                        viewModel.saveCourseProgress(stepNumber)
-                    }
+                    saveProgressIfCurrentPage()
                 }
             }
         }
@@ -190,16 +189,21 @@ class CourseStepFragment : BaseContainerFragment(), ImageCaptureCallback {
         }
     }
 
-    override fun setMenuVisibility(visible: Boolean) {
-        super.setMenuVisibility(visible)
-        if (!isAdded || !::step.isInitialized) return
-        try {
-            if (visible && userHasCourse) {
-                viewModel.saveCourseProgress(stepNumber)
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "setMenuVisibility failed", e)
-        }
+    override fun onResume() {
+        super.onResume()
+        saveProgressIfCurrentPage()
+    }
+    
+    private fun saveProgressIfCurrentPage() {
+        if (!::step.isInitialized || !userHasCourse) return
+        if (!isResumed) return
+        viewModel.saveCourseProgress(stepNumber)
+    }
+
+    fun stepActivityButton(exam: Boolean): Button? {
+        if (view == null || !::fragmentCourseStepBinding.isInitialized) return null
+        val button = if (exam) fragmentCourseStepBinding.btnTakeTest else fragmentCourseStepBinding.btnTakeSurvey
+        return button.takeIf { it.isVisible }
     }
 
     private fun setListeners() {
@@ -217,7 +221,7 @@ class CourseStepFragment : BaseContainerFragment(), ImageCaptureCallback {
 
         fragmentCourseStepBinding.btnTakeSurvey.setOnClickListener {
             if (stepSurvey.isNotEmpty()) {
-                SubmissionsAdapter.openSurvey(homeItemClickListener, stepSurvey[0].id, false, false, "")
+                SubmissionsAdapter.openSurvey(homeItemClickListener, stepSurvey[0].id, false, false, "", stepNumber)
             }
         }
         fragmentCourseStepBinding.btnResources.visibility = View.GONE
@@ -233,6 +237,7 @@ class CourseStepFragment : BaseContainerFragment(), ImageCaptureCallback {
                 putString(ChatDetailFragment.ARG_STEP_TITLE, step.stepTitle)
                 putString(ChatDetailFragment.ARG_STEP_DESCRIPTION, step.description)
                 putInt(ChatDetailFragment.ARG_STEP_NUMBER, stepNumber)
+                putString(ChatDetailFragment.ARG_STEP_ID, stepId)
                 putString(ChatDetailFragment.ARG_SELECTED_TEXT, selectedText)
             }
         }
@@ -262,7 +267,6 @@ class CourseStepFragment : BaseContainerFragment(), ImageCaptureCallback {
     }
 
     private companion object {
-        private const val TAG = "CourseStepFragment"
         const val MENU_ITEM_ASK_AI = 42
     }
 

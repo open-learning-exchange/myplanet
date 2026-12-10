@@ -75,18 +75,27 @@
     <string name="female">Naag</string>
     <string name="gender">Jinsi</string>
     <string name="birth_date">Taariikhda Dhalashada</string>
+    <string name="birth_date_hint">U rogrog sanadka, bisha iyo maalinta aad dhalatay</string>
     <string name="phone_number">Telefoon Number</string>
     <string name="language">Luuqad</string>
     <string name="last_name">Magaca Dambe</string>
     <string name="version">Nooca %s</string>
     <string name="middle_name">Magaca Dhexe</string>
     <string name="first_name">Magaca koowaad</string>
+    <string name="first_name_asterisk">Magaca koowaad *</string>
+    <string name="last_name_asterisk">Magaca Dambe *</string>
+    <string name="birth_date_asterisk">Taariikhda Dhalashada *</string>
+    <string name="first_name_is_required">Magaca koowaad waa loo baahan yahay</string>
+    <string name="last_name_is_required">Magaca dambe waa loo baahan yahay</string>
+    <string name="birth_date_is_required">Taariikhda dhalashada waa loo baahan tahay</string>
+    <string name="please_fill_required_fields">Fadlan buuxi meelaha loo baahan yahay: %1$s</string>
     <string name="search_dots">Raadi…</string>
     <string name="download">Download</string>
     <string name="published_by">Waxaa daabacay:</string>
     <string name="author">Qoraaga:</string>
     <string name="language_with_colon">Luuqad:</string>
     <string name="subject">Mawduuc(s)*:</string>
+    <string name="subjects_colon">Mawduuc(s):</string>
     <string name="license">Shatiga:</string>
     <string name="type">Nooca:</string>
     <string name="resource_colon">Ilaha:</string>
@@ -103,6 +112,7 @@
     <string name="user">Isticmaal</string>
     <string name="remove_selected">saar\nla xushay</string>
     <string name="stop_download">jooji soo dejinta</string>
+    <string name="download_stopped">Soo dejinta waa la joojiyay</string>
     <string name="downloading_file">soo dejinta faylka…</string>
     <string name="cancel">burin</string>
     <string name="added_to">ku daray</string>
@@ -123,6 +133,8 @@
     <string name="date">Taariikhda</string>
     <string name="birth_place">Meesha dhalashada</string>
     <string name="clear_tags">Nadiifi</string>
+    <string name="clear_search">Tirtir raadinta</string>
+    <string name="clear_filters">Tirtir shaandheyaasha</string>
     <string name="add_an_achievement">Kudar Guul</string>
     <string name="add_a_reference">Kudar Tixraac</string>
     <string name="subjects">Mawduucyo</string>
@@ -140,7 +152,9 @@
     <string name="what_would">maxaad jeceshahay inaad wadaagto?</string>
     <string name="delete_record">Ma hubtaa inaad rabto inaad tirtirto kuwa soo socda?</string>
     <string name="edit_post">wax ka beddel boostada</string>
-    <string name="get_started">BILAAB</string>
+    <string name="delete_post">Tirtir qoraalka</string>
+    <string name="notifications">Ogeysiisyo</string>
+    <string name="get_started">Bilaab</string>
     <string name="year">Sannad</string>
     <string name="publisher">Daabace</string>
     <string name="link_to_license">Link to shatiga</string>
@@ -211,6 +225,7 @@
         <item>Sawir/Diirada</item>
         <item>Damiir/Muusiqaa/Kitaab</item>
         <item>Filim</item>
+        <item>Ciyaar</item>
     </string-array>
 
     <string-array name="resource_type">
@@ -296,6 +311,7 @@
     <string name="start_date">Bilowga Dhibaatada</string>
     <string name="click_here_to_pick_time">Si aad u doorato waqtiga</string>
     <string name="start_time">Bilowga Waqtiga</string>
+    <string name="start_time_asterisk">Bilowga Waqtiga *</string>
     <string name="end_date">Dhamaadka Dhibaatada</string>
     <string name="end_time">Dhamaadka Waqtiga</string>
     <string name="daily">Maalinle</string>
@@ -316,6 +332,8 @@
     <string name="condition_and_treatment">Caddaaladda iyo Dib u dhiska</string>
     <string name="observation">La xiriira iyo falanqeynta</string>
     <string name="diagnosis">Baaris</string>
+    <string name="search_diagnoses">Raadi baaris</string>
+    <string name="no_diagnosis_matches">Baaris la mid ah lama helin. Hoos ku dar Xeerka Kale.</string>
     <string name="treatments">Dib u dhiska</string>
     <string name="medications">Daaweynaha</string>
     <string name="immunization">Taariikhda xoojinta</string>
@@ -374,7 +392,7 @@
 
     <string-array name="grade_level">
         <item>Dhammaan</item>
-        <item>Dugsiga barbaarinta ka hor</item>
+        <item>Furan</item>
         <item>Xanaanada</item>
         <item>1</item>
         <item>2</item>
@@ -493,7 +511,7 @@
     <string name="submit">Ku Dir</string>
     <string name="our_courses">Koorsadayaashay</string>
     <string name="file">Faylka: %s</string>
-    <string name="recording_audio">Furayaasha Sireyska......</string>
+    <string name="recording_audio_elapsed">Cod ayaa la duubayaa… %1$s</string>
     <string name="selected">"La Xulo: "</string>
     <string name="last_sync">Iswaafajintii ugu dambeysay ee server-ka: %s</string>
     <string name="last_syncs">Halkan jeedadda ee Hore</string>
@@ -587,11 +605,12 @@
     <string name="format_added_to_mylibrary">%1$s lagu daray myLibrary</string>
     <string name="format_removed_from_mylibrary">%1$s laga saaray myLibrary</string>
     <string name="added_to_my_courses">lagu daray myCourses</string>
+    <string name="removed_from_my_courses">Laga saaray coursyadayda</string>
+    <string name="confirm_leave_course">Ka bax koorsadan? Horumarkaagu wuu kuu kaydsan yahay haddii aad dib ugu biirto.</string>
     <string name="do_you_want_to_stay_online">Ma rabtid inaad joogto internetka?</string>
     <string name="all_files_downloaded_successfully">Dhammaan faylashu waa la degsanayaa si guul ah.</string>
     <string name="removed_from_mylibrary">Ka tirtiray Maktabaddayda</string>
     <string name="removed_from_mycourse">Ka tirtiray kursiga kayga</string>
-    <string name="please_allow_usages_permission_to_myplanet_app">Fadlan ogow xidhiidhka adeegga myPlanet.</string>
     <string name="title_is_required">Magaca waa loo baahan yahay</string>
     <string name="no_data_available">Wax macluumaad ah ayaa lama helin</string>
     <string name="are_you_sure_you_want_to_leave_these_courses">Ma hubtaa inaad ka baxdo ka dhamaan kursiyadaan?</string>
@@ -602,8 +621,6 @@
     <string name="and">"Iyo "</string>
     <string name="more_course_s">" kursi dheer…\n"</string>
     <string name="retake_test">Dib u habayn Imtixaanka [%d]</string>
-    <string name="do_you_want_to_join_this_course">Ma rabtaa inaad ka qaadato kursigaan?</string>
-    <string name="join_this_course">Ka qaad kursigaan</string>
     <string name="storage_running_low">"Xaddida maaliyadeed waa tagaa: "</string>
     <string name="storage_available">"Xaddida maaliyadeed waa heli kara: "</string>
     <string name="please_select_starting_date">"Fadlan dooro taariikhda hore : "</string>
@@ -622,6 +639,8 @@
     <string name="description_is_required">Sharraxaad waa loo baahan yahay</string>
     <string name="meetup_added">Ku daray la isku day</string>
     <string name="meetup_not_added">Meetup lama darin</string>
+    <string name="meetup_end_before_start">Kulanku ma dhammaan karo ka hor inta uusan bilaabmin</string>
+    <string name="meetup_start_time_required">Waqtiga bilowga waa loo baahan yahay</string>
     <string name="add_transaction">Ku daray Hawlaha</string>
     <string name="from_date">Ka bilaabata taariikhda</string>
     <string name="to_date">Ku egtahay taariikhda</string>
@@ -660,7 +679,10 @@
     <string name="self_examination">%s\nIs-imtixaanid</string>
     <string name="pending_survey_notification">waxaad leedahay su\'aal weydiin sugaya:</string>
     <string name="task_notification">%1$s waa inuu dhamaadaa %2$s</string>
-    <string name="resource_notification">Waxaad haysataa %1$d agab aan la soo dejisan</string>
+    <plurals name="resource_notification">
+        <item quantity="one">Waxaad haysataa %d agab aan la soo dejisan</item>
+        <item quantity="other">Waxaad haysataa %d agab aan la soo dejisan</item>
+    </plurals>
 
     <string name="vitals_format">
         Heerkulka: %1$s\n
@@ -689,10 +711,10 @@
     <string name="bp_must_be_between_60_40_and_300_200">Dhacdo dheecaan waa in uu ka dhiman yahay 60/40 ilaa 300/200</string>
     <string name="systolic_and_diastolic_must_be_numbers">Dhacdo dheecaanka iyo dheecaanku waa in ay yihiin lambarka</string>
     <string name="added_successfully">Ku daray si guul ah</string>
-    <string name="invalid_input_must_be_between_30_and_40">heerkulka jidhka, waa in lagu jiro 30 ilaa 40</string>
-    <string name="invalid_input_must_be_between_40_and_120">heerka garaaca garaaca, waa in lagu jiro 40 ilaa 120</string>
+    <string name="invalid_temperature_range">heerkulka jidhka, waa in lagu jiro 30 ilaa 45</string>
+    <string name="invalid_pulse_range">heerka garaaca garaaca, waa in lagu jiro 20 ilaa 250</string>
     <string name="invalid_input_must_be_between_1_and_250">Dhererka, waa in lagu jiro 1 ilaa 250</string>
-    <string name="invalid_input_must_be_between_1_and_150">Miisaanka, waa in lagu jiro 1 ilaa 150</string>
+    <string name="invalid_weight_range">Miisaanka, waa in lagu jiro 0.5 ilaa 500</string>
     <string name="unable_to_add_health_record">Lama helayno diiwaan caafimaad</string>
     <string name="are_you_sure_you_want_to_exit_your_data_will_be_lost">Ma hubtaa inaad rabto inaad tirtirto ku darista kheyraadkan? Xogtaadu way lumi doontaa</string>
     <string name="yes_i_want_to_exit">"Haa, waxaan rabaa inaan ka cabsado. "</string>
@@ -790,6 +812,10 @@
     <string name="audio_file_saved_in_database">Faylka audio-ka laga keydiyay data base-ka</string>
     <string name="connection_failed_reason">"Kooban oo aan la safri karin: sababta "</string>
     <string name="are_you_sure">Ma hubtaa?</string>
+    <string name="discard_changes_title">Ma tuurtaa isbeddellada?</string>
+    <string name="discard_changes_message">Isbeddelladaada aan la kaydin waa lumi doonaan.</string>
+    <string name="discard">Tuur</string>
+    <string name="keep_editing">Sii wad tafatirka</string>
     <string name="data_cleared">Macluumaadka waa la la abuuray</string>
     <string name="are_you_sure_want_to_delete_all_the_files">Ma hubtaa inaad tirtirto faylasha oo dhan?</string>
     <string name="unable_to_clear_files">Lama xarigo faylasha</string>
@@ -953,7 +979,6 @@
     <string name="password_toggle_description">Eka arrin erayga sirka</string>
     <string name="skill_level">Khibrad dooro</string>
     <string name="go_to_feedback_page">Bog aqoon bogagaadibka aad</string>
-    <string name="select_date_of_birth">Taariikhda dhalashada dooro</string>
     <string name="confirm_membership">Xaqiiji xubinnimada</string>
     <string name="trial_period_ended">Muddadii tijaabada ahayd way dhammaatay! Fadlan dhammaystir diiwaangelinta si aad u sii wadato</string>
     <string name="drag">jiid %1$s</string>
@@ -974,9 +999,12 @@
     <string name="no_join_request_available">ma jirto codsi qaadasho</string>
     <string name="no_description_available">Sharaxaad lama heli karo</string>
     <string name="no_links_available">Isku xirka lama heli karo</string>
+    <string name="community_links">Xiriirada Bulshada</string>
+    <string name="local">Gudaha</string>
+    <string name="social_and_web">Baraha Bulshada iyo Websaydhka</string>
     <string name="user_requested_to_join_team">%1$s ayaa codsaday ku biirista %2$s</string>
     <string name="join_request_prefix">Codsi ku biirid:</string>
-    <string name="no_news">warka ma jiraan</string>
+    <string name="no_news">Weli fariin ma jirto</string>
     <string name="no_surveys">saamayn ma jiraan</string>
     <string name="edit_image">tubinta sawirka xogta muuqaalka</string>
     <string name="compulsory_first_name">magaca hore loo baahan yahay</string>
@@ -1018,13 +1046,13 @@
     <string name="formatted_date">%1$d/%2$d/%3$d</string>
     <string name="prefix_content">%1$s %2$s</string>
     <string name="rating_count_format">%d guud</string>
+    <string name="no_ratings_yet">Weli qiimeyn ma jiro</string>
     <string name="step_progress">Gaadhi hadda: %1$d ka %2$d</string>
     <string name="percentage">%s%%</string>
     <string name="test_size">Imtihan kan waxa uu ku jira %d su\'aalood</string>
     <string name="course_progress">Habka %1$s ee %2$s</string>
     <string name="tag_selected">Xulo: %s</string>
     <string name="resources_size">Xogta [%d]</string>
-    <string name="user_role">- %s</string>
     <string name="user_name">%1$s (%2$s)</string>
     <string name="two_strings">%1$s %2$s</string>
     <string name="three_strings">%1$s %2$s %3$s</string>
@@ -1115,7 +1143,7 @@
     <string name="most_opened_resource">Kheyraadka Ugu Badan ee La Furay : </string>
     <string name="number_of_resources_opened">Tirada Kheyraadka La Furay : </string>
     <string name="kindly_enter_reply_message">Fadlan geli farriinta jawaabta</string>
-    <string name="start">bilow</string>
+    <string name="start">Bilow</string>
     <string name="continuation">sii wad</string>
     <string name="please_complete_survey">fadlan dhameystir sahanka si aad u dhameystirto koorsada</string>
     <string name="export_cancelled">dhoofinta waa la joojiyay.</string>
@@ -1131,6 +1159,9 @@
     <string name="no_reports">Warbixin la heli karo ma jirto</string>
     <string name="fetching_ai_providers">Helitaanka bixiyeyaasha AI…</string>
     <string name="adopt_survey">Sahaminta qaado</string>
+    <string name="adopt_survey_to">U qaado sahanka…</string>
+    <string name="survey_adopted_to">Sahanka waxaa qaatay %1$s</string>
+    <string name="no_survey_adoption_targets">Ku biir koox ama shirkad si aad u qaadato sahankan</string>
     <string name="survey_adopted_successfully">Sahanka si guul ah ayaa la qaatay!</string>
     <string name="user_verification_in_progress">Hubinta isticmaalaha ayaa socota. Fadlan sug inta aan xogta ka shaqeynayno.</string>
     <string name="go_to_mylibrary">Tag Maktabaddayda</string>
@@ -1143,6 +1174,9 @@
     <string name="show_additional_fields">muuji beeraha dheeraadka ah</string>
     <string name="hide_additional_fields">qari beeraha dheeraadka ah</string>
     <string name="preparing_download">Diyaarinaya soo dejinta…</string>
+    <string name="download_partially_downloaded">Qayb ahaan ayaa la soo dejiyay</string>
+    <string name="download_paused_at_percent">Waa la hakiyay %1$d%%</string>
+    <string name="resume_download">Sii wad soo dejinta</string>
     <string name="downloading_files">Faylasha ayaa la soo dejinayaa</string>
     <string name="edit_mission_and_services">wax ka beddel himilada iyo adeegyada</string>
     <string name="this_team_has_no_description_defined">kooxdani ma laha sharaxaad la cayimay</string>
@@ -1161,27 +1195,27 @@
     <string name="full_conversation_response">Jawaabta wada hadalka oo dhameystiran</string>
     <string name="add_new_event">+ Dhacdo cusub</string>
     <string name="none">Midna</string>
-    <string name="remind_later">पछि सम्झाउनुहोस्</string>
-    <string name="remind_me_later">मलाई पछि सम्झाउनुहोस्</string>
-    <string name="remind_me_in">मलाई यसमा सम्झाउनुहोस्:</string>
-    <string name="minutes">मिनेटहरू</string>
-    <string name="days">दिनहरू</string>
-    <string name="set_reminder">रिमाइन्डर सेट गर्नुहोस्</string>
-    <string name="reminder_surveys_to_complete">रिमाइन्डर: तपाईंसँग %1$d %2$s पूरा गर्न बाँकी छ</string>
+    <string name="remind_later">Xasuusi hadhow</string>
+    <string name="remind_me_later">Xasuusi hadhow</string>
+    <string name="remind_me_in">Ixasuusi gudaha:</string>
+    <string name="minutes">daqiiqado</string>
+    <string name="days">maalmaha</string>
+    <string name="set_reminder">Deji xasuusin</string>
+    <string name="reminder_surveys_to_complete">Xasuusin: Waxaad haysataa %1$d %2$s oo la buuxinayo</string>
 
     <plurals name="minutes">
-        <item quantity="one">%d मिनेट</item>
-        <item quantity="other">%d मिनेटहरू</item>
+        <item quantity="one">daqiiqad</item>
+        <item quantity="other">daqiiqado</item>
     </plurals>
 
     <plurals name="hours">
-        <item quantity="one">%d घण्टा</item>
-        <item quantity="other">%d घण्टाहरू</item>
+        <item quantity="one">saac</item>
+        <item quantity="other">saacadood</item>
     </plurals>
 
     <plurals name="days">
-        <item quantity="one">%d दिन</item>
-        <item quantity="other">%d दिनहरू</item>
+        <item quantity="one">maalin</item>
+        <item quantity="other">maalmood</item>
     </plurals>
 
     <string name="your_health_data_will_appear_here_as_you_continue_tracking_it">Xogtaada caafimaadka waxay halkan ka muuqan doontaa markaad sii waddo la socodka</string>
@@ -1251,7 +1285,7 @@
     <string name="image_already_added">Sawirkan horay ayaa loo daray</string>
     <string name="voice_image_gif_too_large">GIF ka weyn 2 MB lama lifaaqi karo</string>
     <string name="voice_image_unreadable">Sawirkan lama akhrin karo</string>
-    <string name="debug_retry_queue">Safka Dib-u-Isku-Dayga (Debug)</string>
+    <string name="debug_retry_queue">Safka Dib-u-Isku-Dayga</string>
     <string name="debug_retry_queue_summary">Eeg oo maamul isku-dayada gelinta ee fashilmay</string>
     <string name="retry_queue_status">Xaaladda Safka Dib-u-Isku-Dayga</string>
     <string name="pending_retries">Isku-dayo sugaya: %d</string>
@@ -1310,6 +1344,9 @@
     <string name="storage_pdfs">Dukumentiyada PDF</string>
     <string name="storage_images">Sawirrada</string>
     <string name="storage_other">Faylasha Kale</string>
+    <string name="storage_partial_downloads">Soo dejimo qayb ah</string>
+    <string name="storage_clear_partial_downloads">Ma tirtirtaa soo dejimaha qayb ahaan?</string>
+    <string name="storage_clear_partial_downloads_message">Kuwani waa soo dejimo la joojiyay intaanay dhammaan. Tirtiriddoodu waxay bannaynaysaa meel, soo dejimahaasina mar kale bilowga ayay ka bilaabmi doonaan.</string>
     <string name="storage_empty">Ma jiro waxyaabo la soo dejiyay</string>
     <string name="storage_delete_confirm">Ma tirtiraysaa dhammaan soo-dejisyada %1$s?</string>
     <string name="storage_delete_selected_confirm">Ma tirtiraysaa %1$d shay(yada) la doortay?</string>
@@ -1394,6 +1431,7 @@
     <string name="view_list">Muuqaal liis</string>
     <string name="steps_done_of_total">%1$d ka mid ah %2$d ayaa la dhammeeyay</string>
     <string name="course_steps_count">%d tallaabo</string>
+    <string name="course_grade_number">Fasalka %s</string>
     <string name="subject_label_mathematics">Xisaabta</string>
     <string name="subject_label_literacy">Aqoonyahannimada</string>
     <string name="subject_label_health">Caafimaadka</string>
@@ -1414,4 +1452,123 @@
 
     <string name="playback_speed">Xawaaraha dib-u-daawashada</string>
     <string name="playback_speed_format">%1$sx</string>
+    <string name="set">Deji</string>
+    <string name="add_cover_image">Ku dar sawirka daboolka</string>
+    <string name="change_cover_image">Beddel sawirka daboolka</string>
+    <string name="team_cover_image">Sawirka daboolka kooxda</string>
+    <string name="course_details">Faahfaahinta koorsada</string>
+    <string name="usage_access_title">Oggolow helitaanka isticmaalka</string>
+    <string name="usage_access_message">myPlanet waxay u sheegtaa Planet-ka bulshadaada inta waqti ee lagu isticmaalo qalabkan, si bulshadaadu u aragto sida abka loo isticmaalo. Android waxay tan ugu yeedhaa \"Helitaanka isticmaalka\". Shaashadda xigta, ka hel myPlanet oo shid.</string>
+    <string name="open_settings">Fur dejinta</string>
+    <string name="not_now">Hadda maya</string>
+    <plurals name="reply_count">
+        <item quantity="one">%d jawaab</item>
+        <item quantity="other">%d jawaabood</item>
+    </plurals>
+    <plurals name="most_opened_resource_value">
+        <item quantity="one">%1$s (la furay %2$d jeer)</item>
+        <item quantity="other">%1$s (la furay %2$d jeer)</item>
+    </plurals>
+
+    <string name="enable_notifications">Daar ogeysiisyada</string>
+    <string name="notification_rationale_message">Ogeysiisyadu waxay kaa caawinayaan inaad la socoto:\n\n• Sahanno iyo hawlo cusub\n• Waqtiyada kama dambaysta ah ee hawlaha iyo xusuusinta\n• Codsiyada ku biirista kooxda\n• Cusboonaysiinta nidaamka iyo digniinaha kaydinta\n\nMar walba waad joojin kartaa hadhow Dejinta.</string>
+    <string name="allow">Oggolow</string>
+    <string name="media_access">Helitaanka warbaahinta</string>
+    <string name="media_permissions_denied_message">Helitaanka %1$s waa la diiday. Waxaad awoodaa:\n\n• Inaad sii isticmaasho app-ka adigoo leh awood xaddidan\n• Inaad oggolaanshaha bixiso hadhow Dejinta\n• Inaad hadda mar kale isku daydo\n\nFiiro gaar ah: Qaar ka mid ah astaamaha ayaan shaqayn karin oggolaanshahan la\'aantood.</string>
+    <string name="try_again">Isku day mar kale</string>
+    <string name="continue_label">Sii wad</string>
+    <string name="notifications_disabled">Ogeysiisyada waa la joojiyay</string>
+    <string name="notifications_disabled_message">Ogeysiisyada waa laga joojiyay dejinta qalabkaaga. Si aad u hesho warar muhiim ah oo ku saabsan sahannada, hawlaha, iyo howlaha kooxda, fadlan u daar ogeysiisyada app-kan.</string>
+    <string name="enable_notifications_message">La soco sahannada cusub, hawlaha laguu xilsaaray, codsiyada kooxda, iyo cusboonaysiinta muhiimka ah. Ogeysiisyadu waxay kaa caawinayaan inaadan weligaa seegin howlaha muhiimka ah.</string>
+    <string name="enable">Daar</string>
+    <string name="why_enable_notifications">Maxaad u daaraysaa ogeysiisyada?</string>
+    <string name="notifications_essential_message">Ogeysiisyadu waxay muhiim u yihiin:\n\n📋 Sahanno iyo foomam cusub\n✅ Hawlaha laguu xilsaaray iyo waqtiyada kama dambaysta ah\n👥 Codsiyada ku biirista kooxda\n⚠️ Digniinaha kaydinta iyo nidaamka\n📚 Cusboonaysiinta koorsooyinka iyo maktabadda\n\nWaxaad hadhow ku habayn kartaa noocyada ogeysiisyada Dejinta.</string>
+    <string name="allow_notifications">Oggolow ogeysiisyada</string>
+    <string name="permission_camera">Kamarad</string>
+    <string name="permission_microphone">Makarafoon</string>
+    <string name="permission_photos">Sawirro</string>
+    <string name="permission_videos">Muuqaallo</string>
+    <string name="permission_audio">Cod</string>
+    <string name="permission_storage">Kaydin</string>
+    <string name="permission_name_required">Oggolaansho loo baahan yahay</string>
+    <string name="notifications_enabled_toast">Ogeysiisyada waa la daaray! Waxaad heli doontaa warar muhiim ah.</string>
+    <string name="notifications_enable_later_toast">Waxaad hadhow ka daari kartaa ogeysiisyada Dejinta si aad u hesho warar muhiim ah.</string>
+    <string name="notifications_disabled_toast">Ogeysiisyada waa la joojiyay. Waxaad ka daari kartaa Dejinta si aad u hesho warar muhiim ah.</string>
+    <string name="member_is_archived">Xubinta %1$s waa la kaydiyay</string>
+    <string name="user_already_guest">%1$s horeba wuxuu u yahay marti</string>
+    <string name="continue_only_if_you">Sii wad oo keliya haddii kani adiga yahay</string>
+    <string name="user_already_member">%1$s horeba waa xubin</string>
+    <string name="continue_login_if_you">Sii wad si aad u gasho haddii kani adiga yahay</string>
+    <string name="edit_report">Wax ka beddel warbixinta</string>
+    <string name="start_date_required">Taariikhda bilowga waa loo baahan yahay</string>
+    <string name="end_date_required">Taariikhda dhammaadka waa loo baahan yahay</string>
+    <string name="summary_required">Soo koobidda waa loo baahan yahay</string>
+    <string name="beginning_balance_required">Haraaga bilowga waa loo baahan yahay</string>
+    <string name="sales_required">Iibka waa loo baahan yahay</string>
+    <string name="other_income_required">Dakhliga kale waa loo baahan yahay</string>
+    <string name="personnel_required">Shaqaalaha waa loo baahan yahay</string>
+    <string name="non_personnel_required">Kharashka aan shaqaalaha ahayn waa loo baahan yahay</string>
+    <string name="failed_to_save_achievement">Lama kaydin karin guusha: %1$s</string>
+    <string name="failed_to_save_cv">Lama kaydin karin CV-ga: %1$s</string>
+    <string name="failed_to_update_course">Lama cusboonaysiin karin koorsada: %1$s</string>
+    <string name="failed_to_start_exam_session">Lama bilaabi karin fadhiga imtixaanka. Fadlan isku day mar kale.</string>
+    <string name="error_saving_submission">Khalad ayaa dhacay markii la kaydinayay gudbinta: %1$s</string>
+    <string name="pdf_saved_to">PDF-ka waxaa lagu kaydiyay %1$s</string>
+    <string name="failed_to_generate_pdf">Lama samayn karin PDF-ka</string>
+    <string name="no_submissions_to_report">Ma jiraan gudbinno la soo warbixiyo</string>
+    <string name="user_details_updated">Faahfaahinta isticmaalaha si guul leh ayaa loo cusboonaysiiyay</string>
+    <string name="view_task">Eeg hawsha</string>
+    <string name="storage_settings">Dejinta kaydinta</string>
+    <string name="review">Dib u eeg</string>
+    <string name="view_resource">Eeg kheyraadka</string>
+    <string name="channel_download_service">Adeegga soo dejinta</string>
+    <string name="channel_download_service_description">Wuxuu muujiyaa horumarka soo dejinta faylasha</string>
+    <string name="channel_download_completion">Dhammaystirka soo dejinta</string>
+    <string name="channel_download_completion_description">Wuu ku ogeysiiyaa marka soo dejintu dhammaato</string>
+    <string name="channel_background_downloads">Soo dejinta gadaasha</string>
+    <string name="channel_background_downloads_description">Wuxuu muujiyaa horumarka soo dejinta gadaasha</string>
+    <string name="channel_server_connectivity">Isku xirka server-ka</string>
+    <string name="channel_server_connectivity_description">Ogeysiisyada xaaladda isku xirka server-ka</string>
+    <string name="starting_downloads_progress">Soo dejintu waa bilaabanaysaa (%1$d/%2$d)</string>
+    <string name="downloaded_file">Waa la soo dejiyay %1$s</string>
+    <string name="download_counts">%1$d waa dhammaaday, %2$d ayaa haray</string>
+    <string name="invalid_link">Xiriir aan sax ahayn</string>
+    <string name="no_file_selected">Fayl lama dooran</string>
+    <string name="recording_error">Khalad duubis: %1$s</string>
+    <string name="unsupported_file_type">Nooca faylka lama taageero</string>
+    <string name="cannot_clear_while_processing">Lama tirtiri karo inta la habaynayo</string>
+    <string name="retry_already_in_progress">Isku dayga labaad horeba wuu socdaa</string>
+    <string name="rating_submitted_thanks">Mahadsanid, qiimayntaada waa la gudbiyay.</string>
+    <string name="error_leaving_team">Khalad ayaa dhacay markii kooxda laga baxayay: %1$s</string>
+    <string name="error_removing_member">Khalad ayaa dhacay markii xubinta la saarayay: %1$s</string>
+    <string name="error_making_leader">Khalad ayaa dhacay markii hoggaamiye la magacaabayay: %1$s</string>
+    <string name="upload_complete">Soo gelintu way dhammaatay</string>
+    <string name="failed_to_share_news">Lama wadaagi karin warka</string>
+    <string name="an_error_occurred">Khalad ayaa dhacay: %1$s</string>
+    <string name="apk_file_not_found">Faylka APK lama helin</string>
+    <string name="no_app_to_handle_installation">Ma jiro app maamula rakibidda</string>
+    <string name="could_not_open_pdf">PDF-ka lama furi karin. Faylka waxaa lagu kaydiyay: %1$s</string>
+    <string name="enter_type_detail">Geli faahfaahinta %1$s</string>
+    <string name="downloading_progress_complete">Waa la soo dejinayaa… %1$d%% waa dhammaaday</string>
+    <string name="device_not_synced_warning">Waxaa ka soo wareegay in ka badan %1$d maalmood tan iyo markii ugu dambaysay ee aad isku dubbaridday qalabkan. Ku xir server-ka adigoo isticmaalaya wifi oo isku dubbarid si aad dib ugu hawlgeliso tablet-kan.</string>
+    <string name="edited_label">(waa la beddelay)</string>
+    <string name="relationship_label">Xiriirka:</string>
+    <string name="phone_no_label">Lambarka taleefanka:</string>
+    <string name="email_label">Iimayl:</string>
+    <string name="close_dialog">Xir daaqadda</string>
+    <string name="markdown_image">Sawirka Markdown</string>
+    <string name="album_art">Sawirka albamka</string>
+    <string name="team_icon">Astaanta kooxda</string>
+
+    <string name="course_not_finished_test">Tallaabada %1$d weli waxaa ku jira imtixaan aan la qaadan. Dhammee si aad u dhammaystirto koorsada.</string>
+    <string name="course_not_finished_survey">Tallaabada %1$d weli waxaa ku jira sahan aan la buuxin. Dhammee si aad u dhammaystirto koorsada.</string>
+    <string name="course_not_finished_step">Tallaabada %1$d weli lama dhammayn. Dhammee si aad u dhammaystirto koorsada.</string>
+    <string name="go_to_step">U gudub tallaabada</string>
+    <string name="deadline_overdue">Waqtiga la socdo: %s · Dib u dhacay</string>
+    <string name="resource_has_no_file">Kheyraadkan wax fayl ah laguma lifaaqin, sidaa darteed ma jiro wax la furo ama la soo dejiyo. Faahfaahintiisu waa hoos.</string>
+    <string name="deadline_time_in_past">Waqtiga kama dambaysta ah wuu dhaafay. Dooro waqti ka dambeeya.</string>
+    <string name="leave_unfinished_title">Ma ka tagaysaa adigoon dhammaysan?</string>
+    <string name="leave_unfinished_message">Isku daygan lama gudbin doono haddii aad hadda ka tagto.</string>
+    <string name="keep_going">Sii wad</string>
+    <string name="visits_syncing">Booqashooyinka waa la isku waafajinayaa</string>
 </resources>

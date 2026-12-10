@@ -1,5 +1,6 @@
 package org.ole.planet.myplanet.ui.teams
 
+import android.net.Uri
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.LayoutInflater
@@ -7,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.os.BundleCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -32,6 +35,8 @@ import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.services.UserSessionManager
 import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.ui.feedback.FeedbackFragment
+import org.ole.planet.myplanet.utils.AttachmentReader
+import org.ole.planet.myplanet.utils.UriAttachment
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectLatestWhenStarted
 import org.ole.planet.myplanet.utils.textChanges
@@ -43,12 +48,18 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
     lateinit var userSessionManager: UserSessionManager
     @Inject
     lateinit var sharedPrefManager: SharedPrefManager
+    @Inject
+    lateinit var attachmentReader: AttachmentReader
+    private val coverPicker = TeamCoverPicker(this)
     private val viewModel: TeamViewModel by viewModels()
     var type: String? = null
     private var fromDashboard: Boolean = false
     var user: UserEntity? = null
     private lateinit var teamListAdapter: TeamsAdapter
     private var conditionApplied: Boolean = false
+    private var teamToReveal: String? = null
+    private var teamDialog: AlertDialog? = null
+    private var editingTeam: TeamDetails? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,14 +85,23 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
         return view
     }
 
-    fun createTeamAlert(team: TeamDetails?) {
+    fun createTeamAlert(team: TeamDetails?, savedInput: Bundle? = null) {
         alertCreateTeamBinding = AlertCreateTeamBinding.inflate(LayoutInflater.from(context))
         setupTeamAlertUI(team)
+        savedInput?.let { restoreTeamAlertInput(it) }
+        editingTeam = team
 
         val builder = AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme)
             .setTitle(String.format(getString(R.string.enter) + "%s " + getString(R.string.detail), if (type == null) getString(R.string.team) else type))
             .setView(alertCreateTeamBinding.root).setPositiveButton(getString(R.string.save), null).setNegativeButton(getString(R.string.cancel), null)
         val dialog = builder.create()
+        dialog.setOnDismissListener {
+            coverPicker.unbind()
+            if (teamDialog === dialog) {
+                teamDialog = null
+                editingTeam = null
+            }
+        }
 
         dialog.setOnShowListener {
             val okButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -89,10 +109,63 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
                 handleTeamSave(team, dialog)
             }
         }
+        teamDialog = dialog
         dialog.show()
+    }
+    
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (teamDialog?.isShowing != true || !::alertCreateTeamBinding.isInitialized) return
+        val input = alertCreateTeamBinding
+        outState.putBundle(KEY_TEAM_DIALOG, Bundle().apply {
+            editingTeam?.let { team ->
+                putBoolean(KEY_EDITING, true)
+                putString(KEY_TEAM_ID, team._id)
+                putString(KEY_TEAM_TEAM_ID, team.teamId)
+                putString(KEY_IMAGE_NAME, team.imageName)
+                putString(KEY_REV, team.rev)
+            }
+            putString(KEY_NAME, input.etName.text.toString())
+            putString(KEY_DESCRIPTION, input.etDescription.text.toString())
+            putString(KEY_SERVICES, input.etServices.text.toString())
+            putString(KEY_RULES, input.etRules.text.toString())
+            putInt(KEY_TEAM_TYPE, input.spnTeamType.selectedItemPosition)
+            putBoolean(KEY_PUBLIC, input.switchPublic.isChecked)
+            putParcelable(KEY_COVER, coverPicker.selectedUri)
+        })
+    }
+
+    private fun restoreTeamAlert(saved: Bundle) {
+        val team = if (saved.getBoolean(KEY_EDITING)) {
+            TeamDetails(
+                _id = saved.getString(KEY_TEAM_ID), name = null, teamType = null, createdDate = null,
+                type = null, status = null, visitCount = 0, teamStatus = null, description = null,
+                services = null, rules = null, teamId = saved.getString(KEY_TEAM_TEAM_ID),
+                imageName = saved.getString(KEY_IMAGE_NAME), rev = saved.getString(KEY_REV)
+            )
+        } else {
+            null
+        }
+        createTeamAlert(team, saved)
+    }
+
+    private fun restoreTeamAlertInput(saved: Bundle) {
+        alertCreateTeamBinding.etName.setText(saved.getString(KEY_NAME))
+        alertCreateTeamBinding.etDescription.setText(saved.getString(KEY_DESCRIPTION))
+        alertCreateTeamBinding.etServices.setText(saved.getString(KEY_SERVICES))
+        alertCreateTeamBinding.etRules.setText(saved.getString(KEY_RULES))
+        alertCreateTeamBinding.spnTeamType.setSelection(saved.getInt(KEY_TEAM_TYPE))
+        alertCreateTeamBinding.switchPublic.isChecked = saved.getBoolean(KEY_PUBLIC)
+        BundleCompat.getParcelable(saved, KEY_COVER, Uri::class.java)?.let { coverPicker.restore(it) }
     }
 
     private fun setupTeamAlertUI(team: TeamDetails?) {
+        coverPicker.bind(alertCreateTeamBinding, team?._id, team?.imageName, team?.rev)
+        val nameField = alertCreateTeamBinding.tilName
+        alertCreateTeamBinding.etName.doAfterTextChanged {
+            nameField.error = null
+            nameField.isErrorEnabled = false
+        }
         if (TextUtils.equals(type, "enterprise")) {
             alertCreateTeamBinding.spnTeamType.visibility = View.GONE
             alertCreateTeamBinding.etDescription.hint = getString(R.string.entMission)
@@ -111,6 +184,11 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
         }
     }
 
+    private fun showNameError(message: String) {
+        alertCreateTeamBinding.tilName.error = message
+        alertCreateTeamBinding.etName.requestFocus()
+    }
+
     private fun handleTeamSave(team: TeamDetails?, dialog: AlertDialog) {
         val name = alertCreateTeamBinding.etName.text.toString().trim()
         val description = alertCreateTeamBinding.etDescription.text.toString()
@@ -125,19 +203,25 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
         val currentUser = user
         when {
             name.isEmpty() -> {
-                Utilities.toast(activity, getString(R.string.name_is_required))
-                alertCreateTeamBinding.etName.error = getString(R.string.please_enter_a_name)
+                showNameError(getString(R.string.please_enter_a_name))
             } else -> {
             val failureMessage = getString(R.string.request_failed_please_retry)
             val userModel = currentUser ?: run {
                 Utilities.toast(activity, failureMessage)
                 return
             }
+            val saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            saveButton?.isEnabled = false
             viewLifecycleOwner.lifecycleScope.launch {
-                if (team == null) {
-                    createNewTeam(name, description, services, rules, selectedTeamType, userModel, dialog, failureMessage)
-                } else {
-                    updateExistingTeam(team, name, description, services, rules, dialog, failureMessage)
+                try {
+                    val cover = coverPicker.read(attachmentReader)
+                    if (team == null) {
+                        createNewTeam(name, description, services, rules, selectedTeamType, userModel, cover, dialog, failureMessage)
+                    } else {
+                        updateExistingTeam(team, name, description, services, rules, cover, dialog, failureMessage)
+                    }
+                } finally {
+                    saveButton?.isEnabled = true
                 }
             }
         }
@@ -146,7 +230,7 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
 
     private suspend fun createNewTeam(
         name: String, description: String, services: String, rules: String,
-        selectedTeamType: String, userModel: UserEntity, dialog: AlertDialog, failureMessage: String
+        selectedTeamType: String, userModel: UserEntity, cover: UriAttachment?, dialog: AlertDialog, failureMessage: String
     ) {
         val result = viewModel.createTeam(
             name = name,
@@ -156,7 +240,8 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
             teamType = selectedTeamType,
             isPublic = alertCreateTeamBinding.switchPublic.isChecked,
             category = type,
-            userModel = userModel
+            userModel = userModel,
+            cover = cover
         )
         when (result) {
             is TeamActionResult.NameExists -> {
@@ -165,8 +250,7 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
                 } else {
                     getString(R.string.team_name_already_exists)
                 }
-                Utilities.toast(activity, duplicateMessage)
-                alertCreateTeamBinding.etName.error = duplicateMessage
+                showNameError(duplicateMessage)
             }
             is TeamActionResult.Success -> {
                 binding.etSearch.visibility = View.VISIBLE
@@ -177,6 +261,7 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
                     getString(R.string.team_created)
                 }
                 Utilities.toast(activity, successMessage)
+                teamToReveal = name
                 viewModel.loadTeams(fromDashboard, type, user?.id)
                 dialog.dismiss()
             }
@@ -188,7 +273,7 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
 
     private suspend fun updateExistingTeam(
         team: TeamDetails, name: String, description: String, services: String, rules: String,
-        dialog: AlertDialog, failureMessage: String
+        cover: UriAttachment?, dialog: AlertDialog, failureMessage: String
     ) {
         val targetTeamId = team._id ?: team.teamId
         if (targetTeamId.isNullOrBlank()) {
@@ -201,7 +286,8 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
             description = description,
             services = services,
             rules = rules,
-            category = type
+            category = type,
+            cover = cover
         )
         when (result) {
             is TeamActionResult.NameExists -> {
@@ -210,8 +296,7 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
                 } else {
                     getString(R.string.team_name_already_exists)
                 }
-                Utilities.toast(activity, duplicateMessage)
-                alertCreateTeamBinding.etName.error = duplicateMessage
+                showNameError(duplicateMessage)
             }
             is TeamActionResult.Success -> {
                 binding.etSearch.visibility = View.VISIBLE
@@ -241,6 +326,7 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
             viewModel.loadTeams(fromDashboard, type, user?.id)
             setupTextWatcher()
         }
+        savedInstanceState?.getBundle(KEY_TEAM_DIALOG)?.let { restoreTeamAlert(it) }
     }
 
     private fun setupRecyclerView() {
@@ -305,11 +391,23 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
     }
 
     private fun observeTeamData() {
+        collectLatestWhenStarted(viewModel.visitCountsSyncing) { syncing ->
+            teamListAdapter.setVisitCountsSyncing(syncing)
+        }
         collectLatestWhenStarted(viewModel.teamData) { teamDataList ->
-            teamListAdapter.submitList(teamDataList)
+            teamListAdapter.submitList(teamDataList) { revealCreatedTeam(teamDataList) }
             showNoResultsMessage(teamDataList.isEmpty(), binding.etSearch.text?.toString().orEmpty().trim())
             listContentDescription(conditionApplied)
         }
+    }
+    
+    private fun revealCreatedTeam(teams: List<TeamDetails>) {
+        val name = teamToReveal ?: return
+        if (view == null) return
+        val index = teams.indexOfFirst { it.name == name }
+        if (index < 0) return
+        teamToReveal = null
+        binding.rvTeamList.scrollToPosition(index)
     }
 
     @OptIn(FlowPreview::class)
@@ -358,7 +456,24 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
     }
 
     override fun onDestroyView() {
+        teamDialog?.dismiss()
         binding.rvTeamList.adapter = null
         super.onDestroyView()
+    }
+
+    private companion object {
+        const val KEY_TEAM_DIALOG = "team_dialog"
+        const val KEY_EDITING = "editing"
+        const val KEY_TEAM_ID = "team_id"
+        const val KEY_TEAM_TEAM_ID = "team_team_id"
+        const val KEY_IMAGE_NAME = "image_name"
+        const val KEY_REV = "rev"
+        const val KEY_NAME = "name"
+        const val KEY_DESCRIPTION = "description"
+        const val KEY_SERVICES = "services"
+        const val KEY_RULES = "rules"
+        const val KEY_TEAM_TYPE = "team_type"
+        const val KEY_PUBLIC = "public"
+        const val KEY_COVER = "cover"
     }
 }

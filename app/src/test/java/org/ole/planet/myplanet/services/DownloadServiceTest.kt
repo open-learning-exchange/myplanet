@@ -5,10 +5,11 @@ import android.app.ActivityManager
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
-import android.util.Log
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -27,6 +28,7 @@ import io.mockk.unmockkObject
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import java.lang.reflect.Field
+import java.time.Duration
 import javax.inject.Provider
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
@@ -49,6 +51,7 @@ import org.junit.runner.RunWith
 import org.ole.planet.myplanet.model.Download
 import org.ole.planet.myplanet.utils.DownloadUtils
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 
@@ -63,7 +66,6 @@ class DownloadServiceTest {
         fun setUpClass() {
             mockkStatic(ContextCompat::class)
             mockkObject(DownloadUtils)
-            mockkStatic(Log::class)
         }
 
         @JvmStatic
@@ -71,7 +73,6 @@ class DownloadServiceTest {
         fun tearDownClass() {
             unmockkStatic(ContextCompat::class)
             unmockkObject(DownloadUtils)
-            unmockkStatic(Log::class)
         }
     }
 
@@ -83,11 +84,6 @@ class DownloadServiceTest {
         clearAllMocks()
         originalSdkInt = Build.VERSION.SDK_INT
         mockPreferences = mockk(relaxed = true)
-        every { Log.d(any(), any()) } returns 0
-        every { Log.e(any(), any()) } returns 0
-        every { Log.e(any(), any(), any()) } returns 0
-        every { Log.w(any(), any<String>()) } returns 0
-        every { Log.i(any(), any()) } returns 0
     }
 
     @After
@@ -212,7 +208,7 @@ class DownloadServiceTest {
 
     @Test
     fun `test queueRunning is reset when exception occurs`() = runBlocking {
-        val service = spyk(DownloadService())
+        val service = spyk(serviceWithContext())
 
         val notificationManager = mockk<NotificationManager>(relaxed = true)
         every { service.getSystemService(Context.NOTIFICATION_SERVICE) } returns notificationManager
@@ -258,7 +254,7 @@ class DownloadServiceTest {
     fun `test sendNotification uses cached count and avoids SharedPreferences and NotificationManagerCompat checks`() {
         mockkStatic(NotificationManagerCompat::class)
         try {
-            val service = spyk(DownloadService())
+            val service = spyk(serviceWithContext())
 
             // Set up field values
             val currentDownloadUrlField = DownloadService::class.java.getDeclaredField("currentDownloadUrl")
@@ -316,7 +312,7 @@ class DownloadServiceTest {
 
     @Test
     fun `test updateNotificationForBatchDownload reuses existing notificationBuilder`() {
-        val service = spyk(DownloadService())
+        val service = spyk(serviceWithContext())
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         val mockNotificationManager = mockk<NotificationManager>(relaxed = true)
@@ -344,7 +340,7 @@ class DownloadServiceTest {
 
     @Test
     fun `test cleanupProcessedUrls persists only after QUEUE_PERSIST_INTERVAL calls`() {
-        val service = spyk(DownloadService())
+        val service = spyk(serviceWithContext())
         val prefsField = DownloadService::class.java.getDeclaredField("preferences\$delegate")
         prefsField.isAccessible = true
         prefsField.set(service, kotlin.lazyOf(mockPreferences))
@@ -363,7 +359,7 @@ class DownloadServiceTest {
 
     @Test
     fun `test onDestroy does not remove in-flight url from shared preferences`() {
-        val service = spyk(DownloadService())
+        val service = spyk(serviceWithContext())
         val prefsField = DownloadService::class.java.getDeclaredField("preferences\$delegate")
         prefsField.isAccessible = true
         prefsField.set(service, kotlin.lazyOf(mockPreferences))
@@ -398,7 +394,7 @@ class DownloadServiceTest {
     fun `test processDownloadQueue persists when queue is empty even below interval`() {
         mockkStatic(NotificationManagerCompat::class)
         try {
-            val service = spyk(DownloadService())
+            val service = spyk(serviceWithContext())
             every { service.stopSelf() } returns Unit
             every { service.packageName } returns "org.ole.planet.myplanet"
             every { service.applicationInfo } returns mockk(relaxed = true)
@@ -427,5 +423,105 @@ class DownloadServiceTest {
         } finally {
             unmockkStatic(NotificationManagerCompat::class)
         }
+    }
+
+    private fun failingService(broadcast: BroadcastService): DownloadService {
+        val service = spyk(serviceWithContext())
+        fun set(name: String, value: Any?) {
+            DownloadService::class.java.getDeclaredField(name).apply { isAccessible = true }.set(service, value)
+        }
+        set("broadcastService", broadcast)
+        set("appScope", CoroutineScope(SupervisorJob() + Dispatchers.Unconfined))
+        set("notificationBuilder", null)
+        return service
+    }
+
+    private fun invokeDownloadFailed(service: DownloadService, message: String, fromSync: Boolean, code: Int?) {
+        DownloadService::class.java.getDeclaredMethod(
+            "downloadFailed", String::class.java, Boolean::class.javaPrimitiveType, Int::class.javaObjectType
+        ).apply { isAccessible = true }.invoke(service, message, fromSync, code)
+    }
+
+    private fun sentActions(broadcast: BroadcastService): List<String?> {
+        val intents = mutableListOf<Intent>()
+        io.mockk.coVerify(atLeast = 0) { broadcast.sendBroadcast(capture(intents)) }
+        return intents.map { it.action }
+    }
+
+    @Test
+    fun `a 404 from the server shows the resource not found dialog`() {
+        val broadcast = mockk<BroadcastService>(relaxed = true)
+        val service = failingService(broadcast)
+
+        invokeDownloadFailed(service, "File not found", fromSync = false, code = 404)
+
+        assertTrue(sentActions(broadcast).contains(DownloadService.RESOURCE_NOT_FOUND_ACTION))
+    }
+
+    @Test
+    fun `other download failures do not show the resource not found dialog`() {
+        val broadcast = mockk<BroadcastService>(relaxed = true)
+        val service = failingService(broadcast)
+
+        invokeDownloadFailed(service, "Server error", fromSync = false, code = 500)
+        invokeDownloadFailed(service, "Write failed", fromSync = false, code = null)
+
+        assertFalse(sentActions(broadcast).contains(DownloadService.RESOURCE_NOT_FOUND_ACTION))
+    }
+
+    @Test
+    fun `a 404 during sync does not show the resource not found dialog`() {
+        val broadcast = mockk<BroadcastService>(relaxed = true)
+        val service = failingService(broadcast)
+
+        invokeDownloadFailed(service, "File not found", fromSync = true, code = 404)
+
+        assertFalse(sentActions(broadcast).contains(DownloadService.RESOURCE_NOT_FOUND_ACTION))
+    }
+
+    private fun serviceWithContext(): DownloadService = DownloadService().also {
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            ContextWrapper::class.java, it, "attachBaseContext",
+            ReflectionHelpers.ClassParameter.from(Context::class.java, ApplicationProvider.getApplicationContext<Context>())
+        )
+    }
+
+    private fun serviceWithNotificationManager(manager: NotificationManager): DownloadService {
+        val service = serviceWithContext()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        DownloadService::class.java.getDeclaredField("notificationManager").apply { isAccessible = true }.set(service, manager)
+        DownloadService::class.java.getDeclaredField("notificationBuilder").apply { isAccessible = true }
+            .set(service, NotificationCompat.Builder(context, "DownloadChannel"))
+        return service
+    }
+
+    private fun postBatchUpdate(service: DownloadService) {
+        DownloadService::class.java.getDeclaredMethod("updateNotificationForBatchDownload")
+            .apply { isAccessible = true }.invoke(service)
+    }
+
+    @Test
+    fun `back-to-back file updates post once and the latest follows after the interval`() {
+        val manager = mockk<NotificationManager>(relaxed = true)
+        val service = serviceWithNotificationManager(manager)
+
+        repeat(10) { postBatchUpdate(service) }
+        verify(exactly = 1) { manager.notify(any(), any()) }
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
+        verify(exactly = 2) { manager.notify(any(), any()) }
+    }
+
+    @Test
+    fun `a held update is dropped once the service has stopped`() {
+        val manager = mockk<NotificationManager>(relaxed = true)
+        val service = serviceWithNotificationManager(manager)
+
+        postBatchUpdate(service)
+        postBatchUpdate(service)
+        DownloadService::class.java.getDeclaredField("stopped").apply { isAccessible = true }.set(service, true)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
+
+        verify(exactly = 1) { manager.notify(any(), any()) }
     }
 }
