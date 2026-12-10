@@ -775,7 +775,7 @@
     <string name="select_resource">"स्रोत छान्नुहोस्: "</string>
     <string name="add">थप्नुहोस्</string>
     <string name="deadline_colon">अन्तिम मिति: %s</string>
-    <string name="completed_colon">\n सम्पन्न भएको: %s</string>
+    <string name="completed_colon">\nसम्पन्न भएको: %s</string>
     <string name="assigned_to_colon">कुनैले सौंपाइएको: %s</string>
     <string name="add_task">काम थप्नुहोस्</string>
     <string name="edit_task">काम सम्पादन गर्नुहोस्</string>
@@ -1564,6 +1564,7 @@
     <string name="course_not_finished_survey">चरण %1$d मा अझै सर्वेक्षण भर्न बाँकी छ। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
     <string name="course_not_finished_step">चरण %1$d अझै पूरा भएको छैन। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
     <string name="go_to_step">चरणमा जानुहोस्</string>
+    <string name="deadline_overdue">अन्तिम मिति: %s · म्याद नाघेको</string>
     <string name="resource_has_no_file">यो स्रोतमा कुनै फाइल संलग्न छैन, त्यसैले खोल्न वा डाउनलोड गर्न केही छैन। यसको विवरण तल छ।</string>
     <string name="deadline_time_in_past">अन्तिम समय पहिले नै बितिसकेको छ। पछिको समय छान्नुहोस्।</string>
     <string name="leave_unfinished_title">पूरा नगरी छोड्ने?</string>

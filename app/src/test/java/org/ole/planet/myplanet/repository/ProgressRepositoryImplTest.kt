@@ -742,7 +742,7 @@ class ProgressRepositoryImplTest {
         repository.insertCourseProgressFromSync(listOf(doc1))
 
         coVerify {
-            courseProgressDao.upsertAll(match { progress ->
+            courseProgressDao.upsertFromSync(match { progress ->
                 progress.size == 1 &&
                     progress.first().id == "doc1" &&
                     progress.first()._id == "doc1" &&
@@ -750,7 +750,7 @@ class ProgressRepositoryImplTest {
                     progress.first().userId == "user1" &&
                     progress.first().stepNum == 1 &&
                     progress.first().passed
-            })
+            }, eq(emptyList()))
         }
     }
 
@@ -777,13 +777,13 @@ class ProgressRepositoryImplTest {
         repository.insertCourseProgressFromSync(listOf(doc1))
 
         coVerify {
-            courseProgressDao.upsertAll(match { progress ->
+            courseProgressDao.upsertFromSync(match { progress ->
                 progress.size == 1 &&
                     progress.first().id == "doc1" &&
                     progress.first()._id == "doc1" &&
                     progress.first().passed &&
                     progress.first().isUpdated
-            })
+            }, eq(listOf("local1")))
         }
     }
 
@@ -1117,7 +1117,7 @@ class ProgressRepositoryImplTest {
         advanceUntilIdle()
 
         // DAO methods should not be called with an empty list
-        coVerify(exactly = 0) { courseProgressDao.upsertAll(any()) }
+        coVerify(exactly = 0) { courseProgressDao.upsertFromSync(any(), any()) }
     }
 
     @Test
@@ -1152,12 +1152,12 @@ class ProgressRepositoryImplTest {
         coVerify {
             courseProgressDao.getByIds(listOf("doc1", "doc2"))
             courseProgressDao.getByCourseUsersAndSteps(listOf(Triple("course1", "user1", 1), Triple("course2", "user1", 2)))
-            courseProgressDao.upsertAll(match { progresses ->
+            courseProgressDao.upsertFromSync(match { progresses ->
                 progresses.size == 3 &&
                     progresses[0].id == "doc1" &&
                     progresses[1].id == "" &&
                     progresses[2].id == "doc2"
-            })
+            }, eq(emptyList()))
         }
     }
 

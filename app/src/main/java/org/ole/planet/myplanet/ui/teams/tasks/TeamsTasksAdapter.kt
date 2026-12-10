@@ -19,11 +19,13 @@ import org.ole.planet.myplanet.model.TeamTask
 import org.ole.planet.myplanet.model.effectiveStatus
 import org.ole.planet.myplanet.ui.teams.tasks.TeamsTasksAdapter.TeamsTasksViewHolder
 import org.ole.planet.myplanet.utils.DiffUtils
+import org.ole.planet.myplanet.utils.TimeProvider
 import org.ole.planet.myplanet.utils.TimeUtils.formatDate
 
 class TeamsTasksAdapter(
     private val context: Context,
-    nonTeamMember: Boolean
+    nonTeamMember: Boolean,
+    private val timeProvider: TimeProvider
 ) : ListAdapter<TeamTask, TeamsTasksViewHolder>(DIFF_CALLBACK) {
     var nonTeamMember: Boolean = nonTeamMember
         set(value) {
@@ -73,15 +75,19 @@ class TeamsTasksAdapter(
             }
         }
 
-        if (!it.completed || it.completedTime <= 0) {
+        val isOverdue = status != TaskStatus.COMPLETED.value && it.deadline > 0 && it.deadline < timeProvider.now()
+        binding.deadline.setTextColor(
+            ContextCompat.getColor(context, if (isOverdue) R.color.md_red_500 else R.color.hint_color)
+        )
+        if (isOverdue) {
+            binding.deadline.text = context.getString(R.string.deadline_overdue, formatDate(it.deadline))
+        } else if (!it.completed || it.completedTime <= 0) {
             binding.deadline.text =
                 context.getString(R.string.deadline_colon, formatDate(it.deadline))
         } else {
-            binding.deadline.text = context.getString(
-                R.string.two_strings,
-                context.getString(R.string.deadline_colon, formatDate(it.deadline)),
-                context.getString(R.string.completed_colon, formatDate(it.completedTime))
-            )
+            binding.deadline.text =
+                context.getString(R.string.deadline_colon, formatDate(it.deadline)) +
+                    context.getString(R.string.completed_colon, formatDate(it.completedTime))
         }
         showAssignee(binding, it)
         binding.icMore.setOnClickListener {
