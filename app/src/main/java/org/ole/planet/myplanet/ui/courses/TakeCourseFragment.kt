@@ -558,7 +558,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 Log.w(TAG, "addRemoveCourse failed", e)
-                Utilities.toast(activity, "Failed to update course: ${e.message}")
+                Utilities.toast(activity, getString(R.string.failed_to_update_course, e.message))
             }
         }
     }

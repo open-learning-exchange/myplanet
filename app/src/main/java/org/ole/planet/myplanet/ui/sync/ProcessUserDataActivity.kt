@@ -98,7 +98,7 @@ abstract class ProcessUserDataActivity : BasePermissionActivity(), OnSuccessList
                 }
                 else -> {
                     customProgressDialog.show()
-                    customProgressDialog.setText("${getString(R.string.downloading)} ${download.progress}% ${getString(R.string.complete)}")
+                    customProgressDialog.setText(getString(R.string.downloading_progress_complete, download.progress))
                     customProgressDialog.setProgress(download.progress)
                 }
             }
@@ -222,7 +222,7 @@ abstract class ProcessUserDataActivity : BasePermissionActivity(), OnSuccessList
         collectWhenStarted(flow.takeWhile { value ->
             if (value is SyncUiState.Success) {
                 safelyDismissDialog()
-                Toast.makeText(this@ProcessUserDataActivity, "upload complete", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ProcessUserDataActivity, R.string.upload_complete, Toast.LENGTH_SHORT).show()
                 false
             } else if (value is SyncUiState.Error) {
                 safelyDismissDialog()
