@@ -594,6 +594,7 @@ class ActivitiesRepositoryImplTest {
         val postedBodySlot = slot<KJsonObject>()
         val mockResponse = mockk<retrofit2.Response<KJsonObject>>()
         every { mockResponse.isSuccessful } returns true
+        every { mockResponse.code() } returns 200
         every { mockResponse.body() } returns buildJsonObject { put("ok", true) }
         coEvery {
             apiInterface.postDoc(
@@ -611,6 +612,37 @@ class ActivitiesRepositoryImplTest {
             "mock_custom_device_provider",
             (postedBodySlot.captured["customDeviceName"] as? JsonPrimitive)?.content
         )
+    }
+
+    private fun loggedOut() = OfflineActivity().apply {
+        id = "act1"; _id = "remote1"; _rev = "1-a"; userId = "user1"; userName = "john"
+        type = "login"; loginTime = 1000L; logoutTime = 2000L; isUpdated = true
+    }
+
+    @Test
+    fun `uploadActivities keeps a logout update pending when the server errors`() = testScope.runTest {
+        val login = loggedOut()
+        coEvery { offlineActivityDao.getPendingLoginUploads() } returns listOf(login)
+        coEvery { offlineActivityDao.getByIds(listOf("act1")) } returns listOf(login)
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns retrofit2.Response.error(500, "".toResponseBody(null))
+
+        repository.uploadActivities()
+
+        coVerify(exactly = 0) { offlineActivityDao.upsertAll(any()) }
+    }
+
+    @Test
+    fun `uploadActivities stops resending a logout update the server rejects for good`() = testScope.runTest {
+        val login = loggedOut()
+        coEvery { offlineActivityDao.getPendingLoginUploads() } returns listOf(login)
+        coEvery { offlineActivityDao.getByIds(listOf("act1")) } returns listOf(login)
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns retrofit2.Response.error(400, "".toResponseBody(null))
+
+        repository.uploadActivities()
+
+        val saved = slot<List<OfflineActivity>>()
+        coVerify { offlineActivityDao.upsertAll(capture(saved)) }
+        assertFalse(saved.captured.single().isUpdated)
     }
 
     @Test

@@ -74,8 +74,11 @@ class TeamsTasksFragment : BaseTeamFragment(), OnTaskCompletedListener {
     private fun timePicker() {
         val dl = teamsTasksViewModel.getDeadlineCalendar()
         val timePickerDialog = TimePickerDialog(activity, { _: TimePicker?, hourOfDay: Int, minute: Int ->
-            teamsTasksViewModel.setDeadlineTime(hourOfDay, minute)
-            if (datePicker != null) {
+            if (teamsTasksViewModel.isDeadlineTimeInPast(hourOfDay, minute)) {
+                Utilities.toast(activity, getString(R.string.deadline_time_in_past))
+                timePicker()
+            } else {
+                teamsTasksViewModel.setDeadlineTime(hourOfDay, minute)
                 datePicker?.text = teamsTasksViewModel.getFormattedDeadlineWithTime()
             }
         }, dl[Calendar.HOUR_OF_DAY], dl[Calendar.MINUTE], true)
