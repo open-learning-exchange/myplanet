@@ -11,8 +11,8 @@ android {
         applicationId "org.ole.planet.myplanet"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8025
-        versionName = "0.80.25"
+        versionCode = 8051
+        versionName = "0.80.51"
         ndkVersion = '26.3.11579264'
         vectorDrawables.useSupportLibrary = true
     }
@@ -258,6 +258,7 @@ dependencies {
     implementation(libs.markwon.image.glide)
     implementation(libs.markwon.html)
     implementation(libs.markwon.ext.tables)
+    implementation(libs.markwon.linkify)
     implementation(libs.osmdroid.android)
     implementation(libs.kotlin.stdlib)
     implementation(libs.kotlinx.serialization.json)

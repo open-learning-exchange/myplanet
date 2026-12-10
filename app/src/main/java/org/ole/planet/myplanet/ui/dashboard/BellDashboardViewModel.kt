@@ -49,6 +49,9 @@ class BellDashboardViewModel @Inject constructor(
     private val _surveyPrompt = Channel<SurveyPrompt>(Channel.BUFFERED)
     val surveyPrompt: Flow<SurveyPrompt> = _surveyPrompt.receiveAsFlow()
 
+    var openSurveyPrompt: SurveyPrompt? = null
+    var remindLaterRequest: RemindLaterRequest? = null
+
     init {
         viewModelScope.launch {
             isNetworkConnectedFlow.collect { isConnected ->
@@ -154,3 +157,8 @@ data class SurveyPrompt(
     val surveyTitles: List<String>,
     val isReminder: Boolean
 )
+
+class RemindLaterRequest(val pendingSurveys: List<Submission>) {
+    var timeUnit: TimeUnit = TimeUnit.MINUTES
+    var value: Int = 1
+}

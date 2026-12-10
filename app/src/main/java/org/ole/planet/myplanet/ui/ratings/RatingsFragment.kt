@@ -112,7 +112,7 @@ class RatingsFragment : BaseBindingDialogFragment<FragmentRatingBinding>(Fragmen
             currentSubmitState = state
             when (state) {
                 is RatingsViewModel.SubmitState.Success -> {
-                    Utilities.toast(activity, "Thank you, your rating is submitted.")
+                    Utilities.toast(activity, getString(R.string.rating_submitted_thanks))
                     notifyRatingChanged()
                     dismiss()
                 }

@@ -22,7 +22,7 @@
                 android:layout_height="36dp"
                 android:layout_marginStart="16dp"
                 android:src="@drawable/team"
-                android:contentDescription="Team Icon"
+                android:contentDescription="@string/team_icon"
                 app:tint="@color/daynight_textColor"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"

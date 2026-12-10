@@ -24,12 +24,16 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.content.ContextCompat.registerReceiver
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.doOnLayout
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -97,6 +101,8 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
     private var streamingHttpDataSourceFactory: DefaultHttpDataSource.Factory? = null
     private var videoLoadingOverlay: View? = null
     private var videoLoadingText: TextView? = null
+    private var videoTopBar: View? = null
+    private var videoPlayerView: PlayerView? = null
     private var noisyReceiverRegistered = false
     private lateinit var audioRecorder: AudioRecorder
     private lateinit var library: MyLibrary
@@ -128,7 +134,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         }
 
         override fun onError(error: String?) {
-            Utilities.toast(requireContext(), "Recording error: ${error.orEmpty()}")
+            Utilities.toast(requireContext(), getString(R.string.recording_error, error.orEmpty()))
             NotificationUtils.cancel(requireContext(), NotificationUtils.RECORDING_NOTIFICATION_ID)
             binding.fabRecord.setImageResource(R.drawable.ic_mic)
         }
@@ -182,7 +188,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
             ResourceType.PDF -> setupPdfViewer()
             ResourceType.IMAGE -> setupImageViewer()
             ResourceType.TEXT, ResourceType.MARKDOWN, ResourceType.CSV -> setupTextViewer()
-            else -> Utilities.toast(requireContext(), "Unsupported file type")
+            else -> Utilities.toast(requireContext(), getString(R.string.unsupported_file_type))
         }
     }
 
@@ -248,10 +254,57 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
     private fun showVideoLoading(statusText: String) {
         videoLoadingOverlay?.visibility = View.VISIBLE
         videoLoadingText?.text = statusText
+        updateVideoTopBar()
     }
 
     private fun hideVideoLoading() {
         videoLoadingOverlay?.visibility = View.GONE
+        updateVideoTopBar()
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun setupVideoChrome() {
+        requireActivity().window.decorView.setBackgroundColor(Color.BLACK)
+        hideSystemBars()
+
+        videoTopBar = binding.root.findViewById(R.id.video_top_bar)
+        binding.root.findViewById<TextView>(R.id.video_title).text = title?.takeIf { it.isNotBlank() }
+            ?: (if (::library.isInitialized) library.title?.takeIf { it.isNotBlank() } else null)
+            ?: FileUtils.nameWithoutExtension(filePath)
+        binding.root.findViewById<View>(R.id.video_close).setOnClickListener {
+            requireActivity().onBackPressedDispatcher.onBackPressed()
+        }
+        videoPlayerView = binding.root.findViewById<PlayerView>(R.id.video_player).apply {
+            setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { updateVideoTopBar() })
+        }
+        updateVideoTopBar()
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun updateVideoTopBar() {
+        val topBar = videoTopBar ?: return
+        val inPip = activity?.isInPictureInPictureMode == true
+        val loading = videoLoadingOverlay?.visibility == View.VISIBLE
+        val controlsShown = videoPlayerView?.isControllerFullyVisible == true
+        topBar.visibility = if (!inPip && (loading || controlsShown)) View.VISIBLE else View.GONE
+    }
+
+    private fun hideSystemBars() {
+        val window = activity?.window ?: return
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (type == ResourceType.VIDEO && videoTopBar != null) hideSystemBars()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode)
+        updateVideoTopBar()
     }
 
     private fun navigateBackWithError(message: String) {
@@ -284,6 +337,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         binding.stubVideo.visibility = View.VISIBLE
         videoLoadingOverlay = binding.root.findViewById(R.id.video_loading_overlay)
         videoLoadingText = binding.root.findViewById(R.id.video_loading_text)
+        setupVideoChrome()
 
         if (isOnline) {
             showVideoLoading(getString(R.string.video_loading_checking_server))
@@ -595,9 +649,10 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
 
     private fun setupImageViewer() {
         binding.stubImage.visibility = View.VISIBLE
-        val imageFileName = binding.root.findViewById<TextView>(R.id.imageFileName)
+        val imageToolbar = binding.root.findViewById<Toolbar>(R.id.imageToolbar)
         val imageViewer = binding.root.findViewById<ImageView>(R.id.imageViewer)
-        imageFileName.text = title
+        imageToolbar.title = title
+        imageToolbar.setNavigationOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
 
         isResourceFinished = true
 
@@ -679,6 +734,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun setAuthSession(responseHeader: Map<String, List<String>>) {
         val cookieHeader = responseHeader["Set-Cookie"]?.get(0)
         val headerAuth = cookieHeader?.split(";") ?: run {
@@ -711,7 +767,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         var startY = 0f
         var isDragging = false
 
-        playerView.setOnTouchListener { _, event ->
+        playerView.setOnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     startX = event.rawX
@@ -734,7 +790,12 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
                     if (wasDragging && deltaY > thresholdPx) {
                         (activity as? ResourceViewerActivity)?.tryEnterPictureInPicture()
                     }
-                    wasDragging
+                    if (!wasDragging && event.actionMasked == MotionEvent.ACTION_UP) {
+                        view.performClick()
+                        true
+                    } else {
+                        wasDragging
+                    }
                 }
                 else -> false
             }
@@ -780,6 +841,8 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
             saveStreamedMediaForOffline()
         }
         streamingHttpDataSourceFactory = null
+        videoTopBar = null
+        videoPlayerView = null
         if (noisyReceiverRegistered) {
             requireContext().unregisterReceiver(audioBecomingNoisyReceiver)
             noisyReceiverRegistered = false
