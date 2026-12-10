@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -42,7 +43,7 @@ class ChatApiServiceTest {
         sharedPrefManager = mockk(relaxed = true)
         every { sharedPrefManager.rawPreferences } returns mockk(relaxed = true)
         every { sharedPrefManager.getUserName() } returns "neta"
-        chatApiService = ChatApiService(apiInterface, mockk(), TestDispatcherProvider(UnconfinedTestDispatcher()), sharedPrefManager)
+        chatApiService = ChatApiService(apiInterface, mockk(), TestDispatcherProvider(UnconfinedTestDispatcher()), sharedPrefManager, OkHttpClient())
 
         mockkObject(UrlUtils)
         mockkObject(SecurePrefs)
@@ -50,6 +51,8 @@ class ChatApiServiceTest {
         every { SecurePrefs.getPassword(any(), any()) } returns "secret"
         mockkStatic(Log::class)
         every { Log.w(any<String>(), any<String>(), any()) } returns 0
+        coEvery { apiInterface.checkAiProviders("https://example.com/api/chat/providers") } returns
+            Response.error(404, "".toResponseBody("application/json".toMediaTypeOrNull()))
     }
 
     @After
@@ -167,7 +170,7 @@ class ChatApiServiceTest {
         every { UrlUtils.hostUrl } returns "https://example.com/"
         val content = "{}".toRequestBody("application/json".toMediaTypeOrNull())
         val chatResponse = ChatResponse()
-        coEvery { apiInterface.chatGpt("https://example.com/", content, any()) } returns Response.success(chatResponse)
+        coEvery { apiInterface.chatGpt("https://example.com/api/chat", content, any()) } returns Response.success(chatResponse)
 
         val result = chatApiService.sendChatRequest(content)
 
@@ -183,7 +186,7 @@ class ChatApiServiceTest {
 
         chatApiService.sendChatRequest(content)
 
-        coVerify { apiInterface.chatGpt("https://example.com/", content, "Basic bmV0YTpzZWNyZXQ=") } // neta:secret
+        coVerify { apiInterface.chatGpt("https://example.com/api/chat", content, "Basic bmV0YTpzZWNyZXQ=") } // neta:secret
     }
 
     @Test
@@ -195,7 +198,7 @@ class ChatApiServiceTest {
 
         chatApiService.sendChatRequest(content)
 
-        coVerify { apiInterface.chatGpt("https://example.com/", content, null) }
+        coVerify { apiInterface.chatGpt("https://example.com/api/chat", content, null) }
     }
 
     @Test
@@ -207,6 +210,43 @@ class ChatApiServiceTest {
 
         chatApiService.sendChatRequest(content)
 
-        coVerify { apiInterface.chatGpt("https://example.com/", content, null) }
+        coVerify { apiInterface.chatGpt("https://example.com/api/chat", content, null) }
+    }
+
+    @Test
+    fun fetchAiProviders_prefersTheGatewayProviderList() = runTest {
+        every { UrlUtils.hostUrl } returns "https://example.com/"
+        val jsonResponse = """{"providers":[{"name":"openai","label":"OpenAI","configured":true}]}"""
+        coEvery { apiInterface.checkAiProviders("https://example.com/api/chat/providers") } returns
+            Response.success(jsonResponse.toResponseBody("application/json".toMediaTypeOrNull()))
+
+        val result = chatApiService.fetchAiProviders()
+
+        assertEquals(mapOf("openai" to true), result)
+        coVerify(exactly = 0) { apiInterface.checkAiProviders("https://example.com/checkProviders/") }
+    }
+
+    @Test
+    fun sendChatRequest_whenGatewayRouteIsMissing_postsToTheRoot() = runTest {
+        every { UrlUtils.hostUrl } returns "https://example.com/"
+        val content = "{}".toRequestBody("application/json".toMediaTypeOrNull())
+        val chatResponse = ChatResponse(status = "Success")
+        coEvery { apiInterface.chatGpt("https://example.com/api/chat", content, any()) } returns
+            Response.error(404, "".toResponseBody("application/json".toMediaTypeOrNull()))
+        coEvery { apiInterface.chatGpt("https://example.com/", content, any()) } returns Response.success(chatResponse)
+
+        val result = chatApiService.sendChatRequest(content)
+
+        assertEquals(chatResponse, result.body())
+    }
+
+    @Test
+    fun streamChat_withoutSignedInCredentials_isUnavailable() = runTest {
+        every { UrlUtils.hostUrl } returns "https://example.com/"
+        every { SecurePrefs.getPassword(any(), any()) } returns null
+
+        val result = chatApiService.streamChat("{}") {}
+
+        assertEquals(ChatStreamResult.Unavailable, result)
     }
 }

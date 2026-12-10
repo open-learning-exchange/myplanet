@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.model.AiProvider
@@ -55,7 +56,7 @@ data class ChatUiState(
 
 sealed class ChatRequestState {
     object Idle : ChatRequestState()
-    data class Sending(val requestId: Long, val query: String) : ChatRequestState()
+    data class Sending(val requestId: Long, val query: String, val reply: String = "") : ChatRequestState()
     data class Done(val requestId: Long, val query: String, val result: ChatResult) : ChatRequestState()
 }
 @HiltViewModel
@@ -277,29 +278,38 @@ class ChatViewModel @Inject constructor(
             }
         }
     }
+    private var providersJob: kotlinx.coroutines.Job? = null
+    private var providersRefreshed = false
+    
     fun fetchAiProviders(serverUrl: String, cachedProviders: Map<String, Boolean>? = null) {
-        if (!shouldFetchAiProviders()) {
+        if (providersRefreshed || providersJob?.isActive == true) {
             return
         }
-
-        setAiProvidersLoading(true)
+        if (_aiProviders.value == null) {
+            (chatRepository.getCachedAiProviders() ?: cachedProviders)?.let { setAiProviders(it) }
+        }
         setAiProvidersError(false)
+        setAiProvidersLoading(_aiProviders.value == null)
 
-        viewModelScope.launch {
-            val providers = chatRepository.fetchAiProviders(serverUrl)
-            setAiProvidersLoading(false)
-            if (providers == null || providers.values.all { !it }) {
+        providersJob = viewModelScope.launch {
+            val providers = try {
+                chatRepository.fetchAiProviders(serverUrl)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (providers != null && providers.values.any { it }) {
+                providersRefreshed = true
+                setAiProviders(providers)
+            } else if (_aiProviders.value == null) {
                 if (cachedProviders != null) {
-                    setAiProvidersError(false)
                     setAiProviders(cachedProviders)
                 } else {
                     setAiProvidersError(true)
-                    setAiProviders(null)
                 }
-            } else {
-                setAiProvidersError(false)
-                setAiProviders(providers)
             }
+            setAiProvidersLoading(false)
         }
     }
     suspend fun getLatestRev(id: String): String? {
@@ -319,8 +329,13 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch {
             val result = try {
                 beforeSend()
+                val onText: (String) -> Unit = { reply ->
+                    _chatRequest.update { state ->
+                        if (state.isSending(requestId)) ChatRequestState.Sending(requestId, query, reply) else state
+                    }
+                }
                 if (conversationId.isEmpty()) {
-                    chatRepository.sendNewChatRequest(query, userName, aiProvider, context)
+                    chatRepository.sendNewChatRequest(query, userName, aiProvider, context, onText)
                 } else {
                     val latestRev = if (refreshRev) {
                         try {
@@ -333,7 +348,7 @@ class ChatViewModel @Inject constructor(
                     } else {
                         rev
                     }
-                    chatRepository.sendContinueChatRequest(query, userName, aiProvider, conversationId, latestRev)
+                    chatRepository.sendContinueChatRequest(query, userName, aiProvider, conversationId, latestRev, onText)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -344,6 +359,9 @@ class ChatViewModel @Inject constructor(
         }
         return true
     }
+
+    private fun ChatRequestState.isSending(requestId: Long) =
+        this is ChatRequestState.Sending && this.requestId == requestId
 
     fun consumeChatResult(requestId: Long) {
         val state = _chatRequest.value
