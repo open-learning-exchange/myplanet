@@ -193,7 +193,19 @@ open class UserEntity(
         return "$name"
     }
 
+    fun serializeForEmbedding(): JsonObject = stripCredentials(serialize())
+
     companion object {
+        private val NON_EMBEDDABLE_FIELDS = listOf(
+            "derived_key", "salt", "password_scheme", "iterations", "key", "iv",
+            "password", "androidId", "uniqueAndroidId", "app"
+        )
+
+        fun stripCredentials(user: JsonObject): JsonObject {
+            NON_EMBEDDABLE_FIELDS.forEach { user.remove(it) }
+            return user
+        }
+
         fun parseLeadersJson(jsonString: String): List<UserEntity> {
             val leadersList = mutableListOf<UserEntity>()
             try {

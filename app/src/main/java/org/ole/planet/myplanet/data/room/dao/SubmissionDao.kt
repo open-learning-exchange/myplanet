@@ -82,4 +82,10 @@ interface SubmissionDao {
         val remoteId: String?,
         val remoteRev: String?
     )
+
+    @Query("SELECT id, user FROM submissions WHERE user LIKE '%derived_key%' OR user LIKE '%\"salt\"%' OR user LIKE '%\"password%' OR user LIKE '%\"iterations\"%'")
+    suspend fun getRowsWithEmbeddedCredentials(): List<EmbeddedUserRow>
+
+    @Query("UPDATE submissions SET user = :user WHERE id = :id")
+    suspend fun updateEmbeddedUser(id: String, user: String)
 }

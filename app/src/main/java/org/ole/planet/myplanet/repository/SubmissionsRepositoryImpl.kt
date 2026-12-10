@@ -320,27 +320,10 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
                 } else {
                     val choices = answer.valueChoices
                     if (!choices.isNullOrEmpty()) {
-                        if (question.type?.startsWith("select") == true && !question.choices.isNullOrEmpty()) {
-                                val choicesArray = try {
-                                    JsonParser.parseString(question.choices).asJsonArray
-                                } catch (_: Exception) {
-                                    null
-                                }
-                            formattedAnswer = choices.joinToString(", ") { choiceId ->
-                                try {
-                                        val choiceObject = choicesArray?.find {
-                                            it.isJsonObject && it.asJsonObject.has("id") && it.asJsonObject.get(
-                                                "id"
-                                            ).asString == choiceId
-                                        }?.asJsonObject
-                                    choiceObject?.get("text")?.asString ?: choiceId
-                                } catch (_: Exception) {
-                                    choiceId
-                                }
-                            }
-                        } else {
-                            formattedAnswer = choices.joinToString(", ")
+                        val questionChoices = question.choices?.takeIf { it.isNotEmpty() }?.let {
+                            runCatching { JsonParser.parseString(it).asJsonArray }.getOrNull()
                         }
+                        formattedAnswer = choices.joinToString(", ") { choiceLabel(it, questionChoices) }
                     }
                 }
             }
@@ -363,6 +346,17 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
             submittedBy = "Submitted by: ${user?.name ?: "Unknown"}",
             questionAnswers = questionAnswers
         )
+    }
+    
+    private fun choiceLabel(stored: String, questionChoices: JsonArray?): String {
+        val storedObject = runCatching { JsonParser.parseString(stored) }.getOrNull()
+            ?.takeIf { it.isJsonObject }?.asJsonObject
+        val id = storedObject?.get("id")?.takeIf { it.isJsonPrimitive }?.asString ?: stored
+        storedObject?.get("text")?.takeIf { it.isJsonPrimitive }?.asString?.takeIf { it.isNotBlank() }?.let { return it }
+        val match = questionChoices?.firstOrNull {
+            it.isJsonObject && it.asJsonObject.get("id")?.takeIf { el -> el.isJsonPrimitive }?.asString == id
+        }?.asJsonObject
+        return match?.get("text")?.takeIf { it.isJsonPrimitive }?.asString ?: id
     }
 
     override fun getNormalizedSubmitterName(submission: Submission): String? {
@@ -759,7 +753,7 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
             }
             val serverStatus = GsonUtils.getString("status", submission)
             val parentId = GsonUtils.getString("parentId", submission)
-            val userJson = GsonUtils.getJsonObject("user", submission)
+            val userJson = UserEntity.stripCredentials(GsonUtils.getJsonObject("user", submission))
             val membershipJson = GsonUtils.getJsonObject("membershipDoc", userJson)
             userJson.remove("_attachments")
             val teamJson = GsonUtils.getJsonObject("team", submission)

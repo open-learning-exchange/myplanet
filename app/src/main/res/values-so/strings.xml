@@ -1564,5 +1564,10 @@
     <string name="course_not_finished_survey">Tallaabada %1$d weli waxaa ku jira sahan aan la buuxin. Dhammee si aad u dhammaystirto koorsada.</string>
     <string name="course_not_finished_step">Tallaabada %1$d weli lama dhammayn. Dhammee si aad u dhammaystirto koorsada.</string>
     <string name="go_to_step">U gudub tallaabada</string>
+    <string name="resource_has_no_file">Kheyraadkan wax fayl ah laguma lifaaqin, sidaa darteed ma jiro wax la furo ama la soo dejiyo. Faahfaahintiisu waa hoos.</string>
+    <string name="deadline_time_in_past">Waqtiga kama dambaysta ah wuu dhaafay. Dooro waqti ka dambeeya.</string>
+    <string name="leave_unfinished_title">Ma ka tagaysaa adigoon dhammaysan?</string>
+    <string name="leave_unfinished_message">Isku daygan lama gudbin doono haddii aad hadda ka tagto.</string>
+    <string name="keep_going">Sii wad</string>
     <string name="visits_syncing">Booqashooyinka waa la isku waafajinayaa</string>
 </resources>

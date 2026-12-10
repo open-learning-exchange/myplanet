@@ -367,13 +367,17 @@ class ActivitiesRepositoryImpl @Inject constructor(
                 val deferreds = batch.map { activityData ->
                     async {
                         try {
-                            val `object` = semaphore.withPermit {
+                            val response = semaphore.withPermit {
                                 apiInterface.postDoc(
                                     UrlUtils.header, "application/json",
                                     "${UrlUtils.getUrl()}/login_activities", activityData.serialized.toKotlinx().jsonObject
-                                ).body()?.toGson()
+                                )
                             }
-                            activityData.id to `object`
+                            when {
+                                response.isSuccessful -> activityData.id to response.body()?.toGson()
+                                isWorthRetrying(response.code()) -> null
+                                else -> activityData.id to null
+                            }
                         } catch (e: IOException) {
                             Log.e("ActivitiesRepository", "Exception in UploadManager", e)
                             null
@@ -391,6 +395,9 @@ class ActivitiesRepositoryImpl @Inject constructor(
             }
         }
     }
+
+    private fun isWorthRetrying(code: Int): Boolean =
+        code >= 500 || code == 401 || code == 403 || code == 408 || code == 429
 
     override suspend fun insertLoginActivitiesFromSync(docs: List<JsonObject>) {
         val documentList = docs.filter { jsonDoc ->
