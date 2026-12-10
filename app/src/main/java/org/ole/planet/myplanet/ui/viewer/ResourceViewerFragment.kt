@@ -488,6 +488,9 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         val artistName = binding.root.findViewById<TextView>(R.id.artistName)
         val backgroundImage = binding.root.findViewById<ImageView>(R.id.backgroundImage)
         val playerView = binding.root.findViewById<PlayerView>(R.id.audio_player_view)
+        binding.root.findViewById<View>(R.id.audio_close).setOnClickListener {
+            requireActivity().onBackPressedDispatcher.onBackPressed()
+        }
 
         val libraryOrNull = if (::library.isInitialized) library else null
         trackTitle.text = title?.takeIf { it.isNotBlank() }
