@@ -250,8 +250,6 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
                 isVideo || isAudio -> {
                     resourcesAccessViewModel.trackOpen(items)
                     ResourceOpener.openFileType(requireActivity(), items, "online")
-                    val arrayList = arrayListOf(UrlUtils.getUrl(items))
-                    startDownload(arrayList)
                 }
                 else -> {
                     val arrayList = arrayListOf(UrlUtils.getUrl(items))
