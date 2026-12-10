@@ -98,7 +98,7 @@ class PlanFragment : BaseTeamFragment() {
         setupDialogFields(alertCreateTeamBinding, team)
 
         val dialog = AlertDialog.Builder(activity, R.style.AlertDialogTheme)
-            .setTitle("${context.getString(R.string.enter)} ${team.type} ${context.getString(R.string.detail)}")
+            .setTitle(context.getString(R.string.enter_type_detail, team.type))
             .setView(alertCreateTeamBinding.root)
             .setPositiveButton(context.getString(R.string.save), null)
             .setNegativeButton(context.getString(R.string.cancel), null)

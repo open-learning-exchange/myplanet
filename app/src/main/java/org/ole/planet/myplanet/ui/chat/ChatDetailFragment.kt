@@ -26,6 +26,7 @@ import androidx.core.view.isNotEmpty
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.SimpleItemAnimator
 import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
@@ -288,6 +289,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
         mAdapter.onLoadMoreClick = ::loadMoreConversations
         binding.recyclerGchat.apply {
             adapter = mAdapter
+            (itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
             layoutManager = LinearLayoutManager(requireContext())
             isNestedScrollingEnabled = true
             setHasFixedSize(true)
@@ -470,6 +472,9 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
                     mAdapter.addQuery(request.query)
                     pendingQueryShown = true
                 }
+                if (pendingQueryShown && request.reply.isNotEmpty()) {
+                    mAdapter.showStreamingReply(request.reply)
+                }
             }
             is ChatRequestState.Done -> {
                 if (request.requestId == handledRequestId || !isConversationLoaded()) return
@@ -508,7 +513,14 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
             aiTableRow.addView(createProviderButton(currentContext, providerName, modelName))
 
         }
-        aiTableRow.getChildAt(0)?.performClick()
+
+        val current = aiTableRow.children.filterIsInstance<Button>()
+            .firstOrNull { aiName.isNotEmpty() && it.text.toString().equals(aiName, ignoreCase = true) }
+        if (current != null) {
+            updateButtonStyles(current, aiTableRow, currentContext)
+        } else {
+            aiTableRow.getChildAt(0)?.performClick()
+        }
         isAiUnavailable = false
         refreshInputState()
         aiTableRow.post { matchProviderButtonTextSizes(aiTableRow) }
@@ -681,7 +693,9 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
     private fun handleChatResult(result: ChatResult, query: String) {
         when (result) {
             is ChatResult.Success -> {
-                mAdapter.addResponse(result.response, ChatMessage.RESPONSE_SOURCE_NETWORK)
+                if (!mAdapter.finishStreamingReply(result.response)) {
+                    mAdapter.addResponse(result.response, ChatMessage.RESPONSE_SOURCE_NETWORK)
+                }
                 _rev = result.rev
                 currentID = result.id
                 keepConversationInViewModel(result, query)
@@ -690,6 +704,7 @@ class ChatDetailFragment : BaseBindingFragment<FragmentChatDetailBinding>(Fragme
                 }
             }
             is ChatResult.Error -> {
+                mAdapter.dropStreamingReply()
                 restoreUnsentQuery(query)
                 showError(result.message)
             }

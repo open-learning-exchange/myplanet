@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.os.BundleCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -160,6 +161,11 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
 
     private fun setupTeamAlertUI(team: TeamDetails?) {
         coverPicker.bind(alertCreateTeamBinding, team?._id, team?.imageName, team?.rev)
+        val nameField = alertCreateTeamBinding.tilName
+        alertCreateTeamBinding.etName.doAfterTextChanged {
+            nameField.error = null
+            nameField.isErrorEnabled = false
+        }
         if (TextUtils.equals(type, "enterprise")) {
             alertCreateTeamBinding.spnTeamType.visibility = View.GONE
             alertCreateTeamBinding.etDescription.hint = getString(R.string.entMission)
@@ -178,6 +184,11 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
         }
     }
 
+    private fun showNameError(message: String) {
+        alertCreateTeamBinding.tilName.error = message
+        alertCreateTeamBinding.etName.requestFocus()
+    }
+
     private fun handleTeamSave(team: TeamDetails?, dialog: AlertDialog) {
         val name = alertCreateTeamBinding.etName.text.toString().trim()
         val description = alertCreateTeamBinding.etDescription.text.toString()
@@ -192,8 +203,7 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
         val currentUser = user
         when {
             name.isEmpty() -> {
-                Utilities.toast(activity, getString(R.string.name_is_required))
-                alertCreateTeamBinding.etName.error = getString(R.string.please_enter_a_name)
+                showNameError(getString(R.string.please_enter_a_name))
             } else -> {
             val failureMessage = getString(R.string.request_failed_please_retry)
             val userModel = currentUser ?: run {
@@ -240,8 +250,7 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
                 } else {
                     getString(R.string.team_name_already_exists)
                 }
-                Utilities.toast(activity, duplicateMessage)
-                alertCreateTeamBinding.etName.error = duplicateMessage
+                showNameError(duplicateMessage)
             }
             is TeamActionResult.Success -> {
                 binding.etSearch.visibility = View.VISIBLE
@@ -287,8 +296,7 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
                 } else {
                     getString(R.string.team_name_already_exists)
                 }
-                Utilities.toast(activity, duplicateMessage)
-                alertCreateTeamBinding.etName.error = duplicateMessage
+                showNameError(duplicateMessage)
             }
             is TeamActionResult.Success -> {
                 binding.etSearch.visibility = View.VISIBLE
@@ -383,6 +391,9 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
     }
 
     private fun observeTeamData() {
+        collectLatestWhenStarted(viewModel.visitCountsSyncing) { syncing ->
+            teamListAdapter.setVisitCountsSyncing(syncing)
+        }
         collectLatestWhenStarted(viewModel.teamData) { teamDataList ->
             teamListAdapter.submitList(teamDataList) { revealCreatedTeam(teamDataList) }
             showNoResultsMessage(teamDataList.isEmpty(), binding.etSearch.text?.toString().orEmpty().trim())

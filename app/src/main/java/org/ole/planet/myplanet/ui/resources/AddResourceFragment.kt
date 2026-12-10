@@ -98,7 +98,7 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
             if (uri != null) {
                 handleUri(uri, REQUEST_FILE_SELECTION)
             } else {
-                Utilities.toast(activity, "no file selected")
+                Utilities.toast(activity, getString(R.string.no_file_selected))
             }
         }
         requestCameraForPhotoLauncher = registerCameraPermissionLauncher { capturePhoto() }

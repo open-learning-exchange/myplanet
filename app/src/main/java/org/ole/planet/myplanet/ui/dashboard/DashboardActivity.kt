@@ -106,6 +106,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
     var feedbackState: String? = null
         private set
     private var isFirstLaunch = false
+    private var askedForNotifications = false
     private lateinit var binding: ActivityDashboardBinding
     private var backStackListener: FragmentManager.OnBackStackChangedListener? = null
     private var headerResult: AccountHeader? = null
@@ -180,6 +181,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             initializeDashboard()
             isReady = true
             binding.root.invalidate()
+            if (isFirstLaunch) promptForPermissionsAfterLogin()
             notificationManager = withContext(dispatcherProvider.io) {
                 notificationManagerProvider.get()
             }
@@ -1144,9 +1146,14 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         return super.onCreateOptionsMenu(menu)
     }
 
+    private fun promptForPermissionsAfterLogin() {
+        askedForNotifications = requestNotificationPermissionOnce()
+        if (!askedForNotifications) checkUsagesPermission()
+    }
+
     override fun onResume() {
         super.onResume()
-        checkNotificationPermissionStatus()
+        if (!askedForNotifications && !isNotificationPromptPending()) checkNotificationPermissionStatus()
         updateLastSyncStatus()
         syncTopTab()
     }
