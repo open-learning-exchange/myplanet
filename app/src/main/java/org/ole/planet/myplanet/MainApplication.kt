@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.data.room.AppDatabase
+import org.ole.planet.myplanet.data.room.EmbeddedCredentialBackfill
 import org.ole.planet.myplanet.di.CoreDependenciesEntryPoint
 import org.ole.planet.myplanet.di.DefaultPreferences
 import org.ole.planet.myplanet.di.ServiceDependenciesEntryPoint
@@ -94,6 +95,9 @@ class MainApplication : Application(), WorkManagerConfiguration.Provider {
 
     @Inject
     lateinit var resourceDownloadCoordinator: ResourceDownloadCoordinator
+
+    @Inject
+    lateinit var embeddedCredentialBackfill: EmbeddedCredentialBackfill
 
     override val workManagerConfiguration: WorkManagerConfiguration
         get() = WorkManagerConfiguration.Builder()
@@ -242,6 +246,7 @@ class MainApplication : Application(), WorkManagerConfiguration.Provider {
                     PartialDownloadCleaner.STALE_AFTER_MILLIS
                 )
             }
+            runBestEffort("EmbeddedCredentialBackfill.scrubOnce") { embeddedCredentialBackfill.scrubOnce() }
         }
         applicationScope.launch {
             initApp()
