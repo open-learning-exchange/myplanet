@@ -1586,6 +1586,7 @@
     <string name="course_not_finished_survey">Step %1$d still has a survey to fill in. Complete it to finish the course.</string>
     <string name="course_not_finished_step">Step %1$d isn\'t finished yet. Complete it to finish the course.</string>
     <string name="go_to_step">Go to step</string>
+    <string name="deadline_time_in_past">The deadline time has already passed. Pick a later time.</string>
     <string name="leave_unfinished_title">Leave without finishing?</string>
     <string name="leave_unfinished_message">This attempt won\'t be submitted if you leave now.</string>
     <string name="keep_going">Keep going</string>
