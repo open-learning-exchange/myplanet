@@ -398,6 +398,10 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
     }
 
     override fun onClick(view: View) {
+        val isStepNavigation = view.id == R.id.next_step || view.id == R.id.previous_step
+        if (isStepNavigation && binding.viewPager2.scrollState != ViewPager2.SCROLL_STATE_IDLE) {
+            return
+        }
         when (view.id) {
             R.id.next_step -> {
                 if (isNextStepLocked) {
@@ -554,7 +558,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 Log.w(TAG, "addRemoveCourse failed", e)
-                Utilities.toast(activity, "Failed to update course: ${e.message}")
+                Utilities.toast(activity, getString(R.string.failed_to_update_course, e.message))
             }
         }
     }

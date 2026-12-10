@@ -13,7 +13,7 @@
         android:layout_marginTop="50dp"
         android:layout_marginBottom="24dp"
         android:background="@drawable/rounded_corner_bg"
-        android:contentDescription="Album Art"
+        android:contentDescription="@string/album_art"
         android:elevation="4dp"
         android:scaleType="centerInside"
         android:src="@drawable/musical_note"
