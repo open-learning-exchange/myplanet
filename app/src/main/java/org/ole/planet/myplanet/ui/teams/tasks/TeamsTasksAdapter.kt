@@ -85,11 +85,9 @@ class TeamsTasksAdapter(
             binding.deadline.text =
                 context.getString(R.string.deadline_colon, formatDate(it.deadline))
         } else {
-            binding.deadline.text = context.getString(
-                R.string.two_strings,
-                context.getString(R.string.deadline_colon, formatDate(it.deadline)),
-                context.getString(R.string.completed_colon, formatDate(it.completedTime))
-            )
+            binding.deadline.text =
+                context.getString(R.string.deadline_colon, formatDate(it.deadline)) +
+                    context.getString(R.string.completed_colon, formatDate(it.completedTime))
         }
         showAssignee(binding, it)
         binding.icMore.setOnClickListener {

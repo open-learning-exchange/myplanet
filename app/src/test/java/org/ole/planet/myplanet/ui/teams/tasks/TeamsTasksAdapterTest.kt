@@ -45,12 +45,27 @@ class TeamsTasksAdapterTest {
             completed = true
         }
 
-        val expected = context.getString(
-            R.string.two_strings,
-            context.getString(R.string.deadline_colon, formatDate(deadline)),
+        val expected = context.getString(R.string.deadline_colon, formatDate(deadline)) +
             context.getString(R.string.completed_colon, formatDate(completedTime))
-        )
         assertEquals(expected, bindDeadlineText(task))
+    }
+
+    @Test
+    fun completedTask_putsCompletedOnItsOwnUnindentedLine() {
+        val deadline = 1_700_000_000_000L
+        val completedTime = 1_705_000_000_000L
+        val task = TeamTask().apply {
+            id = "t1"
+            title = "Task"
+            this.deadline = deadline
+            this.completedTime = completedTime
+            completed = true
+        }
+
+        assertEquals(
+            "Deadline: ${formatDate(deadline)}\nCompleted: ${formatDate(completedTime)}",
+            bindDeadlineText(task)
+        )
     }
 
     @Test

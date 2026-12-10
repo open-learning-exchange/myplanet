@@ -775,7 +775,7 @@
     <string name="select_resource">"Seleccionar recurso: "</string>
     <string name="add">Agregar</string>
     <string name="deadline_colon">Fecha límite: %s</string>
-    <string name="completed_colon">\n Completado: %s</string>
+    <string name="completed_colon">\nCompletado: %s</string>
     <string name="assigned_to_colon">Asignado a: %s</string>
     <string name="add_task">Agregar tarea</string>
     <string name="edit_task">Editar tarea</string>

@@ -775,7 +775,7 @@
     <string name="select_resource">"स्रोत छान्नुहोस्: "</string>
     <string name="add">थप्नुहोस्</string>
     <string name="deadline_colon">अन्तिम मिति: %s</string>
-    <string name="completed_colon">\n सम्पन्न भएको: %s</string>
+    <string name="completed_colon">\nसम्पन्न भएको: %s</string>
     <string name="assigned_to_colon">कुनैले सौंपाइएको: %s</string>
     <string name="add_task">काम थप्नुहोस्</string>
     <string name="edit_task">काम सम्पादन गर्नुहोस्</string>
