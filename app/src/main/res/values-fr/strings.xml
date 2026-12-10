@@ -1571,6 +1571,7 @@
     <string name="course_not_finished_survey">L\'étape %1$d a encore un sondage à remplir. Terminez-le pour finir le cours.</string>
     <string name="course_not_finished_step">L\'étape %1$d n\'est pas encore terminée. Terminez-la pour finir le cours.</string>
     <string name="go_to_step">Aller à l\'étape</string>
+    <string name="resource_has_no_file">Cette ressource n\'a aucun fichier joint : il n\'y a rien à ouvrir ni à télécharger. Ses détails sont ci-dessous.</string>
     <string name="deadline_time_in_past">L\'heure limite est déjà passée. Choisissez une heure plus tardive.</string>
     <string name="leave_unfinished_title">Quitter sans terminer ?</string>
     <string name="leave_unfinished_message">Cette tentative ne sera pas envoyée si vous quittez maintenant.</string>

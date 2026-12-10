@@ -1592,6 +1592,7 @@
     <string name="course_not_finished_survey">لا يزال في الخطوة %1$d استبيان يجب تعبئته. أكمله لإنهاء الدورة.</string>
     <string name="course_not_finished_step">الخطوة %1$d لم تكتمل بعد. أكملها لإنهاء الدورة.</string>
     <string name="go_to_step">انتقل إلى الخطوة</string>
+    <string name="resource_has_no_file">لا يحتوي هذا المورد على ملف مرفق، لذلك لا يوجد ما يمكن فتحه أو تنزيله. تفاصيله أدناه.</string>
     <string name="deadline_time_in_past">لقد مضى وقت الموعد النهائي بالفعل. اختر وقتًا لاحقًا.</string>
     <string name="leave_unfinished_title">المغادرة دون إنهاء؟</string>
     <string name="leave_unfinished_message">لن يتم إرسال هذه المحاولة إذا غادرت الآن.</string>
