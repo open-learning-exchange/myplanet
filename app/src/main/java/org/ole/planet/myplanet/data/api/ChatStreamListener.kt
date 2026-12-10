@@ -7,12 +7,6 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
-sealed class ChatStreamResult {
-    data class Final(val text: String, val id: String, val rev: String) : ChatStreamResult()
-    data class Failed(val message: String) : ChatStreamResult()
-    object Unavailable : ChatStreamResult()
-}
-
 class ChatStreamListener(
     private val payload: String,
     private val onText: (String) -> Unit
