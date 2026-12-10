@@ -36,7 +36,7 @@ import org.ole.planet.myplanet.utils.FileUtils
 
 @OptIn(UnstableApi::class)
 @Singleton
-class MediaStreamCache @Inject constructor(
+class ResourceStreamCache @Inject constructor(
     @ApplicationContext private val context: Context,
     private val resourcesRepository: ResourcesRepository,
     private val dispatcherProvider: DispatcherProvider,
@@ -139,7 +139,7 @@ class MediaStreamCache @Inject constructor(
     }
 
     companion object {
-        private const val TAG = "MediaStreamCache"
+        private const val TAG = "ResourceStreamCache"
         private const val CACHE_DIR = "media_stream_cache"
         private const val TEMP_SUFFIX = ".stream.tmp"
         private const val MAX_CACHE_BYTES = 256L * 1024 * 1024

@@ -67,7 +67,7 @@ import org.ole.planet.myplanet.data.auth.AuthSessionUpdater
 import org.ole.planet.myplanet.databinding.FragmentResourceViewerBinding
 import org.ole.planet.myplanet.model.MyLibrary
 import org.ole.planet.myplanet.services.AudioRecorder
-import org.ole.planet.myplanet.services.MediaStreamCache
+import org.ole.planet.myplanet.services.ResourceStreamCache
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.IntentUtils
@@ -106,7 +106,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
     private val viewModel: ResourceViewerViewModel by viewModels()
     @Inject lateinit var dispatcherProvider: DispatcherProvider
     @Inject lateinit var ttsManager: TTSManager
-    @Inject lateinit var mediaStreamCache: MediaStreamCache
+    @Inject lateinit var resourceStreamCache: ResourceStreamCache
     private var authSessionUpdater: AuthSessionUpdater? = null
     private var isResourceFinished: Boolean = false
     fun isResourceFinished(): Boolean = isResourceFinished
@@ -367,7 +367,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
             .setDefaultRequestProperties(requestProperties)
         streamingHttpDataSourceFactory = httpDataSourceFactory
 
-        val mediaSource: MediaSource = ProgressiveMediaSource.Factory(mediaStreamCache.wrap(httpDataSourceFactory))
+        val mediaSource: MediaSource = ProgressiveMediaSource.Factory(resourceStreamCache.wrap(httpDataSourceFactory))
             .createMediaSource(MediaItem.fromUri(uri))
 
         exoPlayer?.release()
@@ -690,7 +690,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
                 return@launch
             }
             if (exoPlayer == null) {
-                mediaStreamCache.warmUp()
+                resourceStreamCache.warmUp()
                 streamMediaFromUrl(url, auth)
             } else {
                 streamingHttpDataSourceFactory?.setDefaultRequestProperties(hashMapOf("Cookie" to auth))

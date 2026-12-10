@@ -27,7 +27,7 @@ import org.ole.planet.myplanet.repository.RatingSummary
 import org.ole.planet.myplanet.repository.RatingsRepository
 import org.ole.planet.myplanet.repository.ResourcesRepository
 import org.ole.planet.myplanet.repository.UserRepository
-import org.ole.planet.myplanet.services.MediaStreamCache
+import org.ole.planet.myplanet.services.ResourceStreamCache
 import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.utils.MainDispatcherRule
 import org.ole.planet.myplanet.utils.PdfTextExtractor
@@ -49,7 +49,7 @@ class ResourceViewerViewModelTest {
     private val configurationsRepository: ConfigurationsRepository = mockk(relaxed = true)
     private val userRepository: UserRepository = mockk(relaxed = true)
     private val storagePathResolver: StoragePathResolver = mockk()
-    private val mediaStreamCache: MediaStreamCache = mockk(relaxed = true)
+    private val resourceStreamCache: ResourceStreamCache = mockk(relaxed = true)
     private val pdfTextExtractor: PdfTextExtractor = mockk()
     private lateinit var viewModel: ResourceViewerViewModel
 
@@ -65,7 +65,7 @@ class ResourceViewerViewModelTest {
             userRepository = userRepository,
             sharedPrefManager = sharedPrefManager,
             storagePathResolver = storagePathResolver,
-            mediaStreamCache = mediaStreamCache,
+            resourceStreamCache = resourceStreamCache,
             pdfTextExtractor = pdfTextExtractor,
             dispatcherProvider = TestDispatcherProvider(mainDispatcherRule.testDispatcher),
             appScope = TestScope(mainDispatcherRule.testDispatcher)
@@ -249,10 +249,10 @@ class ResourceViewerViewModelTest {
     }
 
     @Test
-    fun saveStreamedResource_delegatesToMediaStreamCache() {
+    fun saveStreamedResource_delegatesToResourceStreamCache() {
         viewModel.saveStreamedResource("http://host/resources/file.mp4", "AuthSession=abc")
 
-        verify(exactly = 1) { mediaStreamCache.saveForOffline("http://host/resources/file.mp4", "AuthSession=abc") }
+        verify(exactly = 1) { resourceStreamCache.saveForOffline("http://host/resources/file.mp4", "AuthSession=abc") }
     }
 
     @Test

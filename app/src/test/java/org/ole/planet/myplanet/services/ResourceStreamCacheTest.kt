@@ -32,14 +32,14 @@ import org.robolectric.annotation.Config
 @OptIn(ExperimentalCoroutinesApi::class, UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
-class MediaStreamCacheTest {
+class ResourceStreamCacheTest {
 
     private val url = "http://host/db/resources/abc123/clip.mp4"
     private val content = ByteArray(64 * 1024) { (it % 251).toByte() }
 
     private lateinit var context: Context
     private lateinit var resourcesRepository: ResourcesRepository
-    private lateinit var streamCache: MediaStreamCache
+    private lateinit var streamCache: ResourceStreamCache
     private var upstreamBytes = 0L
 
     private val upstream = DataSource.Factory {
@@ -60,7 +60,7 @@ class MediaStreamCacheTest {
         context = ApplicationProvider.getApplicationContext()
         resourcesRepository = mockk(relaxed = true)
         val dispatcher = UnconfinedTestDispatcher()
-        streamCache = MediaStreamCache(context, resourcesRepository, TestDispatcherProvider(dispatcher), TestScope(dispatcher))
+        streamCache = ResourceStreamCache(context, resourcesRepository, TestDispatcherProvider(dispatcher), TestScope(dispatcher))
         FileUtils.getSDPathFromUrl(context, url).delete()
     }
 
