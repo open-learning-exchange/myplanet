@@ -1204,18 +1204,18 @@
     <string name="reminder_surveys_to_complete">रिमाइन्डर: तपाईंसँग %1$d %2$s पूरा गर्न बाँकी छ</string>
 
     <plurals name="minutes">
-        <item quantity="one">%d daqiiqad</item>
-        <item quantity="other">%d daqiiqado</item>
+        <item quantity="one">मिनेट</item>
+        <item quantity="other">मिनेटहरू</item>
     </plurals>
 
     <plurals name="hours">
-        <item quantity="one">%d saac</item>
-        <item quantity="other">%d saacadood</item>
+        <item quantity="one">घण्टा</item>
+        <item quantity="other">घण्टाहरू</item>
     </plurals>
 
     <plurals name="days">
-        <item quantity="one">%d maalin</item>
-        <item quantity="other">%d maalmood</item>
+        <item quantity="one">दिन</item>
+        <item quantity="other">दिनहरू</item>
     </plurals>
 
     <string name="your_health_data_will_appear_here_as_you_continue_tracking_it">तपाईंले ट्र्याकिङ जारी राख्दा तपाईंको स्वास्थ्य डेटा यहाँ देखिनेछ</string>

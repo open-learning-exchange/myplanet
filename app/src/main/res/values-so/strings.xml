@@ -1204,18 +1204,18 @@
     <string name="reminder_surveys_to_complete">Xasuusin: Waxaad haysataa %1$d %2$s oo la buuxinayo</string>
 
     <plurals name="minutes">
-        <item quantity="one">%d मिनेट</item>
-        <item quantity="other">%d मिनेटहरू</item>
+        <item quantity="one">daqiiqad</item>
+        <item quantity="other">daqiiqado</item>
     </plurals>
 
     <plurals name="hours">
-        <item quantity="one">%d घण्टा</item>
-        <item quantity="other">%d घण्टाहरू</item>
+        <item quantity="one">saac</item>
+        <item quantity="other">saacadood</item>
     </plurals>
 
     <plurals name="days">
-        <item quantity="one">%d दिन</item>
-        <item quantity="other">%d दिनहरू</item>
+        <item quantity="one">maalin</item>
+        <item quantity="other">maalmood</item>
     </plurals>
 
     <string name="your_health_data_will_appear_here_as_you_continue_tracking_it">Xogtaada caafimaadka waxay halkan ka muuqan doontaa markaad sii waddo la socodka</string>
