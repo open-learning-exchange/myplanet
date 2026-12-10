@@ -1228,18 +1228,18 @@
     <string name="reminder_surveys_to_complete">Reminder: You have %1$d %2$s to complete</string>
 
     <plurals name="minutes">
-        <item quantity="one">%d minute</item>
-        <item quantity="other">%d minutes</item>
+        <item quantity="one">minute</item>
+        <item quantity="other">minutes</item>
     </plurals>
 
     <plurals name="hours">
-        <item quantity="one">%d hour</item>
-        <item quantity="other">%d hours</item>
+        <item quantity="one">hour</item>
+        <item quantity="other">hours</item>
     </plurals>
 
     <plurals name="days">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
     </plurals>
 
     <string name="your_health_data_will_appear_here_as_you_continue_tracking_it">Your health data will appear here as you continue tracking it</string>
@@ -1492,9 +1492,100 @@
         <item quantity="other">%1$s (opened %2$d times)</item>
     </plurals>
 
+    <string name="enable_notifications">Enable Notifications</string>
+    <string name="notification_rationale_message">Notifications help you stay updated with:\n\n• New surveys and assignments\n• Task deadlines and reminders\n• Team join requests\n• System updates and storage warnings\n\nYou can always disable them later in Settings.</string>
+    <string name="allow">Allow</string>
+    <string name="media_access">Media Access</string>
+    <string name="media_permissions_denied_message">%1$s access was denied. You can:\n\n• Continue using the app with limited functionality\n• Grant permissions later in Settings\n• Try again now\n\nNote: Some features may not work without these permissions.</string>
+    <string name="try_again">Try Again</string>
+    <string name="continue_label">Continue</string>
+    <string name="notifications_disabled">Notifications Disabled</string>
+    <string name="notifications_disabled_message">Notifications are disabled in your device settings. To receive important updates about surveys, tasks, and team activities, please enable notifications for this app.</string>
+    <string name="enable_notifications_message">Stay informed about new surveys, task assignments, team requests, and important updates. Notifications help you never miss important activities.</string>
+    <string name="enable">Enable</string>
+    <string name="why_enable_notifications">Why Enable Notifications?</string>
+    <string name="notifications_essential_message">Notifications are essential for:\n\n📋 New surveys and forms\n✅ Task assignments and deadlines\n👥 Team join requests\n⚠️ Storage and system alerts\n📚 Course and library updates\n\nYou can customize notification types in Settings later.</string>
+    <string name="allow_notifications">Allow Notifications</string>
+    <string name="permission_camera">Camera</string>
+    <string name="permission_microphone">Microphone</string>
+    <string name="permission_photos">Photos</string>
+    <string name="permission_videos">Videos</string>
+    <string name="permission_audio">Audio</string>
+    <string name="permission_storage">Storage</string>
+    <string name="permission_name_required">Required permission</string>
+    <string name="notifications_enabled_toast">Notifications enabled! You\'ll receive important updates.</string>
+    <string name="notifications_enable_later_toast">You can enable notifications later in Settings to receive important updates.</string>
+    <string name="notifications_disabled_toast">Notifications are disabled. You can enable them in Settings to receive important updates.</string>
+    <string name="member_is_archived">Member %1$s is archived</string>
+    <string name="user_already_guest">%1$s is already a guest</string>
+    <string name="continue_only_if_you">Continue only if this is you</string>
+    <string name="user_already_member">%1$s is already a member</string>
+    <string name="continue_login_if_you">Continue to login if this is you</string>
+    <string name="edit_report">Edit Report</string>
+    <string name="start_date_required">Start date is required</string>
+    <string name="end_date_required">End date is required</string>
+    <string name="summary_required">Summary is required</string>
+    <string name="beginning_balance_required">Beginning balance is required</string>
+    <string name="sales_required">Sales are required</string>
+    <string name="other_income_required">Other income is required</string>
+    <string name="personnel_required">Personnel is required</string>
+    <string name="non_personnel_required">Non-personnel is required</string>
+    <string name="failed_to_save_achievement">Failed to save achievement: %1$s</string>
+    <string name="failed_to_save_cv">Failed to save CV: %1$s</string>
+    <string name="failed_to_update_course">Failed to update course: %1$s</string>
+    <string name="failed_to_start_exam_session">Failed to start exam session. Please retry.</string>
+    <string name="error_saving_submission">Error saving submission: %1$s</string>
+    <string name="pdf_saved_to">PDF saved to %1$s</string>
+    <string name="failed_to_generate_pdf">Failed to generate PDF</string>
+    <string name="no_submissions_to_report">No submissions to report</string>
+    <string name="user_details_updated">User details updated successfully</string>
+    <string name="view_task">View Task</string>
+    <string name="storage_settings">Storage Settings</string>
+    <string name="review">Review</string>
+    <string name="view_resource">View Resource</string>
+    <string name="channel_download_service">Download Service</string>
+    <string name="channel_download_service_description">Shows download progress for files</string>
+    <string name="channel_download_completion">Download Completion</string>
+    <string name="channel_download_completion_description">Notifies when downloads are completed</string>
+    <string name="channel_background_downloads">Background Downloads</string>
+    <string name="channel_background_downloads_description">Shows progress for background downloads</string>
+    <string name="channel_server_connectivity">Server Connectivity</string>
+    <string name="channel_server_connectivity_description">Notifications for server connectivity status</string>
+    <string name="starting_downloads_progress">Starting downloads (%1$d/%2$d)</string>
+    <string name="downloaded_file">Downloaded %1$s</string>
+    <string name="download_counts">%1$d completed, %2$d remaining</string>
+    <string name="invalid_link">Invalid link</string>
+    <string name="no_file_selected">No file selected</string>
+    <string name="recording_error">Recording error: %1$s</string>
+    <string name="unsupported_file_type">Unsupported file type</string>
+    <string name="cannot_clear_while_processing">Cannot clear while processing</string>
+    <string name="retry_already_in_progress">Retry already in progress</string>
+    <string name="rating_submitted_thanks">Thank you, your rating is submitted.</string>
+    <string name="error_leaving_team">Error leaving team: %1$s</string>
+    <string name="error_removing_member">Error removing member: %1$s</string>
+    <string name="error_making_leader">Error making leader: %1$s</string>
+    <string name="upload_complete">Upload complete</string>
+    <string name="failed_to_share_news">Failed to share news</string>
+    <string name="an_error_occurred">An error occurred: %1$s</string>
+    <string name="apk_file_not_found">APK file not found</string>
+    <string name="no_app_to_handle_installation">No app to handle the installation</string>
+    <string name="could_not_open_pdf">Could not open PDF. File saved at: %1$s</string>
+    <string name="enter_type_detail">Enter %1$s detail</string>
+    <string name="downloading_progress_complete">Downloading… %1$d%% complete</string>
+    <string name="device_not_synced_warning">It has been more than %1$d days since you last synced this device. Connect it to the server over wifi and sync it to reactivate this tablet.</string>
+    <string name="edited_label">(edited)</string>
+    <string name="relationship_label">Relationship:</string>
+    <string name="phone_no_label">Phone No.:</string>
+    <string name="email_label">Email:</string>
+    <string name="close_dialog">Close dialog</string>
+    <string name="markdown_image">Markdown image</string>
+    <string name="album_art">Album art</string>
+    <string name="team_icon">Team icon</string>
+
     <string name="course_not_finished_test">Step %1$d still has a test to take. Complete it to finish the course.</string>
     <string name="course_not_finished_survey">Step %1$d still has a survey to fill in. Complete it to finish the course.</string>
     <string name="course_not_finished_step">Step %1$d isn\'t finished yet. Complete it to finish the course.</string>
     <string name="go_to_step">Go to step</string>
     <string name="deadline_overdue">Deadline: %s · Overdue</string>
+    <string name="visits_syncing">Syncing visits</string>
 </resources>

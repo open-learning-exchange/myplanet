@@ -117,7 +117,7 @@ class TeamsTasksAdapter(
                 val alertDialog = AlertDialog.Builder(context, R.style.AlertDialogTheme)
                     .setTitle(item.title)
                     .setMessage(item.description)
-                    .setNegativeButton("Cancel") { dialog, _ ->
+                    .setNegativeButton(R.string.cancel) { dialog, _ ->
                         dialog.dismiss()
                     }.create()
 

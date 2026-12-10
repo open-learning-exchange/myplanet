@@ -15,5 +15,6 @@ data class ChatMessage(
         const val RESPONSE_SOURCE_UNKNOWN = 0
         const val RESPONSE_SOURCE_SHARED_VIEW_MODEL = 1
         const val RESPONSE_SOURCE_NETWORK = 2
+        const val RESPONSE_SOURCE_STREAM = 3
     }
 }
