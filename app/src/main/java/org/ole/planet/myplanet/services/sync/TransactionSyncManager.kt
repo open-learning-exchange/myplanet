@@ -96,10 +96,6 @@ class TransactionSyncManager @Inject constructor(
     private val diagnosticsRepository: DiagnosticsRepository,
     private val timeProvider: TimeProvider
 ) {
-    // The heavy tables are fetched in parallel (see SyncManager), but SQLite has a single
-    // writer, so running ~14 batch inserts concurrently just thrashes the write lock/WAL — the
-    // same inserts that take ~1ms/doc uncontended balloon to >100ms/doc under contention. This
-    // mutex serializes only the DB-write portion of each batch; network fetches still overlap.
     private val dbWriteMutex = Mutex()
 
     companion object {
@@ -223,15 +219,12 @@ class TransactionSyncManager @Inject constructor(
         val checkpointKey = "heavy_sync_skip_$table"
         val startAfterKey = startAfterKey(table)
         Log.d("SyncPerf", "  ▶ Starting $table sync")
-        // Where the pull stood when it broke, kept outside the try so the catch can report it
         var position = "before the first batch"
         var docsSynced = 0
         try {
             val pageSize = when (table) {
                 "ratings" -> 20
                 "submissions" -> 100
-                // tablet_users and notifications pages of 1000 full documents could take close to a
-                // minute each on a slow link, long enough for a network change to cut them mid-read
                 "courses_progress", "login_activities", "team_activities", "tablet_users", "notifications" -> 200
                 else -> 1000
             }
@@ -249,8 +242,6 @@ class TransactionSyncManager @Inject constructor(
             val authHeader = UrlUtils.header
 
             while (true) {
-                // Bail out cleanly if the worker was stopped (e.g. network constraint lost)
-                // so we propagate cancellation instead of hammering the server mid-shutdown.
                 currentCoroutineContext().ensureActive()
                 batchNumber++
                 position = "batch $batchNumber (skip=$skip, pageSize=$pageSize)"
@@ -265,12 +256,11 @@ class TransactionSyncManager @Inject constructor(
                     authHeader,
                     "application/json",
                     "$url/$table/_all_docs?include_docs=true&limit=$requestLimit&$pageQuery",
-                    JsonObject().toKotlinx().jsonObject // Empty body for GET-style query
+                    JsonObject().toKotlinx().jsonObject
                 )
                 val batchApiDuration = SystemClock.elapsedRealtime() - batchApiStartTime
                 if (response.body() == null || !response.isSuccessful) {
                     Log.d("SyncPerf", "  ✗ Failed $table batch $batchNumber: HTTP ${response.code()}")
-                    // Older servers may not have this table; nothing to pull is not a failure.
                     if (response.code() == 404) {
                         syncCompletedFully = true
                     } else {
@@ -310,16 +300,12 @@ class TransactionSyncManager @Inject constructor(
                 }
                 if (table == "courses") {
                     downloadCourseCoversFromBatch(arr)
-                    // Resources embedded in course steps were queued during course upserts;
-                    // persist them to the Room library table now.
                     coursesRepository.flushPendingCourseResources()
                 }
                 totalDocs += arr.size()
                 docsSynced = totalDocs
                 skip += arr.size()
                 startAfter = rowId(arr[arr.size() - 1])
-                // Persist progress immediately after a batch is committed so an interruption
-                // resumes past it rather than re-processing the just-inserted page.
                 if (useCheckpoint) {
                     sharedPrefManager.rawPreferences.edit {
                         putInt(checkpointKey, skip)
@@ -328,11 +314,9 @@ class TransactionSyncManager @Inject constructor(
                 }
                 val batchDuration = SystemClock.elapsedRealtime() - batchStartTime
                 Log.d("SyncPerf", "    $table batch $batchNumber: ${arr.size()} docs in ${batchDuration}ms (total: $totalDocs)")
-                // Show progress for slow syncs
                 if (table in listOf("ratings", "submissions")) {
                     syncTimeLogger.logDetail(table, "Progress: $totalDocs documents synced so far...")
                 }
-                // A short page means the server has no more rows
                 if (rows.size() < requestLimit) {
                     syncCompletedFully = true
                     break
@@ -346,8 +330,6 @@ class TransactionSyncManager @Inject constructor(
             Log.d("SyncPerf", "  ✓ Completed $table sync: $totalDocs docs in ${totalDuration}ms")
             totalDocs
         } catch (e: CancellationException) {
-            // Worker was stopped (network lost / process shutdown). Progress is checkpointed;
-            // let cancellation propagate so WorkManager reschedules cleanly.
             val stopDuration = SystemClock.elapsedRealtime() - syncStartTime
             Log.d("SyncPerf", "  ⏸ Interrupted $table sync after ${stopDuration}ms; will resume from checkpoint")
             throw e
@@ -360,8 +342,6 @@ class TransactionSyncManager @Inject constructor(
         }
     }
 
-    // Persisted to apk_log (uploaded with crash/ANR logs) so a "Some data could not be downloaded"
-    // report from the field says why the table failed, not just which one
     private suspend fun recordSyncFailure(
         table: String,
         checkpointed: Boolean,
@@ -486,8 +466,6 @@ class TransactionSyncManager @Inject constructor(
         downloadAttachment("${UrlUtils.getUrl()}/achievements/$docId/resume.pdf", destFile)
     }
 
-    // Writes to a side file and moves it into place only once complete, so an interrupted download never
-    // leaves a truncated file that the destFile.exists() checks would skip on every later sync
     internal suspend fun downloadAttachment(url: String, destFile: File) {
         val partFile = File(destFile.parentFile, "${destFile.name}.part")
         try {
