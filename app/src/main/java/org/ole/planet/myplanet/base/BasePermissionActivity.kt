@@ -76,73 +76,6 @@ abstract class BasePermissionActivity : AppCompatActivity() {
         }
     }
 
-    fun requestAllPermissions() {
-        val permissions = ArrayList<String>()
-        if (!checkPermission(Manifest.permission.RECORD_AUDIO)) {
-            permissions.add(Manifest.permission.RECORD_AUDIO)
-        }
-        if (!checkPermission(Manifest.permission.CAMERA)) {
-            permissions.add(Manifest.permission.CAMERA)
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (isPermissionDeclaredInManifest(Manifest.permission.READ_MEDIA_IMAGES) &&
-                !checkPermission(Manifest.permission.READ_MEDIA_IMAGES)) {
-                permissions.add(Manifest.permission.READ_MEDIA_IMAGES)
-            }
-            if (isPermissionDeclaredInManifest(Manifest.permission.READ_MEDIA_VIDEO) &&
-                !checkPermission(Manifest.permission.READ_MEDIA_VIDEO)) {
-                permissions.add(Manifest.permission.READ_MEDIA_VIDEO)
-            }
-            if (isPermissionDeclaredInManifest(Manifest.permission.READ_MEDIA_AUDIO) &&
-                !checkPermission(Manifest.permission.READ_MEDIA_AUDIO)) {
-                permissions.add(Manifest.permission.READ_MEDIA_AUDIO)
-            }
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            if (isPermissionDeclaredInManifest(Manifest.permission.READ_EXTERNAL_STORAGE) &&
-                !checkPermission(Manifest.permission.READ_EXTERNAL_STORAGE)) {
-                permissions.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
-        } else {
-            if (isPermissionDeclaredInManifest(Manifest.permission.WRITE_EXTERNAL_STORAGE) &&
-                !checkPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
-                permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            }
-            if (isPermissionDeclaredInManifest(Manifest.permission.READ_EXTERNAL_STORAGE) &&
-                !checkPermission(Manifest.permission.READ_EXTERNAL_STORAGE)) {
-                permissions.add(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (isPermissionDeclaredInManifest(Manifest.permission.POST_NOTIFICATIONS) &&
-                !checkPermission(Manifest.permission.POST_NOTIFICATIONS)) {
-                permissions.add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-
-        if (permissions.isNotEmpty()) {
-            ActivityCompat.requestPermissions(this, permissions.toTypedArray(), PERMISSION_REQUEST_CODE_FILE)
-        } else {
-            onAllPermissionsGranted()
-        }
-    }
-
-    private var declaredPermissions: Set<String>? = null
-
-    private fun isPermissionDeclaredInManifest(permission: String): Boolean {
-        if (declaredPermissions == null) {
-            try {
-                val packageInfo = packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-                declaredPermissions = packageInfo.requestedPermissions?.toHashSet() ?: emptySet()
-            } catch (e: Exception) {
-                Log.e("BasePermissionActivity", "Error checking if permission is declared in manifest", e)
-                return false
-            }
-        }
-        return declaredPermissions?.contains(permission) == true
-    }
-
     fun requestMediaPermissions() {
         val permissions = ArrayList<String>()
 
@@ -174,6 +107,19 @@ abstract class BasePermissionActivity : AppCompatActivity() {
         } else {
             onMediaPermissionsGranted()
         }
+    }
+
+    fun isNotificationPromptPending(): Boolean = isNotificationPromptDue(
+        Build.VERSION.SDK_INT,
+        checkPermission(Manifest.permission.POST_NOTIFICATIONS),
+        sharedPrefManager.getRawLong(KEY_NOTIFICATION_PROMPTED)
+    )
+
+    fun requestNotificationPermissionOnce(): Boolean {
+        if (!isNotificationPromptPending()) return false
+        sharedPrefManager.setRawLong(KEY_NOTIFICATION_PROMPTED, timeProvider.now())
+        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_REQUEST_CODE_NOTIFICATION)
+        return true
     }
 
     fun requestNotificationPermission() {
@@ -222,14 +168,9 @@ abstract class BasePermissionActivity : AppCompatActivity() {
 
     private fun showNotificationPermissionRationale() {
         AlertDialog.Builder(this, R.style.AlertDialogTheme)
-            .setTitle("Enable Notifications")
-            .setMessage("Notifications help you stay updated with:\n\n" +
-                    "• New surveys and assignments\n" +
-                    "• Task deadlines and reminders\n" +
-                    "• Team join requests\n" +
-                    "• System updates and storage warnings\n\n" +
-                    "You can always disable them later in Settings.")
-            .setPositiveButton("Allow") { _, _ ->
+            .setTitle(R.string.enable_notifications)
+            .setMessage(R.string.notification_rationale_message)
+            .setPositiveButton(R.string.allow) { _, _ ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     ActivityCompat.requestPermissions(
                         this,
@@ -238,7 +179,7 @@ abstract class BasePermissionActivity : AppCompatActivity() {
                     )
                 }
             }
-            .setNegativeButton("Not Now") { dialog, _ ->
+            .setNegativeButton(R.string.not_now) { dialog, _ ->
                 dialog.dismiss()
                 onNotificationPermissionDenied()
             }
@@ -329,20 +270,16 @@ abstract class BasePermissionActivity : AppCompatActivity() {
         }.distinct().joinToString(", ")
 
         AlertDialog.Builder(this, R.style.AlertDialogTheme)
-            .setTitle("Media Access")
-            .setMessage("$permissionNames access was denied. You can:\n\n" +
-                    "• Continue using the app with limited functionality\n" +
-                    "• Grant permissions later in Settings\n" +
-                    "• Try again now\n\n" +
-                    "Note: Some features may not work without these permissions.")
-            .setPositiveButton("Try Again") { _, _ ->
+            .setTitle(R.string.media_access)
+            .setMessage(getString(R.string.media_permissions_denied_message, permissionNames))
+            .setPositiveButton(R.string.try_again) { _, _ ->
                 requestMediaPermissions()
             }
-            .setNegativeButton("Continue") { dialog, _ ->
+            .setNegativeButton(R.string.continue_label) { dialog, _ ->
                 dialog.dismiss()
                 onMediaPermissionsDenied(deniedPermissions)
             }
-            .setNeutralButton("Settings") { _, _ ->
+            .setNeutralButton(R.string.settings) { _, _ ->
                 IntentUtils.openAppSettings(this)
             }
             .show()
@@ -365,25 +302,19 @@ abstract class BasePermissionActivity : AppCompatActivity() {
         val status = getNotificationPermissionStatus()
         val (title, message, positiveText) = when (status) {
             NotificationPermissionStatus.DISABLED_IN_SETTINGS -> Triple(
-                "Notifications Disabled",
-                "Notifications are disabled in your device settings. To receive important updates about surveys, tasks, and team activities, please enable notifications for this app.",
-                "Open Settings"
+                R.string.notifications_disabled,
+                R.string.notifications_disabled_message,
+                R.string.open_settings
             )
             NotificationPermissionStatus.DENIED -> Triple(
-                "Enable Notifications",
-                "Stay informed about new surveys, task assignments, team requests, and important updates. Notifications help you never miss important activities.",
-                "Enable"
+                R.string.enable_notifications,
+                R.string.enable_notifications_message,
+                R.string.enable
             )
             NotificationPermissionStatus.SHOULD_SHOW_RATIONALE -> Triple(
-                "Why Enable Notifications?",
-                "Notifications are essential for:\n\n" +
-                        "📋 New surveys and forms\n" +
-                        "✅ Task assignments and deadlines\n" +
-                        "👥 Team join requests\n" +
-                        "⚠️ Storage and system alerts\n" +
-                        "📚 Course and library updates\n\n" +
-                        "You can customize notification types in Settings later.",
-                "Allow Notifications"
+                R.string.why_enable_notifications,
+                R.string.notifications_essential_message,
+                R.string.allow_notifications
             )
             else -> return
         }
@@ -397,7 +328,7 @@ abstract class BasePermissionActivity : AppCompatActivity() {
                     else -> requestNotificationPermission()
                 }
             }
-            .setNegativeButton("Skip") { dialog, _ ->
+            .setNegativeButton(R.string.skip) { dialog, _ ->
                 dialog.dismiss()
                 onNotificationPermissionDenied()
             }
@@ -458,40 +389,41 @@ abstract class BasePermissionActivity : AppCompatActivity() {
     open fun onMediaPermissionsDenied(deniedPermissions: List<String>) {}
 
     private fun getPermissionDisplayName(permission: String): String {
-        return when (permission) {
-            Manifest.permission.CAMERA -> "Camera"
-            Manifest.permission.RECORD_AUDIO -> "Microphone"
-            Manifest.permission.POST_NOTIFICATIONS -> "Notifications"
+        val resId = when (permission) {
+            Manifest.permission.CAMERA -> R.string.permission_camera
+            Manifest.permission.RECORD_AUDIO -> R.string.permission_microphone
+            Manifest.permission.POST_NOTIFICATIONS -> R.string.notifications
             else -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     when (permission) {
-                        Manifest.permission.READ_MEDIA_IMAGES -> "Photos"
-                        Manifest.permission.READ_MEDIA_VIDEO -> "Videos"
-                        Manifest.permission.READ_MEDIA_AUDIO -> "Audio"
-                        else -> "Required permission"
+                        Manifest.permission.READ_MEDIA_IMAGES -> R.string.permission_photos
+                        Manifest.permission.READ_MEDIA_VIDEO -> R.string.permission_videos
+                        Manifest.permission.READ_MEDIA_AUDIO -> R.string.permission_audio
+                        else -> R.string.permission_name_required
                     }
                 } else {
                     when (permission) {
-                        Manifest.permission.WRITE_EXTERNAL_STORAGE -> "Storage"
-                        Manifest.permission.READ_EXTERNAL_STORAGE -> "Storage"
-                        else -> "Required permission"
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE -> R.string.permission_storage
+                        Manifest.permission.READ_EXTERNAL_STORAGE -> R.string.permission_storage
+                        else -> R.string.permission_name_required
                     }
                 }
             }
         }
+        return getString(resId)
     }
 
     open fun onNotificationPermissionGranted() {
-        Utilities.toast(this, "Notifications enabled! You'll receive important updates.")
+        Utilities.toast(this, getString(R.string.notifications_enabled_toast))
     }
 
     open fun onNotificationPermissionDenied() {
-        Utilities.toast(this, "You can enable notifications later in Settings to receive important updates.")
+        Utilities.toast(this, getString(R.string.notifications_enable_later_toast))
     }
 
     open fun onNotificationPermissionChanged(isEnabled: Boolean) {
         if (!isEnabled) {
-            Utilities.toast(this, "Notifications are disabled. You can enable them in Settings to receive important updates.")
+            Utilities.toast(this, getString(R.string.notifications_disabled_toast))
         }
     }
 
@@ -500,7 +432,11 @@ abstract class BasePermissionActivity : AppCompatActivity() {
         const val PERMISSION_REQUEST_CODE_NOTIFICATION = 112
         const val PERMISSION_REQUEST_CODE_MEDIA = 113
         private const val KEY_USAGE_ACCESS_PROMPTED = "usage_access_prompted_at"
+        private const val KEY_NOTIFICATION_PROMPTED = "notification_permission_prompted_at"
         private const val USAGE_ACCESS_PROMPT_INTERVAL_MS = 7L * 24 * 60 * 60 * 1000
+
+        internal fun isNotificationPromptDue(sdkInt: Int, granted: Boolean, promptedAt: Long): Boolean =
+            sdkInt >= Build.VERSION_CODES.TIRAMISU && !granted && promptedAt <= 0L
 
         internal fun isUsageAccessPromptDue(lastPromptedAt: Long, now: Long): Boolean {
             if (lastPromptedAt <= 0) return true

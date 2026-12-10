@@ -50,7 +50,6 @@ class ServerReachabilityWorker @AssistedInject constructor(
         private const val TAG = "ServerReachabilityWorker"
         private const val NOTIFICATION_ID = 1001
         private const val CHANNEL_ID = "server_reachability_channel"
-        private const val CHANNEL_NAME = "Server Connectivity"
         private const val LAST_NOTIFICATION_TIME_KEY = "last_server_notification_time"
         private const val NOTIFICATION_COOLDOWN_MS = 30 * 60 * 1000L
         private const val NETWORK_RECONNECTION_KEY = "network_reconnection_trigger"
@@ -240,9 +239,9 @@ class ServerReachabilityWorker @AssistedInject constructor(
     private fun createNotificationChannel(notificationManager: NotificationManager) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT
+                CHANNEL_ID, applicationContext.getString(R.string.channel_server_connectivity), NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Notifications for server connectivity status"
+                description = applicationContext.getString(R.string.channel_server_connectivity_description)
             }
             notificationManager.createNotificationChannel(channel)
         }

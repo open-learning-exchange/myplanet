@@ -107,7 +107,7 @@ class SettingsActivity : AppCompatActivity() {
                 if (cleared) {
                     Utilities.toast(requireActivity(), getString(R.string.retry_queue_cleared))
                 } else {
-                    Utilities.toast(requireActivity(), "Cannot clear while processing")
+                    Utilities.toast(requireActivity(), getString(R.string.cannot_clear_while_processing))
                 }
             }
             collectLatestWhenStarted(viewModel.retryQueueDetailsEvent) { detailsData ->
@@ -162,7 +162,7 @@ class SettingsActivity : AppCompatActivity() {
                             Utilities.toast(requireActivity(), getString(R.string.retry_triggered))
                             retryDialog.dismiss()
                         } else {
-                            Utilities.toast(requireActivity(), "Retry already in progress")
+                            Utilities.toast(requireActivity(), getString(R.string.retry_already_in_progress))
                         }
                     }
 
