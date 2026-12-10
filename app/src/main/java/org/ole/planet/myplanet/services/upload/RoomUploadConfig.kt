@@ -31,6 +31,8 @@ data class RoomUploadConfig<T : Any>(
 
     override val mergeConflict: ((local: JsonObject, server: JsonObject) -> JsonObject?)? = null,
 
+    override val clientDocId: Boolean = false,
+
     /**
      * Persists the results of successful uploads (typically setting `_id`/`_rev` via a DAO) and
      * returns the subset that could not be persisted locally (treated as failures).
