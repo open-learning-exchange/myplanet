@@ -32,6 +32,13 @@ class TeamsAdapter(
     private var actionRequestToJoinString: String? = null
     private var feedbackString: String? = null
     private var pendingColor: Int = 0
+    private var visitCountsSyncing = false
+
+    fun setVisitCountsSyncing(syncing: Boolean) {
+        if (visitCountsSyncing == syncing) return
+        visitCountsSyncing = syncing
+        notifyItemRangeChanged(0, itemCount)
+    }
 
     init {
         setHasStableIds(true)
@@ -66,6 +73,9 @@ class TeamsAdapter(
             type.visibility = if (team.teamType == null) View.GONE else View.VISIBLE
             name.text = team.name
             noOfVisits.text = root.context.getString(R.string.number_placeholder, team.visitCount)
+            val visitCountPending = visitCountsSyncing && team.visitCount == 0L
+            noOfVisits.visibility = if (visitCountPending) View.INVISIBLE else View.VISIBLE
+            visitsLoading.visibility = if (visitCountPending) View.VISIBLE else View.GONE
 
             val teamStatus = team.teamStatus ?: TeamStatus(
                 isMember = false,

@@ -1,10 +1,13 @@
 package org.ole.planet.myplanet.services
 
 import android.app.NotificationManager
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.test.core.app.ApplicationProvider
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -68,7 +71,7 @@ class DownloadServiceOnDownloadCompleteTest {
      */
     @Test
     fun `onDownloadComplete reads priority set once and parses filename once`() {
-        val service = spyk(DownloadService())
+        val service = spyk(serviceWithContext())
 
         val url = "http://example.com/resources/my%20file.pdf"
         val decodedFileName = "my file.pdf"
@@ -136,5 +139,12 @@ class DownloadServiceOnDownloadCompleteTest {
         val download = intentSlot.captured.getParcelableExtra<Download>("download")
         assertEquals(decodedFileName, download?.fileName)
         assertEquals(100, download?.progress)
+    }
+
+    private fun serviceWithContext(): DownloadService = DownloadService().also {
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            ContextWrapper::class.java, it, "attachBaseContext",
+            ReflectionHelpers.ClassParameter.from(Context::class.java, ApplicationProvider.getApplicationContext<Context>())
+        )
     }
 }

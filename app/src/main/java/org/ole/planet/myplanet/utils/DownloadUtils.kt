@@ -37,28 +37,28 @@ object DownloadUtils {
         if (channelsCreated) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(DOWNLOAD_CHANNEL) == null) {
-            val channel = NotificationChannel(DOWNLOAD_CHANNEL, "Download Service",
+            val channel = NotificationChannel(DOWNLOAD_CHANNEL, context.getString(R.string.channel_download_service),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
                 setSound(null, null)
                 enableVibration(false)
-                description = "Shows download progress for files"
+                description = context.getString(R.string.channel_download_service_description)
             }
             manager.createNotificationChannel(channel)
         }
         if (manager.getNotificationChannel(COMPLETION_CHANNEL) == null) {
-            val channel = NotificationChannel(COMPLETION_CHANNEL, "Download Completion",
+            val channel = NotificationChannel(COMPLETION_CHANNEL, context.getString(R.string.channel_download_completion),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifies when downloads are completed"
+                description = context.getString(R.string.channel_download_completion_description)
             }
             manager.createNotificationChannel(channel)
         }
         if (manager.getNotificationChannel(WORKER_CHANNEL) == null) {
-            val channel = NotificationChannel(WORKER_CHANNEL, "Background Downloads",
+            val channel = NotificationChannel(WORKER_CHANNEL, context.getString(R.string.channel_background_downloads),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Shows progress for background downloads"
+                description = context.getString(R.string.channel_background_downloads_description)
                 setSound(null, null)
             }
             manager.createNotificationChannel(channel)
