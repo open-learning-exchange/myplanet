@@ -335,7 +335,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <include layout="@layout/row_examination" />
+                    <include
+                        layout="@layout/row_examination" />
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rv_records"
                         android:layout_width="0dp"
@@ -343,6 +344,7 @@
                         android:layout_weight="1"
                         android:scrollbars="horizontal" />
                 </LinearLayout>
+
                 <TextView
                         android:id="@+id/tv_data_placeholder"
                         android:layout_width="match_parent"
@@ -374,13 +376,14 @@
                 android:textColor="@color/daynight_textColor" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/update_health"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_margin="@dimen/fab_margin"
-            android:contentDescription="@string/update_health_record"
-            android:src="@drawable/ic_myhealth"
-            app:tint="@color/md_white_1000" />
+    
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/update_health"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="@dimen/fab_margin"
+        android:contentDescription="@string/update_health_record"
+        android:src="@drawable/ic_myhealth"
+        app:tint="@color/md_white_1000" />
 </FrameLayout>
