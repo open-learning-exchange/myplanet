@@ -98,11 +98,6 @@ class TeamDetailFragmentVisitLogTest {
             .commitNow()
     }
 
-    /**
-     * The visit is written off the main thread (user lookup, then a Room insert), so wait until [expected]
-     * rows appear or a timeout passes, then report what is there. Waiting for a count that should never
-     * be reached gives a would-be extra visit the full timeout to show up.
-     */
     private fun awaitVisits(expected: Int): Int {
         val deadline = System.currentTimeMillis() + 2_000
         var count: Int
