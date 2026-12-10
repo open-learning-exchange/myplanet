@@ -20,6 +20,7 @@ import org.ole.planet.myplanet.model.effectiveStatus
 import org.ole.planet.myplanet.repository.TeamsRepository
 import org.ole.planet.myplanet.repository.UserRepository
 import org.ole.planet.myplanet.utils.DispatcherProvider
+import org.ole.planet.myplanet.utils.TimeProvider
 import org.ole.planet.myplanet.utils.TimeUtils
 
 enum class TaskTab { ALL, TODO, IN_PROGRESS, COMPLETED, MINE }
@@ -34,7 +35,8 @@ sealed class TaskActionEvent {
 class TeamsTasksViewModel @Inject constructor(
     private val teamsRepository: TeamsRepository,
     private val userRepository: UserRepository,
-    private val dispatcherProvider: DispatcherProvider
+    private val dispatcherProvider: DispatcherProvider,
+    private val timeProvider: TimeProvider
 ) : ViewModel() {
 
     private val _deadline = MutableStateFlow<Calendar?>(null)
@@ -56,6 +58,15 @@ class TeamsTasksViewModel @Inject constructor(
         newDeadline.set(Calendar.HOUR_OF_DAY, hourOfDay)
         newDeadline.set(Calendar.MINUTE, minute)
         _deadline.value = newDeadline
+    }
+
+    fun isDeadlineTimeInPast(hourOfDay: Int, minute: Int): Boolean {
+        val candidate = (_deadline.value?.clone() as? Calendar) ?: Calendar.getInstance()
+        candidate.set(Calendar.HOUR_OF_DAY, hourOfDay)
+        candidate.set(Calendar.MINUTE, minute)
+        candidate.set(Calendar.SECOND, 59)
+        candidate.set(Calendar.MILLISECOND, 999)
+        return candidate.timeInMillis < timeProvider.now()
     }
 
     fun setDeadline(dateLong: Long) {

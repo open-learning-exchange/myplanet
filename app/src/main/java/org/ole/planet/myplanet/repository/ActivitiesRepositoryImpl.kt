@@ -354,18 +354,19 @@ class ActivitiesRepositoryImpl @Inject constructor(
         return ob
     }
 
-    private suspend fun postLoginActivity(url: String, payload: JsonObject): JsonObject? {
+    private suspend fun postLoginActivity(url: String, payload: JsonObject): Pair<Int, JsonObject?> {
         val response = apiInterface.postDoc(UrlUtils.header, "application/json", url, payload.toKotlinx().jsonObject)
-        if (response.isSuccessful) return response.body()?.toGson()
-        if (response.code() != 409 || payload.has("_rev")) return null
+        if (response.isSuccessful) return response.code() to response.body()?.toGson()
+        if (response.code() != 409 || payload.has("_rev")) return response.code() to null
 
+        // 409 on a create: an earlier send was stored but its response was lost. Overwrite our own doc.
         val docUrl = "$url/${GsonUtils.getString("_id", payload)}"
-        val serverRev = apiInterface.getJsonObject(UrlUtils.header, docUrl).body()?.toGson()
-            ?.let { GsonUtils.getString("_rev", it) }.orEmpty()
-        if (!serverRev.startsWith("1-")) return null
+        val existing = apiInterface.getJsonObject(UrlUtils.header, docUrl)
+        val serverRev = existing.body()?.toGson()?.let { GsonUtils.getString("_rev", it) }.orEmpty()
+        if (serverRev.isEmpty()) return existing.code() to null
         val update = payload.deepCopy().apply { addProperty("_rev", serverRev) }
         val retry = apiInterface.putDoc(UrlUtils.header, "application/json", docUrl, update.toKotlinx().jsonObject)
-        return if (retry.isSuccessful) retry.body()?.toGson() else null
+        return retry.code() to if (retry.isSuccessful) retry.body()?.toGson() else null
     }
 
     override suspend fun uploadActivities() {
@@ -379,10 +380,14 @@ class ActivitiesRepositoryImpl @Inject constructor(
                 val deferreds = batch.map { activityData ->
                     async {
                         try {
-                            val `object` = semaphore.withPermit {
+                            val (code, body) = semaphore.withPermit {
                                 postLoginActivity("${UrlUtils.getUrl()}/login_activities", activityData.serialized)
                             }
-                            activityData.id to `object`
+                            when {
+                                code in 200..299 -> activityData.id to body
+                                isWorthRetrying(code) -> null
+                                else -> activityData.id to null
+                            }
                         } catch (e: IOException) {
                             Log.e("ActivitiesRepository", "Exception in UploadManager", e)
                             null
@@ -400,6 +405,9 @@ class ActivitiesRepositoryImpl @Inject constructor(
             }
         }
     }
+
+    private fun isWorthRetrying(code: Int): Boolean =
+        code >= 500 || code == 401 || code == 403 || code == 408 || code == 429
 
     override suspend fun insertLoginActivitiesFromSync(docs: List<JsonObject>) {
         val documentList = docs.filter { jsonDoc ->

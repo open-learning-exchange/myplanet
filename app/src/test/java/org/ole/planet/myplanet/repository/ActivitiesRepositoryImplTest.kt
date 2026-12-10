@@ -613,6 +613,37 @@ class ActivitiesRepositoryImplTest {
         )
     }
 
+    private fun loggedOut() = OfflineActivity().apply {
+        id = "act1"; _id = "remote1"; _rev = "1-a"; userId = "user1"; userName = "john"
+        type = "login"; loginTime = 1000L; logoutTime = 2000L; isUpdated = true
+    }
+
+    @Test
+    fun `uploadActivities keeps a logout update pending when the server errors`() = testScope.runTest {
+        val login = loggedOut()
+        coEvery { offlineActivityDao.getPendingLoginUploads() } returns listOf(login)
+        coEvery { offlineActivityDao.getByIds(listOf("act1")) } returns listOf(login)
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns retrofit2.Response.error(500, "".toResponseBody(null))
+
+        repository.uploadActivities()
+
+        coVerify(exactly = 0) { offlineActivityDao.upsertAll(any()) }
+    }
+
+    @Test
+    fun `uploadActivities stops resending a logout update the server rejects for good`() = testScope.runTest {
+        val login = loggedOut()
+        coEvery { offlineActivityDao.getPendingLoginUploads() } returns listOf(login)
+        coEvery { offlineActivityDao.getByIds(listOf("act1")) } returns listOf(login)
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns retrofit2.Response.error(400, "".toResponseBody(null))
+
+        repository.uploadActivities()
+
+        val saved = slot<List<OfflineActivity>>()
+        coVerify { offlineActivityDao.upsertAll(capture(saved)) }
+        assertFalse(saved.captured.single().isUpdated)
+    }
+
     @Test
     fun `uploadActivities creates a new login under its local id`() = testScope.runTest {
         val login = OfflineActivity().apply { id = "local-login"; userId = "user1"; userName = "john"; type = "login"; loginTime = 1000L }
