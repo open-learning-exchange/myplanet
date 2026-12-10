@@ -51,11 +51,6 @@ import org.ole.planet.myplanet.utils.UrlUtils
 import org.robolectric.RobolectricTestRunner
 import retrofit2.Response
 
-/**
- * Covers the checkpoint/cancellation behaviour added to [TransactionSyncManager.syncDb] for
- * background heavy-table sync (see the resume/interrupt handling in `HeavyTableSyncWorker`).
- * Robolectric supplies working `android.util.Log`/`SystemClock` shadows that syncDb relies on.
- */
 @RunWith(RobolectricTestRunner::class)
 class TransactionSyncManagerCheckpointTest {
 
@@ -70,9 +65,6 @@ class TransactionSyncManagerCheckpointTest {
     private val loggedTypes = mutableListOf<String>()
     private val loggedErrors = mutableListOf<String>()
 
-    // Plain Dispatchers.Unconfined + runBlocking (no TestDispatcher/runTest): syncDb only needs
-    // its withContext(io) to run inline, and this avoids runTest's uncaught-exception detector
-    // flagging the CancellationException/RuntimeException these tests deliberately drive.
     private val dispatcherProvider: DispatcherProvider = mockk()
 
     private val putStrings = mutableMapOf<String, String?>()
@@ -176,13 +168,9 @@ class TransactionSyncManagerCheckpointTest {
         val total = transactionSyncManager.syncDb("ratings", useCheckpoint = true)
 
         assertEquals(20, total)
-        // The post-commit write persists skip=20, proving progress is checkpointed
-        // only after the batch actually lands.
         assertTrue("expected a checkpoint at the committed boundary 20", putValues.contains(20))
     }
 
-    // runBlocking (not runTest) so the RuntimeException that syncDb catches internally isn't
-    // re-flagged by runTest's uncaught-exception detection as it unwinds the withContext child.
     @Test
     fun `checkpoint does not advance past a batch that failed to commit`() = runBlocking {
         coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns rowsResponse(20)
@@ -191,8 +179,6 @@ class TransactionSyncManagerCheckpointTest {
         val total = transactionSyncManager.syncDb("ratings", useCheckpoint = true)
 
         assertEquals(TransactionSyncManager.SYNC_FAILED, total)
-        // Only the pre-batch skip=0 should have been written; the fetched-but-uncommitted
-        // page must not move the checkpoint to 20.
         assertTrue(putValues.contains(0))
         assertFalse("checkpoint must not advance for an uncommitted batch", putValues.contains(20))
     }
@@ -215,8 +201,6 @@ class TransactionSyncManagerCheckpointTest {
         assertEquals(0, total)
     }
 
-    // runBlocking (not runTest) so throwing/rethrowing a CancellationException across the
-    // withContext boundary isn't misread by runTest's uncaught-exception detection.
     @Test
     fun `cancellation propagates instead of being swallowed`() = runBlocking {
         coEvery { apiInterface.postDoc(any(), any(), any(), any()) } throws
