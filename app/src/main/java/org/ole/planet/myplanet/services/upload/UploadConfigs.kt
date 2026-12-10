@@ -75,6 +75,7 @@ class UploadConfigs @Inject constructor(
         fetchPendingItems = { progressRepository.getPendingCourseProgressUploads() },
         serializer = PayloadSerializer.Simple(org.ole.planet.myplanet.model.CourseProgress::serializeProgress),
         idExtractor = { it.id },
+        clientDocId = true,
         markUploaded = { results ->
             inTransaction {
                 results.filter { result ->
@@ -108,6 +109,7 @@ class UploadConfigs @Inject constructor(
         fetchPendingItems = { teamsSyncRepository.get().getPendingTeamLogUploads() },
         serializer = PayloadSerializer.Simple { log -> teamsSyncRepository.get().serializeTeamActivities(log) },
         idExtractor = { it.id },
+        clientDocId = true,
         markUploaded = { results ->
             inTransaction {
                 results.filter { result ->
@@ -272,6 +274,7 @@ class UploadConfigs @Inject constructor(
         },
         idExtractor = { it.id },
         dbIdExtractor = { it._id },
+        clientDocId = true,
         filterGuests = true,
         guestUserIdExtractor = { it.userId },
         markUploaded = { submissionsRepository.markSubmissionsUploaded(it) }
@@ -287,6 +290,7 @@ class UploadConfigs @Inject constructor(
         },
         idExtractor = { it.id },
         dbIdExtractor = { it._id },
+        clientDocId = true,
         markUploaded = { submissionsRepository.markSubmissionsUploaded(it) }
     )
 
@@ -323,6 +327,7 @@ class UploadConfigs @Inject constructor(
         serializer = PayloadSerializer.Simple { rating -> org.ole.planet.myplanet.model.Rating.serializeRating(rating, customDeviceName) },
         idExtractor = { it.id },
         dbIdExtractor = { it._id }, // Enables POST/PUT logic
+        clientDocId = true,
         markUploaded = { results ->
             inTransaction {
                 results.filter { result ->

@@ -796,7 +796,7 @@
     <string name="select_resource">"Select Resource: "</string>
     <string name="add">Add</string>
     <string name="deadline_colon">Deadline: %s</string>
-    <string name="completed_colon">\n Completed: %s</string>
+    <string name="completed_colon">\nCompleted: %s</string>
     <string name="assigned_to_colon">Assigned to: %s</string>
     <string name="add_task">Add Task</string>
     <string name="edit_task">Edit Task</string>
@@ -1586,6 +1586,7 @@
     <string name="course_not_finished_survey">Step %1$d still has a survey to fill in. Complete it to finish the course.</string>
     <string name="course_not_finished_step">Step %1$d isn\'t finished yet. Complete it to finish the course.</string>
     <string name="go_to_step">Go to step</string>
+    <string name="deadline_overdue">Deadline: %s · Overdue</string>
     <string name="resource_has_no_file">This resource has no file attached, so there is nothing to open or download. Its details are below.</string>
     <string name="deadline_time_in_past">The deadline time has already passed. Pick a later time.</string>
     <string name="leave_unfinished_title">Leave without finishing?</string>
