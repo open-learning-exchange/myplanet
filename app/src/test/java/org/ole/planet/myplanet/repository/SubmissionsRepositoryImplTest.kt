@@ -807,7 +807,7 @@ class SubmissionsRepositoryImplTest {
         // Fresh user record from Room (attachment-free, current) must win over the persisted
         // blob, whose _attachments were stripped for storage safety.
         val freshUser = mockk<UserEntity>()
-        every { freshUser.serialize() } returns JsonObject().apply { addProperty("_id", "fresh_user") }
+        every { freshUser.serializeForEmbedding() } returns JsonObject().apply { addProperty("_id", "fresh_user") }
 
         val submission = Submission().apply {
             id = "s1"; userId = "u1"; parentId = "exam1@course1"; type = "survey"
@@ -834,6 +834,47 @@ class SubmissionsRepositoryImplTest {
         val result = repository.serializeSubmission(submission, "planet", "parent", null)
 
         assertEquals("stored_user", result.getAsJsonObject("user").get("_id").asString)
+    }
+
+    @Test
+    fun `getSubmissionDetail shows checkbox picks as their text`() = runTest {
+        coEvery { examDao.getById("exam1") } returns null
+        coEvery { questionDao.getByExamId("exam1") } returns listOf(
+            ExamQuestion(id = "q1", type = "selectMultiple", choices = "[{\"id\":\"a\",\"text\":\"Apples\"},{\"id\":\"b\",\"text\":\"Bananas\"}]"),
+            ExamQuestion(id = "q2", type = "selectMultiple", choices = "[{\"id\":\"a\",\"text\":\"Apples\"},{\"id\":\"b\",\"text\":\"Bananas\"}]")
+        )
+        val submission = Submission(id = "s1", parentId = "exam1@course1").apply {
+            answers = mutableListOf(
+                Answer(id = "a1", questionId = "q1", valueChoices = listOf("{\"id\":\"a\",\"text\":\"Apples\"}", "{\"id\":\"b\",\"text\":\"Bananas\"}")),
+                Answer(id = "a2", questionId = "q2", valueChoices = listOf("b", "unknown"))
+            )
+        }
+
+        val detail = repository.getSubmissionDetail(submission, null)
+
+        assertEquals("Apples, Bananas", detail.questionAnswers[0].answer)
+        assertEquals("Bananas, unknown", detail.questionAnswers[1].answer)
+    }
+
+    @Test
+    fun `serializeSubmission strips credentials from a stored user blob`() = runTest {
+        mockkObject(NetworkUtils)
+        every { NetworkUtils.getUniqueIdentifier() } returns "androidId"
+        every { NetworkUtils.getDeviceName() } returns "device"
+        every { deviceNameProvider.getCustomDeviceName() } returns "custom"
+
+        val submission = Submission().apply {
+            id = "s1"; userId = "u1"; parentId = "exam1@course1"; type = "survey"
+            user = "{\"_id\":\"stored_user\",\"gender\":\"female\",\"derived_key\":\"dk\",\"salt\":\"s\",\"password\":\"p\"}"
+        }
+
+        val user = repository.serializeSubmission(submission, "planet", "parent", null).getAsJsonObject("user")
+
+        assertEquals("stored_user", user.get("_id").asString)
+        assertEquals("female", user.get("gender").asString)
+        assertFalse(user.has("derived_key"))
+        assertFalse(user.has("salt"))
+        assertFalse(user.has("password"))
     }
 
     @Test

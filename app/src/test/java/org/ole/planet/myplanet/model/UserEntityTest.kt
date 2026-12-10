@@ -1,6 +1,7 @@
 package org.ole.planet.myplanet.model
 
 import android.content.Context
+import com.google.gson.JsonObject
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -195,6 +196,70 @@ class UserEntityTest {
         assertFalse(json.has("derived_key"))
         assertFalse(json.has("salt"))
         assertFalse(json.has("password_scheme"))
+    }
+
+    @Test
+    fun serializeForEmbedding_existingUser_omitsCredentials_keepsProfile() {
+        val user = UserEntity(
+            id = "local_123",
+            _id = "couch_456",
+            name = "jane",
+            firstName = "Jane",
+            gender = "female",
+            planetCode = "learning",
+            derived_key = "derived-key-value",
+            salt = "salt-value",
+            password_scheme = "pbkdf2"
+        )
+        user.rolesList = mutableListOf("learner")
+
+        val json = user.serializeForEmbedding()
+
+        listOf("derived_key", "salt", "password_scheme", "iterations", "password").forEach {
+            assertFalse("$it should not be embedded", json.has(it))
+        }
+        assertEquals("couch_456", json.get("_id").asString)
+        assertEquals("jane", json.get("name").asString)
+        assertEquals("Jane", json.get("firstName").asString)
+        assertEquals("female", json.get("gender").asString)
+        assertEquals("learning", json.get("planetCode").asString)
+    }
+
+    @Test
+    fun serializeForEmbedding_newUser_omitsPlaintextPasswordAndDeviceIds() {
+        mockkObject(VersionUtils)
+        mockkObject(NetworkUtils)
+        every { VersionUtils.getAndroidId(any()) } returns "android-id-1"
+        every { NetworkUtils.getUniqueIdentifier() } returns "unique-id-1"
+        every { NetworkUtils.getCustomDeviceName(any()) } returns "custom-device-1"
+
+        val user = UserEntity(id = "local_123", _id = "", name = "New User", password = "plaintext-password")
+        user.rolesList = mutableListOf()
+
+        val json = user.serializeForEmbedding()
+
+        listOf("password", "androidId", "uniqueAndroidId", "app").forEach {
+            assertFalse("$it should not be embedded", json.has(it))
+        }
+        assertEquals("New User", json.get("name").asString)
+    }
+
+    @Test
+    fun stripCredentials_removesCredentialFieldsFromSyncedUserJson() {
+        val json = JsonObject().apply {
+            addProperty("_id", "org.couchdb.user:saksham2")
+            addProperty("name", "saksham2")
+            addProperty("derived_key", "2726b6f9")
+            addProperty("salt", "bdebaf00")
+            addProperty("password_scheme", "pbkdf2")
+            addProperty("iterations", 10)
+            addProperty("key", "k")
+            addProperty("iv", "v")
+        }
+
+        val stripped = UserEntity.stripCredentials(json)
+
+        assertEquals(setOf("_id", "name"), stripped.keySet())
     }
 
     @Test

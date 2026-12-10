@@ -330,7 +330,7 @@ open class News {
 
             news.userId = user?.id
             news.replyTo = map["replyTo"] ?: ""
-            news.user = GsonUtils.gson.toJson(user?.serialize())
+            news.user = GsonUtils.gson.toJson(user?.serializeForEmbedding())
             news.imageUrls = imageUrls?.toList() ?: emptyList()
 
             map["news"]?.let { newsObj ->

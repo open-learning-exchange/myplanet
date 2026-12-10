@@ -144,6 +144,9 @@ open class MyLibrary {
     }
 
     @Ignore
+    fun hasFile(): Boolean = mediaType == "HTML" || !resourceLocalAddress.isNullOrBlank()
+
+    @Ignore
     fun isResourceOffline(): Boolean {
         return resourceOffline && _rev == downloadedRev
     }

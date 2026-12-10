@@ -1568,5 +1568,10 @@
     <string name="course_not_finished_step">El paso %1$d aún no está terminado. Complétalo para terminar el curso.</string>
     <string name="go_to_step">Ir al paso</string>
     <string name="deadline_overdue">Fecha límite: %s · Vencida</string>
+    <string name="resource_has_no_file">Este recurso no tiene ningún archivo adjunto, así que no hay nada que abrir ni descargar. Sus detalles están abajo.</string>
+    <string name="deadline_time_in_past">La hora límite ya pasó. Elige una hora posterior.</string>
+    <string name="leave_unfinished_title">¿Salir sin terminar?</string>
+    <string name="leave_unfinished_message">Este intento no se enviará si sales ahora.</string>
+    <string name="keep_going">Seguir</string>
     <string name="visits_syncing">Sincronizando visitas</string>
 </resources>
