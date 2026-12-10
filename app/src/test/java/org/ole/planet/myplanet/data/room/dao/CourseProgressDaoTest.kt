@@ -202,12 +202,23 @@ class CourseProgressDaoTest {
         val keyed = createProgress("doc1", "c1", "u1", 1, passed = false).apply { _id = "doc1"; _rev = "1-a" }
         courseProgressDao.upsertAll(listOf(leftover, keyed))
 
-        courseProgressDao.upsertFromSync(listOf(createProgress("doc2", "c2", "u1", 1).apply { _id = "doc2" }), emptyList())
+        courseProgressDao.upsertFromSync(listOf(keyed), emptyList())
 
         val rows = courseProgressDao.getByUserAndCourse("u1", "c1")
         assertEquals(listOf("doc1"), rows.map { it.id })
         assertTrue("The leftover's pass survives", rows.single().passed)
         assertTrue("The server copy hadn't recorded the pass, so it is re-uploaded", rows.single().isUpdated)
+    }
+
+    @Test
+    fun upsertFromSync_leavesDuplicatesOutsideTheBatchForTheirOwnPage() = runBlocking {
+        val leftover = createProgress("local-uuid", "c1", "u1", 1, passed = true).apply { _id = "doc1"; _rev = "1-a" }
+        val keyed = createProgress("doc1", "c1", "u1", 1, passed = false).apply { _id = "doc1"; _rev = "1-a" }
+        courseProgressDao.upsertAll(listOf(leftover, keyed))
+
+        courseProgressDao.upsertFromSync(listOf(createProgress("doc2", "c2", "u1", 1).apply { _id = "doc2" }), emptyList())
+
+        assertEquals(setOf("local-uuid", "doc1"), courseProgressDao.getByUserAndCourse("u1", "c1").map { it.id }.toSet())
     }
 
     @Test

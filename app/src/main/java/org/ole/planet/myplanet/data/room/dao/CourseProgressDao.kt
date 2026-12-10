@@ -76,18 +76,20 @@ interface CourseProgressDao {
 
     @Query(
         "UPDATE course_progress SET isUpdated = CASE WHEN passed = 0 THEN 1 ELSE isUpdated END, passed = 1 " +
-            "WHERE id IN (SELECT d._id FROM course_progress d WHERE d._id IS NOT NULL AND d.id != d._id AND d.passed = 1)"
+            "WHERE id IN (SELECT d._id FROM course_progress d WHERE d._id IN (:docIds) AND d.id != d._id AND d.passed = 1)"
     )
-    suspend fun carryPassedFromSupersededRows(): Int
+    suspend fun carryPassedFromSupersededRows(docIds: List<String>): Int
 
-    @Query("DELETE FROM course_progress WHERE _id IS NOT NULL AND id != _id AND _id IN (SELECT id FROM course_progress)")
-    suspend fun deleteSupersededRows(): Int
-    
+    @Query("DELETE FROM course_progress WHERE _id IN (:docIds) AND id != _id AND _id IN (SELECT id FROM course_progress)")
+    suspend fun deleteSupersededRows(docIds: List<String>): Int
+
     @Transaction
     suspend fun upsertFromSync(progress: List<CourseProgress>, replacedIds: List<String>) {
         if (replacedIds.isNotEmpty()) deleteByIds(replacedIds)
         if (progress.isNotEmpty()) upsertAll(progress)
-        carryPassedFromSupersededRows()
-        deleteSupersededRows()
+        progress.mapNotNull { it._id }.distinct().chunked(899).forEach { docIds ->
+            carryPassedFromSupersededRows(docIds)
+            deleteSupersededRows(docIds)
+        }
     }
 }
