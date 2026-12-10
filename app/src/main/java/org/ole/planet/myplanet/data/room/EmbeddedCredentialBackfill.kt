@@ -1,4 +1,4 @@
-package org.ole.planet.myplanet.services
+package org.ole.planet.myplanet.data.room
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -9,9 +9,10 @@ import org.ole.planet.myplanet.data.room.dao.NewsDao
 import org.ole.planet.myplanet.data.room.dao.RatingDao
 import org.ole.planet.myplanet.data.room.dao.SubmissionDao
 import org.ole.planet.myplanet.model.UserEntity
+import org.ole.planet.myplanet.services.SharedPrefManager
 
 @Singleton
-class EmbeddedUserCredentialScrubber @Inject constructor(
+class EmbeddedCredentialBackfill @Inject constructor(
     private val newsDao: NewsDao,
     private val ratingDao: RatingDao,
     private val submissionDao: SubmissionDao,

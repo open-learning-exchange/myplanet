@@ -1,4 +1,4 @@
-package org.ole.planet.myplanet.services
+package org.ole.planet.myplanet.data.room
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -12,17 +12,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.ole.planet.myplanet.data.room.AppDatabase
 import org.ole.planet.myplanet.di.NetworkModule
 import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.model.Rating
 import org.ole.planet.myplanet.model.Submission
+import org.ole.planet.myplanet.services.SharedPrefManager
 
 @RunWith(AndroidJUnit4::class)
-class EmbeddedUserCredentialScrubberTest {
+class EmbeddedCredentialBackfillTest {
     private lateinit var database: AppDatabase
     private lateinit var sharedPrefManager: SharedPrefManager
-    private lateinit var scrubber: EmbeddedUserCredentialScrubber
+    private lateinit var scrubber: EmbeddedCredentialBackfill
 
     private val leakyUser =
         """{"_id":"org.couchdb.user:saksham2","name":"saksham2","gender":"male","derived_key":"dk","salt":"s","password_scheme":"pbkdf2","iterations":10}"""
@@ -36,7 +36,7 @@ class EmbeddedUserCredentialScrubberTest {
         ).allowMainThreadQueries().build()
         sharedPrefManager = SharedPrefManager(ApplicationProvider.getApplicationContext(), NetworkModule.provideGson())
         sharedPrefManager.setEmbeddedUserScrubDone(false)
-        scrubber = EmbeddedUserCredentialScrubber(
+        scrubber = EmbeddedCredentialBackfill(
             database.newsDao(), database.ratingDao(), database.submissionDao(), sharedPrefManager
         )
     }
