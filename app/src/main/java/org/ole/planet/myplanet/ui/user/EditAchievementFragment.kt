@@ -262,7 +262,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to save achievement", e)
-                    Utilities.toast(activity, "Failed to save achievement: ${e.message}")
+                    Utilities.toast(activity, getString(R.string.failed_to_save_achievement, e.message))
                     _binding?.btnUpdate?.isEnabled = true
                     return@launch
                 }
@@ -436,7 +436,7 @@ class EditAchievementFragment : BaseContainerFragment() {
             .setIcon(R.drawable.ic_edit)
             .setView(alertAddAttachmentView)
             .setCancelable(false)
-            .setPositiveButton("Submit") { _: DialogInterface?, _: Int ->
+            .setPositiveButton(R.string.submit) { _: DialogInterface?, _: Int ->
                 val desc = alertAddAttachmentBinding.etDesc.text.toString().trim { it <= ' ' }
                 val title = alertAddAttachmentBinding.etTitle.text.toString().trim { it <= ' ' }
                 if (title.isEmpty()) {
@@ -492,7 +492,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                 val myLibraryAlertdialogView: View = myLibraryAlertdialogBinding.root
                 val lv = createResourceList(myLibraryAlertdialogBinding, list, prevList)
                 builder.setView(myLibraryAlertdialogView)
-                builder.setPositiveButton("Ok") { _: DialogInterface?, _: Int ->
+                builder.setPositiveButton(R.string.ok) { _: DialogInterface?, _: Int ->
                     val items = (lv.adapter as CheckboxAdapter).selectedItemsList
                     val selectedIds = items.map { list[it].id }
                     fetchResourcesJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -505,7 +505,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                             }
                         }
                     }
-                }.setNegativeButton("Cancel", null).show()
+                }.setNegativeButton(R.string.cancel, null).show()
             }
         }
     }
@@ -560,7 +560,7 @@ class EditAchievementFragment : BaseContainerFragment() {
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to save CV", e)
-                    Utilities.toast(activity, "Failed to save CV: ${e.message}")
+                    Utilities.toast(activity, getString(R.string.failed_to_save_cv, e.message))
                     false
                 }
             }
