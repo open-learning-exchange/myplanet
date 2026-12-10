@@ -99,6 +99,8 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         setupListeners()
     }
 
+    fun isAttemptInProgress(): Boolean = _binding != null && sub != null && !isFinished
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_SUBMISSION_ID, submissionIdToSave(sub?.id, awaitingResumeChoice))
@@ -177,7 +179,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                             } catch (e: Exception) {
                                 Log.e(TAG, "startExamSession (recreate) failed", e)
                                 withContext(dispatcherProvider.main) {
-                                    toast(requireContext(), "Failed to start exam session. Please retry.")
+                                    toast(requireContext(), getString(R.string.failed_to_start_exam_session))
                                 }
                             }
                         }
@@ -228,7 +230,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                             updateNavButtons()
                         } catch (e: Exception) {
                             Log.e(TAG, "startExamSession failed", e)
-                            toast(requireContext(), "Failed to start exam session. Please retry.")
+                            toast(requireContext(), getString(R.string.failed_to_start_exam_session))
                         }
                     }
                 }

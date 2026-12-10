@@ -147,6 +147,7 @@ class BellDashboardFragment : BaseDashboardFragment() {
             }
         )
         numberPicker.value = request.value.coerceIn(numberPicker.minValue, numberPicker.maxValue)
+        updateUnitLabel(request.timeUnit, numberPicker.value, unitTextView)
 
         radioGroup.setOnCheckedChangeListener { _, checkedId ->
             request.timeUnit = when (checkedId) {
@@ -157,7 +158,10 @@ class BellDashboardFragment : BaseDashboardFragment() {
             applyTimeUnit(request.timeUnit, numberPicker, unitTextView)
             request.value = numberPicker.value
         }
-        numberPicker.setOnValueChangedListener { _, _, newValue -> request.value = newValue }
+        numberPicker.setOnValueChangedListener { _, _, newValue ->
+            request.value = newValue
+            updateUnitLabel(request.timeUnit, newValue, unitTextView)
+        }
 
         val host = requireActivity()
         val dialogState = viewModel
@@ -182,13 +186,21 @@ class BellDashboardFragment : BaseDashboardFragment() {
     }
 
     private fun applyTimeUnit(timeUnit: TimeUnit, numberPicker: NumberPicker, unitTextView: TextView) {
-        val (maxValue, label) = when (timeUnit) {
-            TimeUnit.HOURS -> 24 to R.string.hours
-            TimeUnit.DAYS -> 30 to R.string.days
-            else -> 60 to R.string.minutes
+        numberPicker.maxValue = when (timeUnit) {
+            TimeUnit.HOURS -> 24
+            TimeUnit.DAYS -> 30
+            else -> 60
         }
-        numberPicker.maxValue = maxValue
-        unitTextView.text = getString(label)
+        updateUnitLabel(timeUnit, numberPicker.value, unitTextView)
+    }
+
+    private fun updateUnitLabel(timeUnit: TimeUnit, value: Int, unitTextView: TextView) {
+        val unitPlural = when (timeUnit) {
+            TimeUnit.HOURS -> R.plurals.hours
+            TimeUnit.DAYS -> R.plurals.days
+            else -> R.plurals.minutes
+        }
+        unitTextView.text = resources.getQuantityString(unitPlural, value)
     }
 
     private fun scheduleReminder(pendingSurveys: List<Submission>, value: Int, timeUnit: TimeUnit) {

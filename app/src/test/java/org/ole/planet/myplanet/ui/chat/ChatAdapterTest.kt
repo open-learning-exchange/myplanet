@@ -118,4 +118,52 @@ class ChatAdapterTest {
             return super.getSystemService(name)
         }
     }
+
+    private fun settle(done: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 2000
+        while (!done() && System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+    }
+
+    @Test
+    fun `a streaming reply grows in one bubble and settles without being typed out again`() {
+        adapter.addQuery("hi")
+        settle { adapter.currentList.size == 1 }
+
+        adapter.showStreamingReply("Hel")
+        settle { adapter.currentList.size == 2 }
+        adapter.showStreamingReply("Hello")
+        settle { adapter.currentList.last().message == "Hello" }
+        assertTrue(adapter.finishStreamingReply("Hello there"))
+        settle { adapter.currentList.last().message == "Hello there" }
+
+        assertEquals(2, adapter.currentList.size)
+        assertEquals(ChatMessage.RESPONSE_SOURCE_STREAM, adapter.currentList.last().source)
+        assertFalse(adapter.hasStreamingReply())
+        assertFalse(adapter.finishStreamingReply("again"))
+    }
+
+    @Test
+    fun `dropping a streaming reply removes only its bubble`() {
+        adapter.addQuery("hi")
+        settle { adapter.currentList.size == 1 }
+        adapter.showStreamingReply("Hel")
+        settle { adapter.currentList.size == 2 }
+
+        adapter.dropStreamingReply()
+        settle { adapter.currentList.size == 1 }
+
+        assertEquals(listOf(ChatMessage.QUERY), adapter.currentList.map { it.viewType })
+    }
+
+    @Test
+    fun `a streamed reply is shown as Markdown at once`() {
+        val holder = adapter.onCreateViewHolder(FrameLayout(context), ChatMessage.RESPONSE) as ChatAdapter.ResponseViewHolder
+        holder.bind("A **bold** start", ChatMessage.RESPONSE_SOURCE_STREAM, shouldAnimate = true) {}
+
+        val shown = holder.itemView.findViewById<TextView>(R.id.text_gchat_message_other).text
+        assertEquals("A bold start", shown.toString().trim())
+    }
 }

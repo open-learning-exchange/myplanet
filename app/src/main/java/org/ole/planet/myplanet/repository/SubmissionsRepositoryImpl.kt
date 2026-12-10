@@ -753,7 +753,7 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
             }
             val serverStatus = GsonUtils.getString("status", submission)
             val parentId = GsonUtils.getString("parentId", submission)
-            val userJson = GsonUtils.getJsonObject("user", submission)
+            val userJson = UserEntity.stripCredentials(GsonUtils.getJsonObject("user", submission))
             val membershipJson = GsonUtils.getJsonObject("membershipDoc", userJson)
             userJson.remove("_attachments")
             val teamJson = GsonUtils.getJsonObject("team", submission)

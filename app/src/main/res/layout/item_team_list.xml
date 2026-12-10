@@ -44,6 +44,18 @@
         app:layout_constraintStart_toEndOf="@id/type"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintWidth_percent="0.2" />
+    <ProgressBar
+        android:id="@+id/visits_loading"
+        style="?android:attr/progressBarStyleSmall"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:contentDescription="@string/visits_syncing"
+        android:indeterminateTint="@color/daynight_textColor"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/no_of_visits"
+        app:layout_constraintEnd_toEndOf="@id/no_of_visits"
+        app:layout_constraintStart_toStartOf="@id/no_of_visits"
+        app:layout_constraintTop_toTopOf="@id/no_of_visits" />
     <ImageView
         android:id="@+id/join_leave"
         android:layout_width="40dp"

@@ -71,6 +71,7 @@ import org.ole.planet.myplanet.data.auth.AuthSessionUpdater
 import org.ole.planet.myplanet.databinding.FragmentResourceViewerBinding
 import org.ole.planet.myplanet.model.MyLibrary
 import org.ole.planet.myplanet.services.AudioRecorder
+import org.ole.planet.myplanet.services.ResourceStreamCache
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.IntentUtils
@@ -111,6 +112,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
     private val viewModel: ResourceViewerViewModel by viewModels()
     @Inject lateinit var dispatcherProvider: DispatcherProvider
     @Inject lateinit var ttsManager: TTSManager
+    @Inject lateinit var resourceStreamCache: ResourceStreamCache
     private var authSessionUpdater: AuthSessionUpdater? = null
     private var isResourceFinished: Boolean = false
     fun isResourceFinished(): Boolean = isResourceFinished
@@ -132,7 +134,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         }
 
         override fun onError(error: String?) {
-            Utilities.toast(requireContext(), "Recording error: ${error.orEmpty()}")
+            Utilities.toast(requireContext(), getString(R.string.recording_error, error.orEmpty()))
             NotificationUtils.cancel(requireContext(), NotificationUtils.RECORDING_NOTIFICATION_ID)
             binding.fabRecord.setImageResource(R.drawable.ic_mic)
         }
@@ -186,7 +188,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
             ResourceType.PDF -> setupPdfViewer()
             ResourceType.IMAGE -> setupImageViewer()
             ResourceType.TEXT, ResourceType.MARKDOWN, ResourceType.CSV -> setupTextViewer()
-            else -> Utilities.toast(requireContext(), "Unsupported file type")
+            else -> Utilities.toast(requireContext(), getString(R.string.unsupported_file_type))
         }
     }
 
@@ -419,7 +421,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
             .setDefaultRequestProperties(requestProperties)
         streamingHttpDataSourceFactory = httpDataSourceFactory
 
-        val mediaSource: MediaSource = ProgressiveMediaSource.Factory(httpDataSourceFactory)
+        val mediaSource: MediaSource = ProgressiveMediaSource.Factory(resourceStreamCache.wrap(httpDataSourceFactory))
             .createMediaSource(MediaItem.fromUri(uri))
 
         exoPlayer?.release()
@@ -471,6 +473,7 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
                         isResourceFinished = true
                         lastSavedPositionMs = 0L
                         viewModel.savePlaybackProgress(getMediaKey(), 0L)
+                        saveStreamedMediaForOffline()
                     }
                     else -> {}
                 }
@@ -743,12 +746,10 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
                 return@launch
             }
             if (exoPlayer == null) {
+                resourceStreamCache.warmUp()
                 streamMediaFromUrl(url, auth)
             } else {
                 streamingHttpDataSourceFactory?.setDefaultRequestProperties(hashMapOf("Cookie" to auth))
-            }
-            if (isOnline) {
-                viewModel.downloadResource(url)
             }
         }
     }
@@ -801,6 +802,12 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         }
     }
 
+    private fun saveStreamedMediaForOffline() {
+        val url = filePath ?: return
+        if (streamingHttpDataSourceFactory == null || !isOnline) return
+        viewModel.saveStreamedResource(url, auth)
+    }
+
     fun isPlayingVideo(): Boolean = type == ResourceType.VIDEO && exoPlayer?.isPlaying == true
 
     fun getVideoAspectRatio(): Rational? {
@@ -830,6 +837,9 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         authSessionUpdater?.stop()
         exoPlayer?.release()
         exoPlayer = null
+        if (activity?.isChangingConfigurations != true) {
+            saveStreamedMediaForOffline()
+        }
         streamingHttpDataSourceFactory = null
         videoTopBar = null
         videoPlayerView = null
