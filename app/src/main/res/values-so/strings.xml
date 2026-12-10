@@ -1564,5 +1564,8 @@
     <string name="course_not_finished_survey">Tallaabada %1$d weli waxaa ku jira sahan aan la buuxin. Dhammee si aad u dhammaystirto koorsada.</string>
     <string name="course_not_finished_step">Tallaabada %1$d weli lama dhammayn. Dhammee si aad u dhammaystirto koorsada.</string>
     <string name="go_to_step">U gudub tallaabada</string>
+    <string name="leave_unfinished_title">Ma ka tagaysaa adigoon dhammaysan?</string>
+    <string name="leave_unfinished_message">Isku daygan lama gudbin doono haddii aad hadda ka tagto.</string>
+    <string name="keep_going">Sii wad</string>
     <string name="visits_syncing">Booqashooyinka waa la isku waafajinayaa</string>
 </resources>
