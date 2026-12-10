@@ -2,6 +2,7 @@ package org.ole.planet.myplanet.ui.teams
 
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,11 +41,15 @@ class TeamViewModelTest {
     private val teamsRepository = mockk<TeamsRepository>()
     private val realtimeSyncManager: RealtimeSyncManager = mockk(relaxed = true)
     private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
+    private val visitSync = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val heavyTableSyncMonitor: org.ole.planet.myplanet.services.sync.HeavyTableSyncMonitor = mockk {
+        every { isSyncing(any()) } returns visitSync
+    }
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = TeamViewModel(teamsRepository, testDispatcherProvider, realtimeSyncManager)
+        viewModel = TeamViewModel(teamsRepository, testDispatcherProvider, realtimeSyncManager, heavyTableSyncMonitor)
     }
 
     @After
@@ -350,5 +355,30 @@ class TeamViewModelTest {
         assertTrue(results.contains(TeamActionResult.Success))
         assertTrue(results.contains(TeamActionResult.NameExists))
         coVerify(exactly = 1) { teamsRepository.createTeamAndAddMember(any(), any()) }
+    }
+
+    @Test
+    fun `visit counts reload once visit logs finish syncing`() = runTest(testDispatcher) {
+        coEvery { teamsRepository.getTeamDetails(any()) } returns emptyList()
+        visitSync.value = true
+        advanceUntilIdle()
+        viewModel.loadTeams(fromDashboard = false, type = "team", userId = "user1")
+        advanceUntilIdle()
+        org.junit.Assert.assertTrue(viewModel.visitCountsSyncing.value)
+
+        visitSync.value = false
+        advanceUntilIdle()
+
+        org.junit.Assert.assertFalse(viewModel.visitCountsSyncing.value)
+        coVerify(exactly = 2) { teamsRepository.getTeamDetails("user1") }
+    }
+
+    @Test
+    fun `nothing reloads when visit logs were never syncing`() = runTest(testDispatcher) {
+        coEvery { teamsRepository.getTeamDetails(any()) } returns emptyList()
+        viewModel.loadTeams(fromDashboard = false, type = "team", userId = "user1")
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { teamsRepository.getTeamDetails("user1") }
     }
 }

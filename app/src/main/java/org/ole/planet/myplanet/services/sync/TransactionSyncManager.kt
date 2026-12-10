@@ -6,7 +6,9 @@ import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import com.google.gson.JsonArray
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -65,6 +67,7 @@ import org.ole.planet.myplanet.utils.TimeProvider
 import org.ole.planet.myplanet.utils.UrlUtils
 import org.ole.planet.myplanet.utils.toGson
 import org.ole.planet.myplanet.utils.toKotlinx
+import androidx.core.content.edit
 
 @Singleton
 class TransactionSyncManager @Inject constructor(
@@ -93,10 +96,6 @@ class TransactionSyncManager @Inject constructor(
     private val diagnosticsRepository: DiagnosticsRepository,
     private val timeProvider: TimeProvider
 ) {
-    // The heavy tables are fetched in parallel (see SyncManager), but SQLite has a single
-    // writer, so running ~14 batch inserts concurrently just thrashes the write lock/WAL — the
-    // same inserts that take ~1ms/doc uncontended balloon to >100ms/doc under contention. This
-    // mutex serializes only the DB-write portion of each batch; network fetches still overlap.
     private val dbWriteMutex = Mutex()
 
     companion object {
@@ -184,7 +183,7 @@ class TransactionSyncManager @Inject constructor(
                     val iv = getString("iv", jsonDoc)
 
                     if (key.isNotEmpty() || iv.isNotEmpty()) {
-                        userModel.id?.let {
+                        userModel.id.let {
                             userRepository.markUserKeyIvSaved(it, key, iv)
                         }
                     }
@@ -218,16 +217,14 @@ class TransactionSyncManager @Inject constructor(
     suspend fun syncDb(table: String, useCheckpoint: Boolean = false): Int = withContext(dispatcherProvider.io) {
         val syncStartTime = SystemClock.elapsedRealtime()
         val checkpointKey = "heavy_sync_skip_$table"
+        val startAfterKey = startAfterKey(table)
         Log.d("SyncPerf", "  ▶ Starting $table sync")
-        // Where the pull stood when it broke, kept outside the try so the catch can report it
         var position = "before the first batch"
         var docsSynced = 0
         try {
             val pageSize = when (table) {
                 "ratings" -> 20
                 "submissions" -> 100
-                // tablet_users and notifications pages of 1000 full documents could take close to a
-                // minute each on a slow link, long enough for a network change to cut them mid-read
                 "courses_progress", "login_activities", "team_activities", "tablet_users", "notifications" -> 200
                 else -> 1000
             }
@@ -236,6 +233,7 @@ class TransactionSyncManager @Inject constructor(
                 if (saved > 0) Log.d("SyncPerf", "  ↻ Resuming $table from skip=$saved")
                 saved
             } else 0
+            var startAfter = if (useCheckpoint) sharedPrefManager.rawPreferences.getString(startAfterKey, null) else null
             var totalDocs = 0
             var batchNumber = if (useCheckpoint) skip / pageSize else 0
             var syncCompletedFully = false
@@ -244,26 +242,25 @@ class TransactionSyncManager @Inject constructor(
             val authHeader = UrlUtils.header
 
             while (true) {
-                // Bail out cleanly if the worker was stopped (e.g. network constraint lost)
-                // so we propagate cancellation instead of hammering the server mid-shutdown.
                 currentCoroutineContext().ensureActive()
                 batchNumber++
                 position = "batch $batchNumber (skip=$skip, pageSize=$pageSize)"
                 if (useCheckpoint) {
-                    sharedPrefManager.rawPreferences.edit().putInt(checkpointKey, skip).apply()
+                    sharedPrefManager.rawPreferences.edit { putInt(checkpointKey, skip) }
                 }
                 val batchStartTime = SystemClock.elapsedRealtime()
                 val batchApiStartTime = SystemClock.elapsedRealtime()
+                val requestLimit = if (startAfter != null) pageSize + 1 else pageSize
+                val pageQuery = startAfter?.let { "startkey=${Uri.encode(JsonPrimitive(it).toString())}" } ?: "skip=$skip"
                 val response = apiInterface.postDoc(
                     authHeader,
                     "application/json",
-                    "$url/$table/_all_docs?include_docs=true&limit=$pageSize&skip=$skip",
-                    JsonObject().toKotlinx().jsonObject // Empty body for GET-style query
+                    "$url/$table/_all_docs?include_docs=true&limit=$requestLimit&$pageQuery",
+                    JsonObject().toKotlinx().jsonObject
                 )
                 val batchApiDuration = SystemClock.elapsedRealtime() - batchApiStartTime
                 if (response.body() == null || !response.isSuccessful) {
                     Log.d("SyncPerf", "  ✗ Failed $table batch $batchNumber: HTTP ${response.code()}")
-                    // Older servers may not have this table; nothing to pull is not a failure.
                     if (response.code() == 404) {
                         syncCompletedFully = true
                     } else {
@@ -272,8 +269,13 @@ class TransactionSyncManager @Inject constructor(
                     }
                     break
                 }
-                val arr = getJsonArray("rows", response.body()?.toGson())
-                if (arr.isEmpty()) {
+                val rows = getJsonArray("rows", response.body()?.toGson())
+                val arr = if (startAfter != null && rows.size() > 0 && rowId(rows[0]) == startAfter) {
+                    JsonArray(rows.size() - 1).apply { for (i in 1 until rows.size()) add(rows[i]) }
+                } else {
+                    rows
+                }
+                if (arr.isEmpty) {
                     syncCompletedFully = true
                     break
                 }
@@ -298,40 +300,36 @@ class TransactionSyncManager @Inject constructor(
                 }
                 if (table == "courses") {
                     downloadCourseCoversFromBatch(arr)
-                    // Resources embedded in course steps were queued during course upserts;
-                    // persist them to the Room library table now.
                     coursesRepository.flushPendingCourseResources()
                 }
                 totalDocs += arr.size()
                 docsSynced = totalDocs
                 skip += arr.size()
-                // Persist progress immediately after a batch is committed so an interruption
-                // resumes past it rather than re-processing the just-inserted page.
+                startAfter = rowId(arr[arr.size() - 1])
                 if (useCheckpoint) {
-                    sharedPrefManager.rawPreferences.edit().putInt(checkpointKey, skip).apply()
+                    sharedPrefManager.rawPreferences.edit {
+                        putInt(checkpointKey, skip)
+                            .putString(startAfterKey, startAfter)
+                    }
                 }
                 val batchDuration = SystemClock.elapsedRealtime() - batchStartTime
                 Log.d("SyncPerf", "    $table batch $batchNumber: ${arr.size()} docs in ${batchDuration}ms (total: $totalDocs)")
-                // Show progress for slow syncs
                 if (table in listOf("ratings", "submissions")) {
                     syncTimeLogger.logDetail(table, "Progress: $totalDocs documents synced so far...")
                 }
-                // If we got less than pageSize, we're done
-                if (arr.size() < pageSize) {
+                if (rows.size() < requestLimit) {
                     syncCompletedFully = true
                     break
                 }
             }
             if (useCheckpoint && syncCompletedFully) {
-                sharedPrefManager.rawPreferences.edit().remove(checkpointKey).apply()
+                clearCheckpoint(table)
             }
             val totalDuration = SystemClock.elapsedRealtime() - syncStartTime
             if (syncFailed) return@withContext SYNC_FAILED
             Log.d("SyncPerf", "  ✓ Completed $table sync: $totalDocs docs in ${totalDuration}ms")
             totalDocs
         } catch (e: CancellationException) {
-            // Worker was stopped (network lost / process shutdown). Progress is checkpointed;
-            // let cancellation propagate so WorkManager reschedules cleanly.
             val stopDuration = SystemClock.elapsedRealtime() - syncStartTime
             Log.d("SyncPerf", "  ⏸ Interrupted $table sync after ${stopDuration}ms; will resume from checkpoint")
             throw e
@@ -344,8 +342,6 @@ class TransactionSyncManager @Inject constructor(
         }
     }
 
-    // Persisted to apk_log (uploaded with crash/ANR logs) so a "Some data could not be downloaded"
-    // report from the field says why the table failed, not just which one
     private suspend fun recordSyncFailure(
         table: String,
         checkpointed: Boolean,
@@ -369,8 +365,16 @@ class TransactionSyncManager @Inject constructor(
     }
 
     fun clearCheckpoint(table: String) {
-        sharedPrefManager.rawPreferences.edit().remove("heavy_sync_skip_$table").apply()
+        sharedPrefManager.rawPreferences.edit {
+            remove("heavy_sync_skip_$table")
+                .remove(startAfterKey(table))
+        }
     }
+    
+    private fun startAfterKey(table: String) = "heavy_sync_skip_after_$table"
+
+    private fun rowId(row: JsonElement): String? =
+        row.asJsonObject.get("id")?.takeIf { it.isJsonPrimitive }?.asString
 
     private suspend fun timedBatchInsert(table: String, batchSize: Int, insert: suspend () -> Unit) {
         val insertStartTime = SystemClock.elapsedRealtime()
@@ -462,8 +466,6 @@ class TransactionSyncManager @Inject constructor(
         downloadAttachment("${UrlUtils.getUrl()}/achievements/$docId/resume.pdf", destFile)
     }
 
-    // Writes to a side file and moves it into place only once complete, so an interrupted download never
-    // leaves a truncated file that the destFile.exists() checks would skip on every later sync
     internal suspend fun downloadAttachment(url: String, destFile: File) {
         val partFile = File(destFile.parentFile, "${destFile.name}.part")
         try {
