@@ -319,7 +319,7 @@
     <string name="recurring_frequency">Frecuencia recurrente</string>
     <string name="date_reset">Restablecer Fecha</string>
     <string name="emergency_contact">Contacto de emergencia</string>
-    <string name="emergency_contact_details">Nombre: %1$s Tipo: %2$s Contacto: %3$s</string>
+    <string name="emergency_contact_details">Nombre: %1$s\nTipo: %2$s\nContacto: %3$s</string>
     <string name="contact">Contacto</string>
     <string name="special_needs">Necesidades especiales</string>
     <string name="other_need">Otras necesidades</string>
@@ -775,7 +775,7 @@
     <string name="select_resource">"Seleccionar recurso: "</string>
     <string name="add">Agregar</string>
     <string name="deadline_colon">Fecha límite: %s</string>
-    <string name="completed_colon">\n Completado: %s</string>
+    <string name="completed_colon">\nCompletado: %s</string>
     <string name="assigned_to_colon">Asignado a: %s</string>
     <string name="add_task">Agregar tarea</string>
     <string name="edit_task">Editar tarea</string>
@@ -1567,6 +1567,7 @@
     <string name="course_not_finished_survey">El paso %1$d todavía tiene una encuesta pendiente. Complétala para terminar el curso.</string>
     <string name="course_not_finished_step">El paso %1$d aún no está terminado. Complétalo para terminar el curso.</string>
     <string name="go_to_step">Ir al paso</string>
+    <string name="deadline_overdue">Fecha límite: %s · Vencida</string>
     <string name="resource_has_no_file">Este recurso no tiene ningún archivo adjunto, así que no hay nada que abrir ni descargar. Sus detalles están abajo.</string>
     <string name="deadline_time_in_past">La hora límite ya pasó. Elige una hora posterior.</string>
     <string name="leave_unfinished_title">¿Salir sin terminar?</string>

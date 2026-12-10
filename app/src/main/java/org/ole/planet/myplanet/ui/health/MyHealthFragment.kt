@@ -151,6 +151,7 @@ class MyHealthFragment : BaseBindingFragment<FragmentVitalSignBinding>(FragmentV
                 binding.txtSpecialNeeds.text = getString(R.string.empty_text)
                 binding.txtBirthPlace.text = getString(R.string.empty_text)
                 binding.txtEmergencyContact.text = getString(R.string.empty_text)
+                binding.txtPhone.text = getString(R.string.empty_text)
                 binding.rvRecords.adapter = null
                 binding.rvRecords.visibility = View.GONE
                 binding.tvNoRecords.visibility = View.VISIBLE
@@ -166,6 +167,7 @@ class MyHealthFragment : BaseBindingFragment<FragmentVitalSignBinding>(FragmentV
             binding.txtEmail.text = StringUtils.checkNA(currentUser.email)
             binding.txtLanguage.text = StringUtils.checkNA(currentUser.language)
             binding.txtDob.text = StringUtils.checkNA(TimeUtils.formatBirthDate(currentUser.dob))
+            binding.txtPhone.text = StringUtils.checkNA(currentUser.phoneNumber)
 
             if (healthRecord != null) {
                 val (mh, mm, list, userMap) = healthRecord
@@ -179,7 +181,7 @@ class MyHealthFragment : BaseBindingFragment<FragmentVitalSignBinding>(FragmentV
                     StringUtils.checkNA(myHealths?.emergencyContactName),
                     StringUtils.checkNA(AddHealthActivity.contactTypeLabel(requireContext(), myHealths?.emergencyContactType)),
                     StringUtils.checkNA(contact)
-                ).trimIndent()
+                )
 
                 if (list.isNotEmpty()) {
                     binding.rvRecords.visibility = View.VISIBLE

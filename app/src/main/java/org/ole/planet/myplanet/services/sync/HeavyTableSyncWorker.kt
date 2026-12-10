@@ -36,7 +36,7 @@ class HeavyTableSyncWorker @AssistedInject constructor(
         configurationsRepository.ensureServerUrlUpdated()
         val result = pullLock.withLock { transactionSyncManager.syncDb(table, useCheckpoint = true) }
         if (result == TransactionSyncManager.SYNC_FAILED) {
-            return Result.retry()
+            return if (runAttemptCount + 1 >= MAX_FAILED_ATTEMPTS) Result.success() else Result.retry()
         }
         val interrupted = sharedPrefManager.rawPreferences.getInt("heavy_sync_skip_$table", 0) > 0
         return if (interrupted) Result.retry() else Result.success()
@@ -46,26 +46,39 @@ class HeavyTableSyncWorker @AssistedInject constructor(
         private val pullLock = Mutex()
 
         const val KEY_TABLE = "table"
+        const val CHAIN_NAME = "heavy_sync"
+        const val MAX_FAILED_ATTEMPTS = 3
+
         val ALL_HEAVY_TABLES = listOf(
-            "ratings", "courses_progress", "submissions", "login_activities", "team_activities"
+            "team_activities", "login_activities", "ratings", "submissions", "courses_progress"
         )
 
-        fun uniqueWorkName(table: String) = "heavy_sync_$table"
+        fun workTag(table: String) = "heavy_sync_table_$table"
+
+        private fun legacyUniqueWorkName(table: String) = "heavy_sync_$table"
 
         fun schedule(context: Context, tables: List<String> = ALL_HEAVY_TABLES) {
+            val ordered = ALL_HEAVY_TABLES.filter { it in tables }
+            if (ordered.isEmpty()) return
             val wm = WorkManager.getInstance(context)
+            ALL_HEAVY_TABLES.forEach { wm.cancelUniqueWork(legacyUniqueWorkName(it)) }
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
-            tables.forEach { table ->
-                val request = OneTimeWorkRequestBuilder<HeavyTableSyncWorker>()
+            val requests = ordered.map { table ->
+                OneTimeWorkRequestBuilder<HeavyTableSyncWorker>()
                     .setConstraints(constraints)
                     .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                     .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
                     .setInputData(workDataOf(KEY_TABLE to table))
+                    .addTag(workTag(table))
                     .build()
-                wm.enqueueUniqueWork(uniqueWorkName(table), ExistingWorkPolicy.KEEP, request)
             }
+            requests.drop(1)
+                .fold(wm.beginUniqueWork(CHAIN_NAME, ExistingWorkPolicy.KEEP, requests.first())) { chain, next ->
+                    chain.then(next)
+                }
+                .enqueue()
         }
 
         fun scheduleIfPending(context: Context, sharedPrefManager: SharedPrefManager) {
