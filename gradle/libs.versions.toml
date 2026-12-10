@@ -2,7 +2,7 @@
 gradle = "9.3.1"
 room = "2.8.5"
 hilt = "2.61"
-ksp = "2.3.14"
+ksp = "2.3.15"
 kotlin = "2.5.0"
 hiltWork = "1.4.0"
 media3 = "1.11.1"
@@ -95,6 +95,8 @@ hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "hiltWor
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
+media3-database = { module = "androidx.media3:media3-database", version.ref = "media3" }
+media3-datasource = { module = "androidx.media3:media3-datasource", version.ref = "media3" }
 preference-ktx = { module = "androidx.preference:preference-ktx", version.ref = "preferenceKtx" }
 recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "recyclerview" }
 security-crypto = { module = "androidx.security:security-crypto", version.ref = "securityCrypto" }

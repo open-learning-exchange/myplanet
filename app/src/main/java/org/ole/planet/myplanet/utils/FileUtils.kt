@@ -21,6 +21,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
 import kotlin.math.roundToLong
+import org.ole.planet.myplanet.R
 
 object FileUtils {
     private const val TAG = "FileUtils"
@@ -354,7 +355,7 @@ object FileUtils {
             context.startActivity(intent)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to open PDF", e)
-            Toast.makeText(context, "Could not open PDF. File saved at: ${file.absolutePath}", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.could_not_open_pdf, file.absolutePath), Toast.LENGTH_LONG).show()
         }
     }
 }
