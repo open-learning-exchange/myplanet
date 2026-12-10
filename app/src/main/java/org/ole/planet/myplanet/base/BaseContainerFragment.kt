@@ -250,8 +250,6 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
                 isVideo || isAudio -> {
                     resourcesAccessViewModel.trackOpen(items)
                     ResourceOpener.openFileType(requireActivity(), items, "online")
-                    val arrayList = arrayListOf(UrlUtils.getUrl(items))
-                    startDownload(arrayList)
                 }
                 else -> {
                     val arrayList = arrayListOf(UrlUtils.getUrl(items))
@@ -274,7 +272,7 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
         val apkFile = items.resourceLocalAddress?.let { File(directory, it) }
         if (apkFile != null) {
             if (!apkFile.exists()) {
-                Utilities.toast(activity,"APK file not found")
+                Utilities.toast(activity, getString(R.string.apk_file_not_found))
                 return
             }
         }
@@ -292,7 +290,7 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
                 requestInstallPermission()
             }
         } else {
-            Utilities.toast(activity,"No app to handle the installation")
+            Utilities.toast(activity, getString(R.string.no_app_to_handle_installation))
         }
     }
 

@@ -114,12 +114,12 @@ class MembersFragment : BaseTeamFragment() {
                     onMemberChangeListener?.onChanged()
                 }
                 is MemberActionResult.Failed -> {
-                    val actionStr = when (result.action) {
-                        MemberAction.LEAVE_TEAM -> "leaving team"
-                        MemberAction.REMOVE_MEMBER -> "removing member"
-                        MemberAction.MAKE_LEADER -> "making leader"
+                    val errorRes = when (result.action) {
+                        MemberAction.LEAVE_TEAM -> R.string.error_leaving_team
+                        MemberAction.REMOVE_MEMBER -> R.string.error_removing_member
+                        MemberAction.MAKE_LEADER -> R.string.error_making_leader
                     }
-                    Toast.makeText(requireContext(), "Error $actionStr: ${result.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), getString(errorRes, result.message), Toast.LENGTH_SHORT).show()
                 }
             }
         }
