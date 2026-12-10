@@ -594,6 +594,7 @@ class ActivitiesRepositoryImplTest {
         val postedBodySlot = slot<KJsonObject>()
         val mockResponse = mockk<retrofit2.Response<KJsonObject>>()
         every { mockResponse.isSuccessful } returns true
+        every { mockResponse.code() } returns 200
         every { mockResponse.body() } returns buildJsonObject { put("ok", true) }
         coEvery {
             apiInterface.postDoc(

@@ -364,6 +364,8 @@ class ActivitiesRepositoryImpl @Inject constructor(
         val existing = apiInterface.getJsonObject(UrlUtils.header, docUrl)
         val serverRev = existing.body()?.toGson()?.let { GsonUtils.getString("_rev", it) }.orEmpty()
         if (serverRev.isEmpty()) return existing.code() to null
+        // Only overwrite an untouched first send (rev 1-); a later rev means someone edited it since.
+        if (!serverRev.startsWith("1-")) return response.code() to null
         val update = payload.deepCopy().apply { addProperty("_rev", serverRev) }
         val retry = apiInterface.putDoc(UrlUtils.header, "application/json", docUrl, update.toKotlinx().jsonObject)
         return retry.code() to if (retry.isSuccessful) retry.body()?.toGson() else null
