@@ -6,6 +6,17 @@
     android:background="@color/card_bg"
     android:padding="24dp">
 
+    <ImageButton
+        android:id="@+id/audio_close"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/go_back"
+        android:src="@drawable/baseline_arrow_back_24"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="@color/daynight_textColor" />
+
     <ImageView
         android:id="@+id/albumArt"
         android:layout_width="280dp"

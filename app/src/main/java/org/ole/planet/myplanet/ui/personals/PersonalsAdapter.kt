@@ -42,7 +42,8 @@ class PersonalsAdapter(private val context: Context) : ListAdapter<Personal, Per
         holder.itemView.setOnClickListener {
             val adapterPosition = holder.bindingAdapterPosition
             if (adapterPosition != RecyclerView.NO_POSITION) {
-                openResource(getItem(adapterPosition).path)
+                val item = getItem(adapterPosition)
+                openResource(item.path, item.title)
             }
         }
         binding.imgUpload.setOnClickListener {
@@ -62,7 +63,7 @@ class PersonalsAdapter(private val context: Context) : ListAdapter<Personal, Per
         binding.date.text = dateCache.getOrPut(item.date) { getFormattedDate(item.date) }
     }
 
-    private fun openResource(path: String?) {
+    private fun openResource(path: String?, title: String?) {
         val extension = path?.substringAfterLast('.', "")?.lowercase()
         when (extension) {
             "pdf" -> context.startActivity(
@@ -77,7 +78,7 @@ class PersonalsAdapter(private val context: Context) : ListAdapter<Personal, Per
                     .putExtra("isFullPath", true)
                     .putExtra("resourceType", ResourceViewerFragment.ResourceType.IMAGE.name)
             )
-            "aac", "mp3" -> openAudioFile(context, path)
+            "aac", "mp3" -> openAudioFile(context, path, title)
             "mp4" -> context.startActivity(
                 Intent(context, ResourceViewerActivity::class.java)
                     .putExtra("TOUCHED_FILE", path)
