@@ -21,7 +21,7 @@ import org.ole.planet.myplanet.model.TeamStatus
 import org.ole.planet.myplanet.model.TeamTask
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.TeamsRepository
-import org.ole.planet.myplanet.services.sync.HeavyTableSyncState
+import org.ole.planet.myplanet.services.sync.HeavyTableSyncMonitor
 import org.ole.planet.myplanet.services.sync.RealtimeSyncManager
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.UriAttachment
@@ -50,7 +50,7 @@ class TeamViewModel @Inject constructor(
     private val teamsRepository: TeamsRepository,
     private val dispatcherProvider: DispatcherProvider,
     private val realtimeSyncManager: RealtimeSyncManager,
-    heavyTableSyncState: HeavyTableSyncState
+    heavyTableSyncMonitor: HeavyTableSyncMonitor
 ) : ViewModel() {
     private val teamSaveMutex = Mutex()
 
@@ -149,7 +149,7 @@ class TeamViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            heavyTableSyncState.isSyncing(TEAM_VISITS_TABLE).collect { syncing ->
+            heavyTableSyncMonitor.isSyncing(TEAM_VISITS_TABLE).collect { syncing ->
                 val justFinished = _visitCountsSyncing.value && !syncing
                 _visitCountsSyncing.value = syncing
                 if (justFinished && teamsRequested) loadTeams(currentFromDashboard, currentType, currentUserId)

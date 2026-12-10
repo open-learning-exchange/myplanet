@@ -42,14 +42,14 @@ class TeamViewModelTest {
     private val realtimeSyncManager: RealtimeSyncManager = mockk(relaxed = true)
     private val testDispatcherProvider = TestDispatcherProvider(testDispatcher)
     private val visitSync = kotlinx.coroutines.flow.MutableStateFlow(false)
-    private val heavyTableSyncState: org.ole.planet.myplanet.services.sync.HeavyTableSyncState = mockk {
+    private val heavyTableSyncMonitor: org.ole.planet.myplanet.services.sync.HeavyTableSyncMonitor = mockk {
         every { isSyncing(any()) } returns visitSync
     }
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = TeamViewModel(teamsRepository, testDispatcherProvider, realtimeSyncManager, heavyTableSyncState)
+        viewModel = TeamViewModel(teamsRepository, testDispatcherProvider, realtimeSyncManager, heavyTableSyncMonitor)
     }
 
     @After

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 @Singleton
-class HeavyTableSyncState @Inject constructor(@ApplicationContext private val context: Context) {
+class HeavyTableSyncMonitor @Inject constructor(@ApplicationContext private val context: Context) {
 
     fun isSyncing(table: String): Flow<Boolean> {
         val workManager = try {
@@ -28,6 +28,6 @@ class HeavyTableSyncState @Inject constructor(@ApplicationContext private val co
     }
 
     private companion object {
-        const val TAG = "HeavyTableSyncState"
+        const val TAG = "HeavyTableSyncMonitor"
     }
 }
