@@ -247,7 +247,7 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
         collectWhenStarted(viewModel.updateState) { state ->
             when (state) {
                 ProfileUpdateState.Success -> {
-                    Utilities.toast(requireContext(), "User details updated successfully")
+                    Utilities.toast(requireContext(), getString(R.string.user_details_updated))
                     editProfileDialog?.dismiss()
                     editProfileDialog = null
                     viewModel.resetUpdateState()

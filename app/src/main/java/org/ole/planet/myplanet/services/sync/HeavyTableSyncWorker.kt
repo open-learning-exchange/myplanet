@@ -50,6 +50,8 @@ class HeavyTableSyncWorker @AssistedInject constructor(
             "ratings", "courses_progress", "submissions", "login_activities", "team_activities"
         )
 
+        fun uniqueWorkName(table: String) = "heavy_sync_$table"
+
         fun schedule(context: Context, tables: List<String> = ALL_HEAVY_TABLES) {
             val wm = WorkManager.getInstance(context)
             val constraints = Constraints.Builder()
@@ -62,7 +64,7 @@ class HeavyTableSyncWorker @AssistedInject constructor(
                     .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
                     .setInputData(workDataOf(KEY_TABLE to table))
                     .build()
-                wm.enqueueUniqueWork("heavy_sync_$table", ExistingWorkPolicy.KEEP, request)
+                wm.enqueueUniqueWork(uniqueWorkName(table), ExistingWorkPolicy.KEEP, request)
             }
         }
 

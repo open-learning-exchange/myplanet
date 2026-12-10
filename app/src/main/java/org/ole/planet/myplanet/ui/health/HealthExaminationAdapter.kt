@@ -123,7 +123,7 @@ class HealthExaminationAdapter(
         val dialog = AlertDialog.Builder(context, R.style.CustomAlertDialog)
             .setTitle(binding.txtDate.tag as? CharSequence ?: binding.txtDate.text)
             .setView(alertExaminationBinding.root)
-            .setPositiveButton("OK", null).create()
+            .setPositiveButton(R.string.ok, null).create()
         dialog.window?.setBackgroundDrawable(colorMultiSelectGrey.toDrawable())
 
         dialog.setButton(DialogInterface.BUTTON_NEUTRAL, context.getString(R.string.edit)) { _: DialogInterface?, _: Int ->

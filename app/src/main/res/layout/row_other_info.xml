@@ -39,7 +39,7 @@
         <TextView
             android:layout_width="110dp"
             android:layout_height="wrap_content"
-            android:text="Relationship:"
+            android:text="@string/relationship_label"
             android:textColor="@color/daynight_textColor"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -62,7 +62,7 @@
         <TextView
             android:layout_width="110dp"
             android:layout_height="wrap_content"
-            android:text="Phone No.:"
+            android:text="@string/phone_no_label"
             android:textColor="@color/daynight_textColor"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -84,7 +84,7 @@
         <TextView
             android:layout_width="110dp"
             android:layout_height="wrap_content"
-            android:text="Email:"
+            android:text="@string/email_label"
             android:textColor="@color/daynight_textColor"
             android:textSize="13sp"
             android:textStyle="bold" />

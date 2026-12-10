@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.base.BaseBindingFragment
 import org.ole.planet.myplanet.base.BaseRecyclerFragment.Companion.showNoData
 import org.ole.planet.myplanet.databinding.FragmentMySubmissionBinding
@@ -92,10 +93,10 @@ class SubmissionsFragment : BaseBindingFragment<FragmentMySubmissionBinding>(Fra
             binding.llSearch.visibility = View.VISIBLE
             binding.title.visibility = View.VISIBLE
             if (binding.rbSurvey.isChecked || type == "survey") {
-                binding.tvFragmentInfo.text = "mySurveys"
+                binding.tvFragmentInfo.setText(R.string.my_survey)
                 showNoData(binding.tvMessage, itemCount, "survey_submission")
             } else {
-                binding.tvFragmentInfo.text = "mySubmissions"
+                binding.tvFragmentInfo.setText(R.string.submission)
                 showNoData(binding.tvMessage, itemCount, "exam_submission")
             }
 
