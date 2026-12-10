@@ -1,6 +1,7 @@
 package org.ole.planet.myplanet.utils
 
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import android.view.View
@@ -44,6 +45,13 @@ object EdgeToEdgeUtils {
             view.setPadding(insets.left, insets.top, insets.right, bottom)
             statusBarStrip?.let {
                 it.setLayerHeight(STRIP_LAYER, insets.top)
+                it.setLayerWidth(LEFT_SIDE_LAYER, insets.left)
+                it.setLayerInsetBottom(LEFT_SIDE_LAYER, insets.bottom)
+                it.setLayerWidth(RIGHT_SIDE_LAYER, insets.right)
+                it.setLayerInsetBottom(RIGHT_SIDE_LAYER, insets.bottom)
+                val bounds = Rect(it.bounds)
+                it.setBounds(0, 0, 0, 0)
+                it.bounds = bounds
                 it.invalidateSelf()
             }
             WindowInsetsCompat.CONSUMED
@@ -67,12 +75,18 @@ object EdgeToEdgeUtils {
     }
 
     private const val STRIP_LAYER = 1
+    private const val LEFT_SIDE_LAYER = 2
+    private const val RIGHT_SIDE_LAYER = 3
 
     private fun paintStatusBarStrip(rootView: View, color: Int): LayerDrawable {
         val base = rootView.background ?: Color.TRANSPARENT.toDrawable()
-        return LayerDrawable(arrayOf(base, color.toDrawable())).apply {
+        return LayerDrawable(arrayOf(base, color.toDrawable(), color.toDrawable(), color.toDrawable())).apply {
             setLayerGravity(STRIP_LAYER, Gravity.TOP or Gravity.FILL_HORIZONTAL)
             setLayerHeight(STRIP_LAYER, 0)
+            setLayerGravity(LEFT_SIDE_LAYER, Gravity.START or Gravity.FILL_VERTICAL)
+            setLayerWidth(LEFT_SIDE_LAYER, 0)
+            setLayerGravity(RIGHT_SIDE_LAYER, Gravity.END or Gravity.FILL_VERTICAL)
+            setLayerWidth(RIGHT_SIDE_LAYER, 0)
             rootView.background = this
         }
     }
