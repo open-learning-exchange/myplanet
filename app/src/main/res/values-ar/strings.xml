@@ -1212,30 +1212,30 @@
     <string name="reminder_surveys_to_complete">تذكير: لديك %1$d %2$s للإكمال</string>
 
     <plurals name="minutes">
-        <item quantity="zero">صفر دقائق</item>
-        <item quantity="one">دقيقة واحدة</item>
+        <item quantity="zero">دقائق</item>
+        <item quantity="one">دقيقة</item>
         <item quantity="two">دقيقتان</item>
-        <item quantity="few">%d دقائق</item>
-        <item quantity="many">%d دقيقة</item>
-        <item quantity="other">%d دقيقة</item>
+        <item quantity="few">دقائق</item>
+        <item quantity="many">دقيقة</item>
+        <item quantity="other">دقيقة</item>
     </plurals>
 
     <plurals name="hours">
-        <item quantity="zero">صفر ساعات</item>
-        <item quantity="one">ساعة واحدة</item>
+        <item quantity="zero">ساعات</item>
+        <item quantity="one">ساعة</item>
         <item quantity="two">ساعتان</item>
-        <item quantity="few">%d ساعات</item>
-        <item quantity="many">%d ساعة</item>
-        <item quantity="other">%d ساعة</item>
+        <item quantity="few">ساعات</item>
+        <item quantity="many">ساعة</item>
+        <item quantity="other">ساعة</item>
     </plurals>
 
     <plurals name="days">
-        <item quantity="zero">صفر أيام</item>
-        <item quantity="one">يوم واحد</item>
+        <item quantity="zero">أيام</item>
+        <item quantity="one">يوم</item>
         <item quantity="two">يومان</item>
-        <item quantity="few">%d أيام</item>
-        <item quantity="many">%d يومًا</item>
-        <item quantity="other">%d يوم</item>
+        <item quantity="few">أيام</item>
+        <item quantity="many">يومًا</item>
+        <item quantity="other">يوم</item>
     </plurals>
 
     <string name="your_health_data_will_appear_here_as_you_continue_tracking_it">ستظهر بيانات صحتك هنا مع استمرارك في تتبعها</string>
