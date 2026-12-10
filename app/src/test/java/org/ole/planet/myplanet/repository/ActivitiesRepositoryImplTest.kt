@@ -655,6 +655,21 @@ class ActivitiesRepositoryImplTest {
     }
 
     @Test
+    fun `uploadActivities leaves a login pending when the server copy was edited since the first send`() = testScope.runTest {
+        val login = OfflineActivity().apply { id = "local-login"; userId = "user1"; userName = "john"; type = "login"; loginTime = 1000L }
+        coEvery { offlineActivityDao.getPendingLoginUploads() } returns listOf(login)
+        coEvery { offlineActivityDao.getByIds(listOf("local-login")) } returns listOf(login)
+        coEvery { apiInterface.postDoc(any(), any(), any(), any()) } returns
+            retrofit2.Response.error(409, "".toResponseBody(null))
+        coEvery { apiInterface.getJsonObject(any(), match { it.endsWith("/login_activities/local-login") }) } returns
+            retrofit2.Response.success(buildJsonObject { put("_id", "local-login"); put("_rev", "2-edited") })
+
+        repository.uploadActivities()
+
+        coVerify(exactly = 0) { apiInterface.putDoc(any(), any(), any(), any()) }
+    }
+
+    @Test
     fun `uploadMyPlanetActivities posts activities and usage stats when existing doc found`() = testScope.runTest {
         val usageStatsManager = mockk<android.app.usage.UsageStatsManager>(relaxed = true)
         every { context.getSystemService(Context.USAGE_STATS_SERVICE) } returns usageStatsManager

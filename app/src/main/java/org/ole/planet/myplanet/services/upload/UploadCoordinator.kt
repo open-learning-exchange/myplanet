@@ -228,8 +228,9 @@ class UploadCoordinator @Inject constructor(
         baseUrl: String,
         semaphore: Semaphore
     ): BatchItemResult {
-        val merge = (if (preparedItem.ownsDocId) { local: JsonObject, _: JsonObject -> local } else config.mergeConflict)
-            ?: return conflictError(preparedItem, "Conflict (409): server holds a newer revision; left pending")
+        if (!preparedItem.ownsDocId && config.mergeConflict == null) {
+            return conflictError(preparedItem, "Conflict (409): server holds a newer revision; left pending")
+        }
         val docId = preparedItem.dbId?.takeIf { it.isNotEmpty() }
             ?: getString("_id", preparedItem.serialized).ifEmpty { preparedItem.localId }
         val docUrl = "$baseUrl/${config.endpoint}/$docId"
@@ -241,6 +242,8 @@ class UploadCoordinator @Inject constructor(
                 return conflictError(preparedItem, "Document exists (409) but couldn't fetch revision")
             }
 
+            val merge = (if (preparedItem.ownsDocId && serverRev.startsWith("1-")) { local: JsonObject, _: JsonObject -> local } else config.mergeConflict)
+                ?: return conflictError(preparedItem, "Conflict (409): server copy was edited since our first send; left pending")
             val merged = merge(preparedItem.serialized.deepCopy(), serverDoc.deepCopy())
                 ?: return conflictError(preparedItem, "Conflict (409): local and server copies can't be merged; left pending")
             merged.addProperty("_id", docId)

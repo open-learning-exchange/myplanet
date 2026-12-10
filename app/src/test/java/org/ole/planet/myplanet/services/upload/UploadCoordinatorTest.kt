@@ -719,6 +719,49 @@ class UploadCoordinatorTest {
     }
 
     @Test
+    fun `clientDocId leaves the item pending when the server doc was edited since the first send`() = runTest {
+        uploadCoordinator = UploadCoordinator(uploadRepository, retryQueue, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        coEvery { uploadRepository.postUpload(any(), any()) } returns errorResponse(409)
+        coEvery { uploadRepository.fetchExistingDoc("http://mock.url/courses_progress/local-1") } returns Response.success(
+            JsonObject().apply {
+                addProperty("_id", "local-1")
+                addProperty("_rev", "2-graded")
+                addProperty("grade", 90)
+            }
+        )
+
+        val result = uploadCoordinator.uploadRoom(clientIdConfig(listOf(TestRoomItem("local-1", null))) { JsonObject() })
+
+        assertTrue(result is UploadResult.Failure)
+        assertEquals(409, (result as UploadResult.Failure).errors.single().httpCode)
+        coVerify(exactly = 0) { uploadRepository.putUpload(any(), any()) }
+    }
+
+    @Test
+    fun `clientDocId falls back to mergeConflict when the server doc was edited since the first send`() = runTest {
+        uploadCoordinator = UploadCoordinator(uploadRepository, retryQueue, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
+        coEvery { uploadRepository.postUpload(any(), any()) } returns errorResponse(409)
+        coEvery { uploadRepository.fetchExistingDoc("http://mock.url/courses_progress/local-1") } returns Response.success(
+            JsonObject().apply {
+                addProperty("_id", "local-1")
+                addProperty("_rev", "2-graded")
+                addProperty("grade", 90)
+            }
+        )
+        val sent = slot<JsonObject>()
+        coEvery { uploadRepository.putUpload("http://mock.url/courses_progress/local-1", capture(sent)) } returns successResponse("local-1", "3-c")
+
+        val result = uploadCoordinator.uploadRoom(
+            clientIdConfig(listOf(TestRoomItem("local-1", null))) { JsonObject().apply { addProperty("grade", 0) } }
+                .copy(mergeConflict = { _, server -> server })
+        )
+
+        assertTrue(result is UploadResult.Success)
+        assertEquals("2-graded", sent.captured.get("_rev").asString)
+        assertEquals("The server's grade survives", 90, sent.captured.get("grade").asInt)
+    }
+
+    @Test
     fun `clientDocId leaves updates to existing docs untouched`() = runTest {
         uploadCoordinator = UploadCoordinator(uploadRepository, retryQueue, TestDispatcherProvider(StandardTestDispatcher(testScheduler)))
         val sent = slot<JsonObject>()
