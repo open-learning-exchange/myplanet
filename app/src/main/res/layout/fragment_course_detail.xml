@@ -89,6 +89,14 @@
                                 android:isIndicator="true"
                                 android:progressTint="@color/daynight_textColor"
                                 android:progressBackgroundTint="@color/empty_rating" />
+                            <TextView
+                                android:id="@+id/your_rating_label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:text="@string/your_rating"
+                                android:textColor="@color/daynight_textColor"
+                                android:visibility="gone" />
                         </LinearLayout>
 
                         <LinearLayout

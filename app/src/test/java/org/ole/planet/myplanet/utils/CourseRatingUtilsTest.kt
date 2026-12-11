@@ -1,6 +1,7 @@
 package org.ole.planet.myplanet.utils
 
 import android.content.Context
+import android.view.View
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatRatingBar
 import com.google.gson.JsonObject
@@ -61,6 +62,12 @@ class CourseRatingUtilsTest {
         assertEquals("4.50", display.averageText)
         assertEquals(100, display.totalRatings)
         assertEquals(3.0f, display.barRating)
+        assertEquals(true, display.barShowsUserRating)
+    }
+
+    @Test
+    fun computeRatingDisplay_withoutUserRating_barIsNotTheUsersOwn() {
+        assertEquals(false, CourseRatingUtils.computeRatingDisplay(4.5f, 100, null).barShowsUserRating)
     }
 
     @Test
@@ -160,5 +167,23 @@ class CourseRatingUtilsTest {
         verify { average.text = "4.20" }
         verify { ratingCount.text = "50 ratings" }
         verify { ratingBar.rating = 5.0f }
+    }
+
+    @Test
+    fun showRating_labelsTheStarsOnlyWhenTheyAreTheUsersOwnRating() {
+        val context: Context = mockk(relaxed = true)
+        val ratingBar: AppCompatRatingBar = mockk(relaxed = true)
+        val ownLabel: View = mockk(relaxed = true)
+        val averageOnlyLabel: View = mockk(relaxed = true)
+
+        CourseRatingUtils.showRating(
+            context, RatingSummary(null, 2.5f, 2, 4), null, null, ratingBar, null, ownLabel
+        )
+        CourseRatingUtils.showRating(
+            context, RatingSummary(null, 2.5f, 2, null), null, null, ratingBar, null, averageOnlyLabel
+        )
+
+        verify { ownLabel.visibility = View.VISIBLE }
+        verify { averageOnlyLabel.visibility = View.GONE }
     }
 }
