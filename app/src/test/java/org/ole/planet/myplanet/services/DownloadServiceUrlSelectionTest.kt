@@ -4,8 +4,10 @@ import android.content.SharedPreferences
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -144,5 +146,22 @@ class DownloadServiceUrlSelectionTest {
             "https://clone.planet.gt/db/resources/abc/post.jpg",
             DownloadService.alternativeDownloadUrl("https://clone.planet.gt/db", "/resources/abc/post.jpg", "")
         )
+    }
+
+    @Test
+    fun `isSyncOwned tells sync-queued urls from user-queued ones sharing the same queue`() {
+        val syncUrl = "http://example.com/team/img_4519.jpg"
+        val userUrl = "http://example.com/resources/math-game.html"
+        every { mockPreferences.getStringSet(DownloadService.SYNC_DOWNLOADS_KEY, emptySet()) } returns setOf(syncUrl)
+
+        assertTrue(DownloadService.isSyncOwned(mockPreferences, syncUrl))
+        assertFalse(DownloadService.isSyncOwned(mockPreferences, userUrl))
+    }
+
+    @Test
+    fun `isSyncOwned is false when nothing was queued by sync`() {
+        every { mockPreferences.getStringSet(DownloadService.SYNC_DOWNLOADS_KEY, emptySet()) } returns null
+
+        assertFalse(DownloadService.isSyncOwned(mockPreferences, "http://example.com/file1"))
     }
 }

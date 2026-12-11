@@ -130,8 +130,7 @@ class DownloadService : Service() {
         val initialNotification = DownloadUtils.buildInitialNotification(this)
         startForeground(ONGOING_NOTIFICATION_ID, initialNotification)
 
-        fromSync = intent?.getBooleanExtra("fromSync", false) == true
-        Log.d(TAG, "onStartCommand: fromSync=$fromSync queueRunning=$isQueueRunning")
+        Log.d(TAG, "onStartCommand: fromSync=${intent?.getBooleanExtra("fromSync", false)} queueRunning=$isQueueRunning")
 
         if (!isQueueRunning) {
             isQueueRunning = true
@@ -172,6 +171,7 @@ class DownloadService : Service() {
             Log.d(TAG, "processDownloadQueue: [${sessionTotalCount}] ${nextUrl.url.substringAfterLast('/')} priority=${nextUrl.isPriority} remaining=$cachedRemainingCount")
 
             isCurrentDownloadPriority = nextUrl.isPriority
+            fromSync = isSyncOwned(preferences, nextUrl.url)
             updateNotificationForBatchDownload()
             val succeeded = initDownload(nextUrl.url, fromSync)
             Log.d(TAG, "processDownloadQueue: [${sessionTotalCount}] succeeded=$succeeded completed=$sessionCompletedCount")
@@ -713,6 +713,10 @@ class DownloadService : Service() {
         @VisibleForTesting
         internal fun completionHadErrors(completed: Int, total: Int): Boolean? =
             if (total > 0) completed < total else null
+        
+        @VisibleForTesting
+        internal fun isSyncOwned(preferences: SharedPreferences, url: String): Boolean =
+            preferences.getStringSet(SYNC_DOWNLOADS_KEY, emptySet())?.contains(url) == true
 
         @VisibleForTesting
         internal fun getNextUrl(
