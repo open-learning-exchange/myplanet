@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.widget.NumberPicker
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import java.time.Instant
 import java.time.LocalDate
@@ -63,6 +64,8 @@ object BirthDatePicker {
             .setNegativeButton(R.string.txt_cancel, null)
             .show()
         val set = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+
+        set.setTextColor(ContextCompat.getColorStateList(context, R.color.dialog_button_text_color))
         set.isEnabled = saved != null
         val chosen = { set.isEnabled = true }
 
