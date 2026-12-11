@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,5 +73,18 @@ class BirthDatePickerDialogTest {
         assertEquals(1990, dialog.findViewById<NumberPicker>(R.id.np_year)!!.value)
         assertEquals(5, dialog.findViewById<NumberPicker>(R.id.np_month)!!.value)
         assertEquals(12, dialog.findViewById<NumberPicker>(R.id.np_day)!!.value)
+    }
+
+    @Test
+    fun `Set looks faded while it is off and full colour once a wheel moves`() {
+        val dialog = open(null)
+        val set = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        val cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+
+        assertNotEquals(cancel.currentTextColor, set.currentTextColor)
+
+        dialog.findViewById<NumberPicker>(R.id.np_year)!!.userStep()
+
+        assertEquals(cancel.currentTextColor, set.currentTextColor)
     }
 }
