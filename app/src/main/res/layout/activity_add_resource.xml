@@ -72,6 +72,14 @@
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
+            <include
+                android:id="@+id/markdown_toolbar"
+                layout="@layout/layout_markdown_toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="@dimen/padding_normal"
+                android:paddingEnd="@dimen/padding_normal" />
+
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

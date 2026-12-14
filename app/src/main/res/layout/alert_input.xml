@@ -27,6 +27,12 @@
             android:layout_marginStart="8dp" />
     </LinearLayout>
 
+    <include
+        android:id="@+id/markdown_toolbar"
+        layout="@layout/layout_markdown_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tl_input"
         android:layout_width="match_parent"
