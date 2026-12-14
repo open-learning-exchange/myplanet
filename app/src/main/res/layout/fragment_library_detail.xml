@@ -168,6 +168,27 @@
                             </LinearLayout>
 
                             <LinearLayout
+                                android:id="@+id/llDescription"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    style="@style/HeaderText"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/description_colon"
+                                    android:textColor="@color/daynight_textColor"/>
+                                <TextView
+                                    android:id="@+id/tv_description"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:padding="@dimen/padding_normal"
+                                    android:textColor="@color/daynight_textColor"
+                                    android:textIsSelectable="true" />
+                            </LinearLayout>
+
+                            <LinearLayout
                                 android:id="@+id/llAuthor"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content">
@@ -256,6 +277,25 @@
                                     android:textColor="@color/daynight_textColor"/>
                                 <TextView
                                     android:id="@+id/tv_subject"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:padding="@dimen/padding_normal"
+                                    android:textColor="@color/daynight_textColor" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/llLevel"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+
+                                <TextView
+                                    style="@style/HeaderText"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/levels_colon"
+                                    android:textColor="@color/daynight_textColor"/>
+                                <TextView
+                                    android:id="@+id/tv_level"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:padding="@dimen/padding_normal"
