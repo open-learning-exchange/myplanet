@@ -1571,4 +1571,6 @@
     <string name="leave_unfinished_message">अहिले छोड्नुभयो भने यो प्रयास पेश हुने छैन।</string>
     <string name="keep_going">जारी राख्नुहोस्</string>
     <string name="visits_syncing">भ्रमणहरू सिंक हुँदैछन्</string>
+    <string name="crash_recovered_reopened">myPlanet अप्रत्याशित रूपमा बन्द भयो। तपाईंले छोडेको ठाउँमा यसलाई फेरि खोलिएको छ।</string>
+    <string name="crash_recovered_closed">myPlanet पछिल्लो पटक अप्रत्याशित रूपमा बन्द भयो।</string>
 </resources>

@@ -1571,4 +1571,6 @@
     <string name="leave_unfinished_message">Isku daygan lama gudbin doono haddii aad hadda ka tagto.</string>
     <string name="keep_going">Sii wad</string>
     <string name="visits_syncing">Booqashooyinka waa la isku waafajinayaa</string>
+    <string name="crash_recovered_reopened">myPlanet si lama filaan ah ayuu u xirmay. Waxaa dib loogu furay meeshii aad ka joogsatay.</string>
+    <string name="crash_recovered_closed">myPlanet si lama filaan ah ayuu u xirmay markii hore.</string>
 </resources>

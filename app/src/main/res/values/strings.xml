@@ -1593,4 +1593,6 @@
     <string name="leave_unfinished_message">This attempt won\'t be submitted if you leave now.</string>
     <string name="keep_going">Keep going</string>
     <string name="visits_syncing">Syncing visits</string>
+    <string name="crash_recovered_reopened">myPlanet closed unexpectedly. It has been reopened where you left off.</string>
+    <string name="crash_recovered_closed">myPlanet closed unexpectedly last time.</string>
 </resources>

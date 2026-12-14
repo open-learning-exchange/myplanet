@@ -1574,4 +1574,6 @@
     <string name="leave_unfinished_message">Este intento no se enviará si sales ahora.</string>
     <string name="keep_going">Seguir</string>
     <string name="visits_syncing">Sincronizando visitas</string>
+    <string name="crash_recovered_reopened">myPlanet se cerró inesperadamente. Se ha vuelto a abrir donde lo dejaste.</string>
+    <string name="crash_recovered_closed">myPlanet se cerró inesperadamente la última vez.</string>
 </resources>
