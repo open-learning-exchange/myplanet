@@ -86,15 +86,16 @@
                 </com.google.android.material.textfield.TextInputLayout>
             </com.google.android.flexbox.FlexboxLayout>
 
-            <LinearLayout
+            <com.google.android.flexbox.FlexboxLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                app:flexWrap="wrap">
 
                 <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    app:layout_flexGrow="1"
+                    app:layout_minWidth="140dp"
                     android:padding="@dimen/padding_small"
                     android:textColorHint="@color/hint_color">
 
@@ -110,9 +111,10 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    app:layout_flexGrow="1"
+                    app:layout_minWidth="140dp"
                     android:padding="@dimen/padding_small"
                     android:textColorHint="@color/hint_color">
 
@@ -128,9 +130,10 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    app:layout_flexGrow="1"
+                    app:layout_minWidth="140dp"
                     android:padding="@dimen/padding_small"
                     android:textColorHint="@color/hint_color">
 
@@ -144,9 +147,10 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    app:layout_flexGrow="1"
+                    app:layout_minWidth="140dp"
                     android:padding="@dimen/padding_small"
                     android:textColorHint="@color/hint_color">
 
@@ -158,7 +162,7 @@
                         android:textColor="@color/daynight_textColor"
                         android:backgroundTint="@color/daynight_textColor" />
                 </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
+            </com.google.android.flexbox.FlexboxLayout>
 
             <TextView
                 android:id="@+id/lblCondition"
