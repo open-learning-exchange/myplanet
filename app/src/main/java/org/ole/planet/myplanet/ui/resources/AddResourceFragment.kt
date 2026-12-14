@@ -45,7 +45,9 @@ import org.ole.planet.myplanet.base.BaseBindingBottomSheetFragment
 import org.ole.planet.myplanet.callback.OnAudioRecordListener
 import org.ole.planet.myplanet.databinding.AlertSoundRecorderBinding
 import org.ole.planet.myplanet.databinding.FragmentAddResourceBinding
+import org.ole.planet.myplanet.databinding.LayoutMarkdownToolbarBinding
 import org.ole.planet.myplanet.services.AudioRecorder
+import org.ole.planet.myplanet.ui.components.MarkdownToolbar
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.Utilities
@@ -337,6 +339,7 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
             val v = LayoutInflater.from(context).inflate(R.layout.alert_my_personal, null)
             val etTitle = v.findViewById<EditText>(R.id.et_title)
             val etDesc = v.findViewById<EditText>(R.id.et_description)
+            MarkdownToolbar.attach(LayoutMarkdownToolbarBinding.bind(v.findViewById(R.id.markdown_toolbar)), etDesc)
             etTitle.setOnFocusChangeListener { _, hasFocus ->
                 if (hasFocus) {
                     etTitle.error = null
