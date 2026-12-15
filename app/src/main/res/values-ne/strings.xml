@@ -1571,4 +1571,7 @@
     <string name="leave_unfinished_message">अहिले छोड्नुभयो भने यो प्रयास पेश हुने छैन।</string>
     <string name="keep_going">जारी राख्नुहोस्</string>
     <string name="visits_syncing">भ्रमणहरू सिंक हुँदैछन्</string>
+    <string name="remove_from_mylib">मेरो पुस्तकालयबाट हटाउनुहोस्</string>
+    <string name="resource_type_colon">स्रोत प्रकार:</string>
+    <string name="size_colon">आकार:</string>
 </resources>

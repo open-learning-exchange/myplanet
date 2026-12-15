@@ -71,9 +71,9 @@
                         android:layout_height="@dimen/_50dp"
                         android:layout_gravity="center_vertical"
                         android:background="@drawable/buttonyellow"
-                        android:contentDescription="@string/remove"
-                        android:src="@drawable/baseline_close_24"
-                        android:text="@string/remove"
+                        android:contentDescription="@string/remove_from_mylib"
+                        android:src="@drawable/ic_remove_library"
+                        android:text="@string/remove_from_mylib"
                         app:tint="@color/md_black_1000" />
                 </LinearLayout>
 
@@ -225,6 +225,25 @@
                             </LinearLayout>
 
                             <LinearLayout
+                                android:id="@+id/llSize"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+
+                                <TextView
+                                    style="@style/HeaderText"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/size_colon"
+                                    android:textColor="@color/daynight_textColor" />
+                                <TextView
+                                    android:id="@+id/tv_size"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:padding="@dimen/padding_normal"
+                                    android:textColor="@color/daynight_textColor" />
+                            </LinearLayout>
+
+                            <LinearLayout
                                 android:id="@+id/llLanguage"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content">
@@ -309,7 +328,7 @@
                                     style="@style/HeaderText"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/type"
+                                    android:text="@string/resource_type_colon"
                                     android:textColor="@color/daynight_textColor" />
                                 <TextView
                                     android:id="@+id/tv_type"

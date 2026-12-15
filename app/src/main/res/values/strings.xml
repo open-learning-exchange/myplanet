@@ -1593,4 +1593,7 @@
     <string name="leave_unfinished_message">This attempt won\'t be submitted if you leave now.</string>
     <string name="keep_going">Keep going</string>
     <string name="visits_syncing">Syncing visits</string>
+    <string name="remove_from_mylib">Remove From myLibrary</string>
+    <string name="resource_type_colon">Resource type:</string>
+    <string name="size_colon">Size:</string>
 </resources>

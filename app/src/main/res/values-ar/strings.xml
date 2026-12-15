@@ -1599,4 +1599,7 @@
     <string name="leave_unfinished_message">لن يتم إرسال هذه المحاولة إذا غادرت الآن.</string>
     <string name="keep_going">متابعة</string>
     <string name="visits_syncing">جارٍ مزامنة الزيارات</string>
+    <string name="remove_from_mylib">إزالة من مكتبتي</string>
+    <string name="resource_type_colon">نوع المورد:</string>
+    <string name="size_colon">الحجم:</string>
 </resources>

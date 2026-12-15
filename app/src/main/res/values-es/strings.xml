@@ -1574,4 +1574,7 @@
     <string name="leave_unfinished_message">Este intento no se enviará si sales ahora.</string>
     <string name="keep_going">Seguir</string>
     <string name="visits_syncing">Sincronizando visitas</string>
+    <string name="remove_from_mylib">Quitar de miBiblioteca</string>
+    <string name="resource_type_colon">Tipo de recurso:</string>
+    <string name="size_colon">Tamaño:</string>
 </resources>

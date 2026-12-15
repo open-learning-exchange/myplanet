@@ -1578,4 +1578,7 @@
     <string name="leave_unfinished_message">Cette tentative ne sera pas envoyée si vous quittez maintenant.</string>
     <string name="keep_going">Continuer</string>
     <string name="visits_syncing">Synchronisation des visites</string>
+    <string name="remove_from_mylib">Retirer de ma bibliothèque</string>
+    <string name="resource_type_colon">Type de ressource :</string>
+    <string name="size_colon">Taille :</string>
 </resources>
