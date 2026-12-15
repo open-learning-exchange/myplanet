@@ -44,6 +44,36 @@ class MarkdownFormatterTest {
     }
 
     @Test
+    fun formatLines_cursorMidLineFormatsWholeLine() {
+        val text = "buy milk"
+        val edit = MarkdownFormatter.formatLines(text, 4, 4, "text", MarkdownFormatter::bullet)
+        assertEquals(MarkdownFormatter.Edit(0, 8, "- buy milk", 10), edit)
+    }
+
+    @Test
+    fun formatLines_selectionStartingMidLineExpandsToLineBounds() {
+        val text = "top\nbuy milk\neggs and ham\nbottom"
+        val start = text.indexOf("milk")
+        val end = text.indexOf("and")
+        val edit = MarkdownFormatter.formatLines(text, start, end, "text", MarkdownFormatter::bullet)
+        assertEquals(MarkdownFormatter.Edit(4, 25, "- buy milk\n- eggs and ham", 29), edit)
+    }
+
+    @Test
+    fun formatLines_selectionEndingAfterNewlineLeavesNextLineAlone() {
+        val text = "a\nb\nc"
+        val edit = MarkdownFormatter.formatLines(text, 0, 4, "text", MarkdownFormatter::numbered)
+        assertEquals(MarkdownFormatter.Edit(0, 3, "1. a\n2. b", 9), edit)
+    }
+
+    @Test
+    fun formatLines_cursorOnEmptyLineInsertsMarker() {
+        val text = "a\n\nc"
+        val edit = MarkdownFormatter.formatLines(text, 2, 2, "text", MarkdownFormatter::quote)
+        assertEquals(MarkdownFormatter.Edit(2, 2, "> ", 4), edit)
+    }
+
+    @Test
     fun link_buildsMarkdownLink() {
         assertEquals("[OLE](https://ole.org)", MarkdownFormatter.link("OLE", "https://ole.org"))
     }

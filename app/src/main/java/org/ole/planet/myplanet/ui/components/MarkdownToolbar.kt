@@ -35,10 +35,7 @@ object MarkdownToolbar {
 
     private fun applyToLines(editText: EditText, format: (String, String) -> String) {
         val placeholder = editText.context.getString(R.string.markdown_placeholder)
-        apply(editText) { text, s, e ->
-            val formatted = format(text.subSequence(s, e).toString(), placeholder)
-            MarkdownFormatter.Edit(s, e, formatted, s + formatted.length)
-        }
+        apply(editText) { text, s, e -> MarkdownFormatter.formatLines(text, s, e, placeholder, format) }
     }
 
     private fun showLinkDialog(editText: EditText) {
@@ -119,6 +116,21 @@ object MarkdownFormatter {
         val level = if (hashes == 0) 1 else (hashes % MAX_HEADING_LEVEL) + 1
         val replacement = "#".repeat(level) + " "
         return Edit(lineStart, prefixEnd, replacement, lineStart + replacement.length)
+    }
+
+    fun formatLines(
+        text: CharSequence,
+        start: Int,
+        end: Int,
+        placeholder: String,
+        format: (String, String) -> String
+    ): Edit {
+        val lineStart = text.lastIndexOf('\n', start - 1).let { if (it < 0) 0 else it + 1 }
+        val lastLineEnd = if (end > start && text[end - 1] == '\n') end - 1 else end
+        val lineEnd = text.indexOf('\n', lastLineEnd).let { if (it < 0) text.length else it }
+            .coerceAtLeast(lineStart)
+        val formatted = format(text.subSequence(lineStart, lineEnd).toString(), placeholder)
+        return Edit(lineStart, lineEnd, formatted, lineStart + formatted.length)
     }
 
     fun bullet(selection: String, placeholder: String): String =
