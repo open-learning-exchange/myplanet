@@ -408,6 +408,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     }
 
     override fun startExam(question: ExamQuestion?) {
+        activity?.let { hideSoftKeyboard(it) }
         binding.tvQuestionCount.text = getString(R.string.Q, currentIndex + 1, questions?.size)
         binding.progressBar.max = questions?.size ?: 1
         binding.progressBar.progress = currentIndex + 1
