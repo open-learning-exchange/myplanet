@@ -26,6 +26,7 @@ import org.ole.planet.myplanet.callback.OnHomeItemClickListener
 import org.ole.planet.myplanet.databinding.FragmentCalendarBinding
 import org.ole.planet.myplanet.model.Meetup
 import org.ole.planet.myplanet.ui.events.EventsAdapter
+import org.ole.planet.myplanet.utils.collapseHeaderSpacing
 import org.ole.planet.myplanet.utils.collectWhenStarted
 
 @AndroidEntryPoint
@@ -42,6 +43,7 @@ class CalendarFragment : BaseBindingFragment<FragmentCalendarBinding>(FragmentCa
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.calendarView.setDate(Date())
+        binding.calendarView.collapseHeaderSpacing()
 
         collectWhenStarted(viewModel.meetups) { updatedMeetups ->
             val calendarDays = updatedMeetups.map { meetup ->

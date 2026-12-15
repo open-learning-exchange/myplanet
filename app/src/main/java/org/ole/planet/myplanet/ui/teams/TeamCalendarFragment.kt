@@ -42,6 +42,7 @@ import org.ole.planet.myplanet.ui.events.EventsAdapter
 import org.ole.planet.myplanet.utils.TimeUtils
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectWhenStarted
+import org.ole.planet.myplanet.utils.collapseHeaderSpacing
 
 @AndroidEntryPoint
 class TeamCalendarFragment : BaseTeamFragment() {
@@ -258,6 +259,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
         super.onViewCreated(view, savedInstanceState)
         list = mutableListOf()
         calendar = binding.calendarView
+        calendar.collapseHeaderSpacing()
         calendarEventsMap = mutableMapOf()
 
         collectWhenStarted(viewModel.meetups) { meetups ->

@@ -62,4 +62,19 @@ class StringUtilsTest {
         assertEquals("nino", StringUtils.normalizeText("Niño"))
         assertEquals("aeiou", StringUtils.normalizeText("áéíóú"))
     }
+
+    @Test
+    fun capitalizeFirst_uppercasesOnlyTheFirstLetter() {
+        assertEquals("Complete", StringUtils.capitalizeFirst("complete"))
+        assertEquals("Requires grading", StringUtils.capitalizeFirst("requires grading"))
+        assertEquals("Nation", StringUtils.capitalizeFirst("Nation"))
+        assertEquals("", StringUtils.capitalizeFirst(""))
+        assertEquals(null, StringUtils.capitalizeFirst(null))
+    }
+
+    @Test
+    fun collapseSpaces_turnsRunsOfSpacesIntoOne() {
+        assertEquals("December 2026", collapseSpaces("December  2026"))
+        assertEquals("December 2026", collapseSpaces("December 2026"))
+    }
 }
