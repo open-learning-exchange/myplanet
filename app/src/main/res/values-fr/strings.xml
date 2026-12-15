@@ -1578,4 +1578,5 @@
     <string name="leave_unfinished_message">Cette tentative ne sera pas envoyée si vous quittez maintenant.</string>
     <string name="keep_going">Continuer</string>
     <string name="visits_syncing">Synchronisation des visites</string>
+    <string name="examination_is_empty">Saisissez au moins une mesure ou une note avant d’enregistrer</string>
 </resources>

@@ -1571,4 +1571,5 @@
     <string name="leave_unfinished_message">अहिले छोड्नुभयो भने यो प्रयास पेश हुने छैन।</string>
     <string name="keep_going">जारी राख्नुहोस्</string>
     <string name="visits_syncing">भ्रमणहरू सिंक हुँदैछन्</string>
+    <string name="examination_is_empty">सुरक्षित गर्नु अघि कम्तीमा एउटा मापन वा टिप्पणी लेख्नुहोस्</string>
 </resources>

@@ -1599,4 +1599,5 @@
     <string name="leave_unfinished_message">لن يتم إرسال هذه المحاولة إذا غادرت الآن.</string>
     <string name="keep_going">متابعة</string>
     <string name="visits_syncing">جارٍ مزامنة الزيارات</string>
+    <string name="examination_is_empty">أدخل قراءة أو ملاحظة واحدة على الأقل قبل الحفظ</string>
 </resources>
