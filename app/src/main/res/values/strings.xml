@@ -1593,4 +1593,6 @@
     <string name="leave_unfinished_message">This attempt won\'t be submitted if you leave now.</string>
     <string name="keep_going">Keep going</string>
     <string name="visits_syncing">Syncing visits</string>
+    <string name="task_due">Task due</string>
+    <string name="task_due_within_a_day">You have a task in this team due within 24 hours</string>
 </resources>

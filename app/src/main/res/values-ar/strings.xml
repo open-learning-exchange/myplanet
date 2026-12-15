@@ -1599,4 +1599,6 @@
     <string name="leave_unfinished_message">لن يتم إرسال هذه المحاولة إذا غادرت الآن.</string>
     <string name="keep_going">متابعة</string>
     <string name="visits_syncing">جارٍ مزامنة الزيارات</string>
+    <string name="task_due">مهمة مستحقة</string>
+    <string name="task_due_within_a_day">لديك مهمة في هذا الفريق مستحقة خلال 24 ساعة</string>
 </resources>

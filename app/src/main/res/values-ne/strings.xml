@@ -1571,4 +1571,6 @@
     <string name="leave_unfinished_message">अहिले छोड्नुभयो भने यो प्रयास पेश हुने छैन।</string>
     <string name="keep_going">जारी राख्नुहोस्</string>
     <string name="visits_syncing">भ्रमणहरू सिंक हुँदैछन्</string>
+    <string name="task_due">कार्य बाँकी</string>
+    <string name="task_due_within_a_day">यो टोलीमा तपाईंको एउटा कार्य २४ घण्टाभित्र गर्नुपर्ने छ</string>
 </resources>

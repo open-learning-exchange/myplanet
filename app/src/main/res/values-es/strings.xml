@@ -1574,4 +1574,6 @@
     <string name="leave_unfinished_message">Este intento no se enviará si sales ahora.</string>
     <string name="keep_going">Seguir</string>
     <string name="visits_syncing">Sincronizando visitas</string>
+    <string name="task_due">Por vencer</string>
+    <string name="task_due_within_a_day">Tienes una tarea en este equipo que vence en menos de 24 horas</string>
 </resources>
