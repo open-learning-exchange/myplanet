@@ -64,6 +64,9 @@ class DownloadService : Service() {
     @Inject
     lateinit var fallbackUrlResolver: FallbackUrlResolver
 
+    @Inject
+    lateinit var storageAlertChecker: StorageAlertChecker
+
     private var data = ByteArray(BUFFER_SIZE)
     private var outputFile: File? = null
     private var notificationBuilder: NotificationCompat.Builder? = null
@@ -162,6 +165,7 @@ class DownloadService : Service() {
                 Log.d(TAG, "processDownloadQueue: queue empty — completed=$sessionCompletedCount total=$sessionTotalCount")
                 completionHadErrors(sessionCompletedCount, sessionTotalCount)?.let { showCompletionNotification(it) }
                 persistProcessedUrls()
+                if (sessionCompletedCount > 0) storageAlertChecker.checkCurrentUser()
                 stopSelf()
                 return
             }

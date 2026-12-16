@@ -60,6 +60,7 @@ class DownloadWorkerTest {
     private lateinit var resourcesRepository: ResourcesRepository
     private lateinit var preferences: SharedPreferences
     private lateinit var fallbackUrlResolver: FallbackUrlResolver
+    private val storageAlertChecker = mockk<StorageAlertChecker>(relaxed = true)
     private lateinit var worker: DownloadWorker
 
     @get:Rule
@@ -100,7 +101,8 @@ class DownloadWorkerTest {
                 dispatcherProvider,
                 resourcesRepository,
                 preferences,
-                fallbackUrlResolver
+                fallbackUrlResolver,
+                storageAlertChecker
             )
         )
         coEvery { worker.setProgress(any()) } returns Unit
@@ -167,6 +169,7 @@ class DownloadWorkerTest {
         val result = worker.doWork()
 
         assertTrue(result is androidx.work.ListenableWorker.Result.Retry)
+        coVerify(exactly = 0) { storageAlertChecker.checkCurrentUser() }
 
         unmockkObject(FileUtils)
     }
@@ -486,6 +489,7 @@ class DownloadWorkerTest {
 
         assertTrue(result is androidx.work.ListenableWorker.Result.Success)
         verify { editor.putStringSet("url_list_key", setOf(failed)) }
+        coVerify(exactly = 1) { storageAlertChecker.checkCurrentUser() }
 
         unmockkObject(FileUtils)
     }
@@ -505,7 +509,7 @@ class DownloadWorkerTest {
         val notificationManager = mockk<NotificationManager>(relaxed = true)
         every { context.getSystemService(Context.NOTIFICATION_SERVICE) } returns notificationManager
         val stoppable = spyk(
-            DownloadWorker(context, workerParams, downloadRepository, broadcastService, dispatcherProvider, resourcesRepository, preferences, fallbackUrlResolver)
+            DownloadWorker(context, workerParams, downloadRepository, broadcastService, dispatcherProvider, resourcesRepository, preferences, fallbackUrlResolver, storageAlertChecker)
         )
         coEvery { stoppable.setForeground(any()) } returns Unit
 
