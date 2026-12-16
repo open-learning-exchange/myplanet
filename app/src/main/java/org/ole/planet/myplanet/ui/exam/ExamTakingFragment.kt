@@ -27,6 +27,7 @@ import com.google.gson.JsonObject
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -34,6 +35,7 @@ import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.base.BaseExamFragment
 import org.ole.planet.myplanet.databinding.FragmentExamTakingBinding
+import org.ole.planet.myplanet.di.ApplicationScope
 import org.ole.planet.myplanet.model.CreateExamSubmissionRequest
 import org.ole.planet.myplanet.model.ExamAnswerData
 import org.ole.planet.myplanet.model.ExamQuestion
@@ -62,6 +64,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     private var isExplicitSubmission = false
     private var isSavingAnswer = false
     private var awaitingResumeChoice = false
+    private var ownedDraftId: String? = null
     private var examTakingTextWatcher: TextWatcher? = null
     private val answerCache = mutableMapOf<String, AnswerData>()
     @Inject
@@ -74,6 +77,9 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     lateinit var surveysRepository: SurveysRepository
     @Inject
     lateinit var dispatcherProvider: DispatcherProvider
+    @Inject
+    @ApplicationScope
+    lateinit var appScope: CoroutineScope
 
     data class AnswerData(
         var singleAnswer: String = "",
@@ -95,16 +101,30 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
             return
         }
         val restoredSubmissionId = savedInstanceState?.getString(KEY_SUBMISSION_ID)
+        ownedDraftId = savedInstanceState?.getString(KEY_OWNED_DRAFT_ID)
         val resumeSubmissionId = restoredSubmissionId ?: sub?.id
         initializeExamData(resumeSubmissionId, restoredSubmissionId)
         setupListeners()
     }
 
     fun isAttemptInProgress(): Boolean = _binding != null && sub != null && !isFinished
+    
+    fun discardAbandonedAttempt() {
+        if (type == "exam") return
+        val draftId = ownedDraftId?.takeIf { it == sub?.id } ?: return
+        appScope.launch(dispatcherProvider.io) {
+            try {
+                submissionsRepository.discardAbandonedSurveyRedo(draftId)
+            } catch (e: Exception) {
+                Log.e(TAG, "discardAbandonedSurveyRedo failed", e)
+            }
+        }
+    }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_SUBMISSION_ID, submissionIdToSave(sub?.id, awaitingResumeChoice))
+        outState.putString(KEY_OWNED_DRAFT_ID, ownedDraftId)
         outState.putInt(KEY_CURRENT_INDEX, currentIndex)
         outState.putBoolean(KEY_FINISHED, isFinished)
     }
@@ -204,6 +224,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                                         user?.id, user?.dob, user?.gender, currentExam, type, if (isTeam) teamId else null
                                     )
                                     sub = submissionsRepository.startExamSession(currentExam.id, parentId, user?.id, request, recreate = isTeam, deleteStale = false)
+                                    ownedDraftId = sub?.id
                                 }
                                 SurveyStart.ASK_RESUME -> {
                                     awaitingResumeChoice = true
@@ -224,6 +245,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                                         sub = submissionsRepository.startExamSession(
                                             currentExam.id, parentId, user?.id, request, recreate = true
                                         )
+                                        ownedDraftId = sub?.id
                                     }
                                 }
                             }
@@ -968,5 +990,6 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         const val KEY_SUBMISSION_ID = "exam_submission_id"
         const val KEY_CURRENT_INDEX = "exam_current_index"
         const val KEY_FINISHED = "exam_finished"
+        const val KEY_OWNED_DRAFT_ID = "exam_owned_draft_id"
     }
 }

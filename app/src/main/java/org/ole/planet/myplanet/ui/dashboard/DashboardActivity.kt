@@ -327,29 +327,11 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         headerResult = accountHeader
         createDrawer()
         backStackListener = FragmentManager.OnBackStackChangedListener {
-            val frag = supportFragmentManager.findFragmentById(R.id.fragment_container)
-            val idToSelect = when (frag) {
-                is BellDashboardFragment -> 0L
-                is ResourcesFragment -> {
-                    val isMy = frag.arguments?.getBoolean("isMyCourseLib", false) == true
-                    if (isMy) 1L else 3L
-                }
-                is CoursesFragment -> {
-                    val isMy = frag.arguments?.getBoolean("isMyCourseLib", false) == true
-                    if (isMy) 2L else 4L
-                }
-                is TeamFragment -> {
-                    val isDashboard = frag.arguments?.getBoolean("fromDashboard", false) == true
-                    val isEnterprise = frag.arguments?.getString("type") == "enterprise"
-                    if (isDashboard) 0L else if (isEnterprise) 6L else 5L
-                }
-                is CommunityTabFragment -> 7L
-                is SurveyFragment -> 8L
-                else -> null
-            }
-            idToSelect?.let { result?.setSelection(it, false) }
+            selectDrawerItemForShownFragment()
             syncTopTab()
         }
+        
+        selectDrawerItemForShownFragment()
         backStackListener?.let { supportFragmentManager.addOnBackStackChangedListener(it) }
         result?.actionBarDrawerToggle?.isDrawerIndicatorEnabled = true
         dl = result?.drawerLayout
@@ -927,6 +909,30 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             }
             return header
         }
+
+    private fun selectDrawerItemForShownFragment() {
+        val frag = supportFragmentManager.findFragmentById(R.id.fragment_container)
+        val idToSelect = when (frag) {
+            is BellDashboardFragment -> 0L
+            is ResourcesFragment -> {
+                val isMy = frag.arguments?.getBoolean("isMyCourseLib", false) == true
+                if (isMy) 1L else 3L
+            }
+            is CoursesFragment -> {
+                val isMy = frag.arguments?.getBoolean("isMyCourseLib", false) == true
+                if (isMy) 2L else 4L
+            }
+            is TeamFragment -> {
+                val isDashboard = frag.arguments?.getBoolean("fromDashboard", false) == true
+                val isEnterprise = frag.arguments?.getString("type") == "enterprise"
+                if (isDashboard) 0L else if (isEnterprise) 6L else 5L
+            }
+            is CommunityTabFragment -> 7L
+            is SurveyFragment -> 8L
+            else -> null
+        }
+        idToSelect?.let { result?.setSelection(it, false) }
+    }
 
     private fun createDrawer() {
         val statusBarHeight = ViewCompat.getRootWindowInsets(binding.root)
