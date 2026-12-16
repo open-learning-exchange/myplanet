@@ -7,8 +7,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import org.ole.planet.myplanet.repository.NotificationsRepository
 import org.ole.planet.myplanet.utils.FileUtils
-
-/** Refreshes a user's low-storage notification from the device's current free space. */
 class StorageAlertChecker @Inject constructor(
     @ApplicationContext private val context: Context,
     private val userSessionManager: UserSessionManager,
@@ -24,8 +22,6 @@ class StorageAlertChecker @Inject constructor(
             Log.w(TAG, "Storage check failed", e)
         }
     }
-
-    /** Runs [check] for the signed-in user, if any — e.g. right after downloads finish. */
     suspend fun checkCurrentUser() {
         val userId = try {
             userSessionManager.getUserModel()?.id

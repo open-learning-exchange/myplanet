@@ -80,8 +80,6 @@ class NotificationsRepositoryImpl @Inject constructor(
             formatMessage = { "$it%" },
             value = availablePercent,
             isHealthy = availableBytes >= warningBytes,
-            // Alert once when storage first runs low; later readings only refresh the number,
-            // so each 1% drop doesn't bring the notification back as unread.
             markUnreadOnChange = false
         )
     }
