@@ -213,6 +213,7 @@
                     android:textColor="@color/daynight_textColor"
                     android:backgroundTint="@color/daynight_textColor" />
             </com.google.android.material.textfield.TextInputLayout>
+
             <TextView
                 android:id="@+id/tv_no_diagnosis_match"
                 android:layout_width="match_parent"
