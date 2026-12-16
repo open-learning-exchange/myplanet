@@ -107,6 +107,30 @@ class TeamResourcesAdapterTest {
     }
 
     @Test
+    fun canRemoveResourcesChangeRebindsShownRows() {
+        adapter.canRemoveResources = false
+        adapter.submitList(listOf(MyLibrary().apply { id = "res_1"; title = "Resource 1" }))
+        ShadowLooper.idleMainLooper()
+
+        val changedRanges = mutableListOf<Pair<Int, Int>>()
+        adapter.registerAdapterDataObserver(object : androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeChanged(positionStart: Int, itemCount: Int) {
+                changedRanges.add(positionStart to itemCount)
+            }
+
+            override fun onItemRangeChanged(positionStart: Int, itemCount: Int, payload: Any?) {
+                changedRanges.add(positionStart to itemCount)
+            }
+        })
+
+        adapter.canRemoveResources = true
+        adapter.canRemoveResources = true
+
+        assertTrue(adapter.canRemoveResources)
+        assertEquals(listOf(0 to 1), changedRanges)
+    }
+
+    @Test
     fun testViewHolderJobCancellation() {
         val binding = org.ole.planet.myplanet.databinding.RowTeamResourceBinding.inflate(
             android.view.LayoutInflater.from(context),

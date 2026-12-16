@@ -274,7 +274,7 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
                 REQUEST_CAPTURE_PICTURE, REQUEST_VIDEO_CAPTURE, REQUEST_FILE_SELECTION ->
                     withContext(dispatcherProvider.io) {
                         val destinationDir = if (type == 0) {
-                            context.cacheDir
+                            AddResourceActivity.newStagingDir(context)
                         } else {
                             File(FileUtils.getOlePath(context), "personals/${UUID.randomUUID()}").apply { mkdirs() }
                         }
