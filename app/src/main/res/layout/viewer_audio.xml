@@ -16,7 +16,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:tint="@color/daynight_textColor" />
-
     <ImageView
         android:id="@+id/albumArt"
         android:layout_width="280dp"
