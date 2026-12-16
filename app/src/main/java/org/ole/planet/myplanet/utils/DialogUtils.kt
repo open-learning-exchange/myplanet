@@ -2,13 +2,17 @@ package org.ole.planet.myplanet.utils
 
 import android.app.Activity
 import android.app.AlertDialog as AndroidAlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.annotation.StyleRes
 import androidx.appcompat.app.AlertDialog
@@ -24,6 +28,16 @@ import org.ole.planet.myplanet.ui.sync.SyncActivity
 import org.ole.planet.myplanet.ui.user.LearnerRegistrationActivity
 
 object DialogUtils {
+    fun Dialog.fitAboveKeyboard() {
+        val window = window ?: return
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.attributes = window.attributes.apply {
+                fitInsetsTypes = fitInsetsTypes or WindowInsets.Type.ime()
+            }
+        }
+    }
+
     fun getProgressDialog(context: Context): CustomProgressDialog {
         val prgDialog = CustomProgressDialog(context)
         prgDialog.setTitle(context.getString(R.string.downloading_file))

@@ -21,6 +21,7 @@ import org.ole.planet.myplanet.databinding.FragmentPlanBinding
 import org.ole.planet.myplanet.model.MyTeam
 import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.utils.AttachmentReader
+import org.ole.planet.myplanet.utils.DialogUtils.fitAboveKeyboard
 import org.ole.planet.myplanet.utils.TimeUtils.formatDate
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectWhenStarted
@@ -110,6 +111,7 @@ class PlanFragment : BaseTeamFragment() {
                 handleSaveButtonClick(alertCreateTeamBinding, activity, context, team, dialog)
             }
         }
+        dialog.fitAboveKeyboard()
         dialog.show()
     }
 
