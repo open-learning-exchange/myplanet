@@ -21,6 +21,7 @@ interface UploadPipelineConfig<T : Any> {
     val afterUpload: (suspend (T, UploadedItem) -> Unit)?
     
     val mergeConflict: ((local: JsonObject, server: JsonObject) -> JsonObject?)?
+    val clientDocId: Boolean
 
     fun shouldFilter(item: T): Boolean = false
 
