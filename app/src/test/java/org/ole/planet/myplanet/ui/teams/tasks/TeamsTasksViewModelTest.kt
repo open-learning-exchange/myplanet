@@ -42,7 +42,7 @@ class TeamsTasksViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = TeamsTasksViewModel(mockTeamsRepository, mockUserRepository, dispatcherProvider, timeProvider)
+        viewModel = TeamsTasksViewModel(mockTeamsRepository, mockUserRepository, timeProvider)
     }
 
     @After
@@ -64,84 +64,93 @@ class TeamsTasksViewModelTest {
         assertNotNull(formattedTime)
     }
 
-    @Test
-    fun `setDeadlineDate correctly updates the calendar year, month, and day`() {
-        viewModel.setDeadlineDate(2025, 5, 15)
+    private fun at(year: Int, month: Int, day: Int, hour: Int, minute: Int, second: Int = 0): Long =
+        Calendar.getInstance().apply { clear(); set(year, month, day, hour, minute, second) }.timeInMillis
 
-        val deadline = viewModel.deadline.value
-        assertNotNull(deadline)
-        assertEquals(2025, deadline?.get(Calendar.YEAR))
-        assertEquals(5, deadline?.get(Calendar.MONTH))
-        assertEquals(15, deadline?.get(Calendar.DAY_OF_MONTH))
+    @Test
+    fun `setDeadline commits the picked date and time at the start of the minute`() {
+        viewModel.setDeadline(2025, 5, 15, 14, 30)
+
+        assertEquals(at(2025, 5, 15, 14, 30), viewModel.deadline.value?.timeInMillis)
     }
 
     @Test
-    fun `setDeadlineTime updates existing calendar if present`() {
-        viewModel.setDeadlineDate(2025, 5, 15)
-        viewModel.setDeadlineTime(14, 30)
+    fun `isDeadlineInPast is true for an earlier time and for the current minute`() {
+        timeProvider.currentTime = at(2026, 11, 9, 18, 33, 20)
 
-        val deadline = viewModel.deadline.value
-        assertNotNull(deadline)
-        assertEquals(2025, deadline?.get(Calendar.YEAR))
-        assertEquals(5, deadline?.get(Calendar.MONTH))
-        assertEquals(15, deadline?.get(Calendar.DAY_OF_MONTH))
-        assertEquals(14, deadline?.get(Calendar.HOUR_OF_DAY))
-        assertEquals(30, deadline?.get(Calendar.MINUTE))
+        assertTrue(viewModel.isDeadlineInPast(2026, 11, 9, 18, 32))
+        assertTrue(viewModel.isDeadlineInPast(2026, 11, 9, 18, 33))
     }
 
     @Test
-    fun `setDeadlineTime falls back to current date if calendar is not present`() {
-        viewModel.setDeadlineTime(14, 30)
+    fun `isDeadlineInPast is false for a later minute and for an earlier hour on a later day`() {
+        timeProvider.currentTime = at(2026, 11, 9, 18, 33, 20)
 
-        val deadline = viewModel.deadline.value
-        assertNotNull(deadline)
-        assertEquals(14, deadline?.get(Calendar.HOUR_OF_DAY))
-        assertEquals(30, deadline?.get(Calendar.MINUTE))
+        assertFalse(viewModel.isDeadlineInPast(2026, 11, 9, 18, 34))
+        assertFalse(viewModel.isDeadlineInPast(2026, 11, 10, 8, 0))
     }
 
     @Test
-    fun `isDeadlineTimeInPast is true for an earlier time on the same day`() {
-        val now = Calendar.getInstance().apply { set(2026, 11, 9, 18, 33, 20) }
-        timeProvider.currentTime = now.timeInMillis
-        viewModel.setDeadlineDate(2026, 11, 9)
+    fun `checking a time leaves the stored deadline unchanged`() {
+        timeProvider.currentTime = at(2026, 11, 9, 18, 33, 20)
+        viewModel.setDeadline(2026, 11, 10, 9, 15)
 
-        assertTrue(viewModel.isDeadlineTimeInPast(18, 32))
+        viewModel.isDeadlineInPast(2026, 11, 9, 7, 0)
+        viewModel.suggestedDeadlineTime(2026, 11, 9)
+
+        assertEquals(at(2026, 11, 10, 9, 15), viewModel.deadline.value?.timeInMillis)
     }
 
     @Test
-    fun `isDeadlineTimeInPast is false for the current minute and later`() {
-        val now = Calendar.getInstance().apply { set(2026, 11, 9, 18, 33, 20) }
-        timeProvider.currentTime = now.timeInMillis
-        viewModel.setDeadlineDate(2026, 11, 9)
+    fun `suggestedDeadlineTime opens an hour ahead today instead of at the current minute`() {
+        timeProvider.currentTime = at(2026, 11, 9, 18, 33, 20)
 
-        assertFalse(viewModel.isDeadlineTimeInPast(18, 33))
-        assertFalse(viewModel.isDeadlineTimeInPast(19, 0))
+        assertEquals(19 to 33, viewModel.suggestedDeadlineTime(2026, 11, 9))
     }
 
     @Test
-    fun `isDeadlineTimeInPast is false for an earlier hour on a later day`() {
-        val now = Calendar.getInstance().apply { set(2026, 11, 9, 18, 33, 20) }
-        timeProvider.currentTime = now.timeInMillis
-        viewModel.setDeadlineDate(2026, 11, 10)
+    fun `suggestedDeadlineTime keeps the deadline's own time while it is still ahead`() {
+        timeProvider.currentTime = at(2026, 11, 9, 18, 33, 20)
+        viewModel.setDeadline(2026, 11, 12, 9, 15)
 
-        assertFalse(viewModel.isDeadlineTimeInPast(8, 0))
+        assertEquals(9 to 15, viewModel.suggestedDeadlineTime(2026, 11, 20))
+        assertEquals(19 to 33, viewModel.suggestedDeadlineTime(2026, 11, 9))
     }
 
     @Test
-    fun `isDeadlineTimeInPast leaves the stored deadline unchanged`() {
-        timeProvider.currentTime = Calendar.getInstance().apply { set(2026, 11, 9, 18, 33, 20) }.timeInMillis
-        viewModel.setDeadlineDate(2026, 11, 10)
-        viewModel.setDeadlineTime(9, 15)
+    fun `suggestedDeadlineTime falls back to the last minute of today late in the evening`() {
+        timeProvider.currentTime = at(2026, 11, 9, 23, 20)
 
-        viewModel.isDeadlineTimeInPast(7, 0)
+        assertEquals(23 to 59, viewModel.suggestedDeadlineTime(2026, 11, 9))
+    }
 
-        assertEquals(9, viewModel.deadline.value?.get(Calendar.HOUR_OF_DAY))
-        assertEquals(15, viewModel.deadline.value?.get(Calendar.MINUTE))
+    @Test
+    fun `isDeadlineSavable rejects a missing or past deadline`() {
+        timeProvider.currentTime = at(2026, 11, 9, 18, 33, 20)
+        assertFalse(viewModel.isDeadlineSavable(null))
+
+        viewModel.setDeadline(2026, 11, 9, 18, 0)
+        assertFalse(viewModel.isDeadlineSavable(null))
+
+        viewModel.setDeadline(2026, 11, 9, 19, 0)
+        assertTrue(viewModel.isDeadlineSavable(null))
+    }
+
+    @Test
+    fun `isDeadlineSavable lets an overdue task keep its untouched deadline but not move to another past one`() {
+        timeProvider.currentTime = at(2026, 11, 9, 18, 33, 20)
+        val original = at(2026, 11, 1, 10, 0)
+
+        viewModel.setDeadline(original)
+        assertTrue(viewModel.isDeadlineSavable(original))
+
+        viewModel.setDeadline(2026, 11, 2, 10, 0)
+        assertFalse(viewModel.isDeadlineSavable(original))
     }
 
     @Test
     fun `clearDeadline resets the state to null`() {
-        viewModel.setDeadlineDate(2025, 5, 15)
+        viewModel.setDeadline(2025, 5, 15, 14, 30)
         assertNotNull(viewModel.deadline.value)
 
         viewModel.clearDeadline()
