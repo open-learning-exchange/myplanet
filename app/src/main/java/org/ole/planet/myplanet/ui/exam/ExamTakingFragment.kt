@@ -374,19 +374,19 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     private fun updateNavButtons() {
         binding.btnBack.visibility = if (currentIndex == 0) View.GONE else View.VISIBLE
         val isLastQuestion = currentIndex == (questions?.size ?: 0) - 1
-        val isCurrentQuestionAnswered = isQuestionAnswered() || isSkippableOtherFollowUp(currentIndex)
+        val isCurrentQuestionAnswered = isQuestionAnswered() || isSkippableFollowUp(currentIndex)
         binding.btnNext.visibility = if (isLastQuestion || !isCurrentQuestionAnswered) View.GONE else View.VISIBLE
         setButtonText()
     }
 
-    private fun isSkippableOtherFollowUp(index: Int): Boolean {
+    private fun isSkippableFollowUp(index: Int): Boolean {
         if (type?.startsWith("survey") != true) return false
         val questionsList = questions ?: return false
         val question = questionsList.getOrNull(index) ?: return false
         val previous = questionsList.getOrNull(index - 1) ?: return false
-        if (!ExamAnswerUtils.isOtherFollowUp(question, previous)) return false
         val previousAnswer = answerCache[previous.id]
-        return !ExamAnswerUtils.isOtherChoiceSelected(
+        return ExamAnswerUtils.isSkippableFollowUp(
+            question,
             previous,
             previousAnswer?.singleAnswer.orEmpty(),
             previousAnswer?.multipleAnswers.orEmpty()
@@ -739,7 +739,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                 }
 
                 saveCurrentAnswer()
-                if (!isQuestionAnswered() && !isSkippableOtherFollowUp(currentIndex)) {
+                if (!isQuestionAnswered() && !isSkippableFollowUp(currentIndex)) {
                     toast(activity, getString(R.string.please_select_write_your_answer_to_continue), Toast.LENGTH_SHORT)
                     return
                 }
@@ -934,7 +934,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         val idx = questionsList.indices.indexOfFirst { index ->
             val question = questionsList[index]
             val cached = answerCache[question.id]
-            if (isSkippableOtherFollowUp(index)) return@indexOfFirst false
+            if (isSkippableFollowUp(index)) return@indexOfFirst false
             when (question.type) {
                 "selectMultiple" -> cached?.multipleAnswers?.isNotEmpty() != true
                 else -> cached?.singleAnswer?.isNotEmpty() != true
