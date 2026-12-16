@@ -51,7 +51,10 @@ abstract class DashboardElementActivity : SyncActivity(), FragmentManager.OnBack
             title = getString(R.string.leave_unfinished_title),
             message = getString(R.string.leave_unfinished_message),
             positiveText = getString(R.string.leave),
-            onPositive = onLeave,
+            onPositive = {
+                current.discardAbandonedAttempt()
+                onLeave()
+            },
             negativeText = getString(R.string.keep_going),
             onNegative = onStay,
         ).setOnCancelListener { onStay() }
