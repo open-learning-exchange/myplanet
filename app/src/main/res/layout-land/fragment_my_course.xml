@@ -24,35 +24,36 @@
                 android:id="@+id/ll_actions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="end"
                 android:background="@color/colorPrimary"
-                android:gravity="end"
                 android:orientation="vertical"
-                android:padding="@dimen/padding_small">
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@color/colorPrimary"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="@dimen/padding_normal">
+                    android:orientation="horizontal">
 
                     <TextView
                         android:id="@+id/tv_fragment_info"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:minHeight="40dp"
                         android:layout_gravity="center_vertical"
-                        android:layout_margin="@dimen/_10dp"
-                        android:layout_weight="1"
-                        android:gravity="center_vertical"
-                        android:padding="@dimen/padding_normal"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:paddingStart="@dimen/padding_normal"
+                        android:paddingEnd="@dimen/padding_normal"
                         android:text="@string/txt_myCourses"
                         android:textColor="@color/md_white_1000"
                         android:textSize="@dimen/text_size_large"
-                        android:textStyle="bold"
-                        android:minWidth="150dp" />
+                        android:textStyle="bold" />
+                    <include
+                        android:id="@+id/layout_search"
+                        layout="@layout/layout_search_pill"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1" />
                     <include
                         layout="@layout/view_grid_list_toggle" />
                     <Button
@@ -117,49 +118,131 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:background="@color/secondary_bg">
+                android:background="@color/secondary_bg"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <CheckBox
                     android:id="@+id/selectAllCourse"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10.5dp"
-                    android:layout_gravity="center"
-                    android:padding="8dp"
-                    android:layout_weight="1"
+                    android:layout_marginStart="@dimen/padding_normal"
+                    android:buttonTint="@color/daynight_textColor"
                     android:text="@string/select_all"
                     android:textColor="@color/daynight_textColor"
                     android:textSize="@dimen/text_size_mid"
-                    android:buttonTint="@color/daynight_textColor"
-                    android:maxWidth="0dp"
                     android:checked="false" />
-                <include
-                    android:id="@+id/layout_search"
-                    layout="@layout/layout_search_pill"
+                <HorizontalScrollView
+                    android:id="@+id/scroll_chip_filter"
                     android:layout_width="0dp"
-                    android:layout_margin="10.5dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1" />
-            </LinearLayout>
+                    android:layout_weight="1"
+                    android:scrollbars="none">
 
-            <HorizontalScrollView
-                android:id="@+id/scroll_chip_filter"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@color/secondary_bg"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:id="@+id/chip_filter_row"
+                    <LinearLayout
+                        android:id="@+id/chip_filter_row"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/padding_normal"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="@dimen/padding_normal"
+                        android:paddingBottom="4dp" />
+                </HorizontalScrollView>
+                <androidx.cardview.widget.CardView
+                    android:id="@+id/sort_filter_capsule"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingStart="@dimen/padding_normal"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="@dimen/padding_normal"
-                    android:paddingBottom="8dp" />
-            </HorizontalScrollView>
+                    android:layout_marginStart="@dimen/padding_normal"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="@dimen/padding_normal"
+                    android:layout_marginBottom="4dp"
+                    app:cardBackgroundColor="@color/ink_1"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="40dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/btn_capsule_sort"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:minWidth="44dp"
+                            android:minHeight="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:drawablePadding="6dp"
+                                android:gravity="center"
+                                android:text="@string/sort"
+                                android:textAllCaps="false"
+                                android:textColor="@color/md_white_1000"
+                                android:textSize="@dimen/text_size_mid"
+                                app:drawableStartCompat="@drawable/down_arrow"
+                                app:drawableTint="@color/md_white_1000" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="24dp"
+                            android:layout_gravity="center_vertical"
+                            android:alpha="0.3"
+                            android:background="@color/md_white_1000" />
+                        <LinearLayout
+                            android:id="@+id/btn_capsule_filters"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:minWidth="44dp"
+                            android:minHeight="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:drawablePadding="6dp"
+                                android:gravity="center"
+                                android:text="@string/filter"
+                                android:textAllCaps="false"
+                                android:textColor="@color/md_white_1000"
+                                android:textSize="@dimen/text_size_mid"
+                                app:drawableStartCompat="@drawable/ic_filter"
+                                app:drawableTint="@color/md_white_1000" />
+                            <TextView
+                                android:id="@+id/tv_capsule_filter_badge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:minWidth="20dp"
+                                android:paddingStart="6dp"
+                                android:paddingEnd="6dp"
+                                android:gravity="center"
+                                android:background="@drawable/bg_chip_selected"
+                                android:textColor="@color/chip_selected_text"
+                                android:textSize="12sp"
+                                android:visibility="gone"
+                                tools:text="2" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
+            </LinearLayout>
         </LinearLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -195,107 +278,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_marginEnd="@dimen/padding_large"
-        android:layout_marginBottom="88dp"
+        android:layout_marginEnd="@dimen/fab_margin"
+        android:layout_marginBottom="@dimen/fab_margin"
         android:contentDescription="@string/my_progress"
         android:src="@drawable/ic_my_progress"
         android:visibility="gone"
         app:tint="@color/md_white_1000" />
-    <androidx.cardview.widget.CardView
-        android:id="@+id/sort_filter_capsule"
-        android:layout_width="320dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginStart="@dimen/padding_very_large"
-        android:layout_marginEnd="@dimen/padding_very_large"
-        android:layout_marginBottom="20dp"
-        android:minHeight="52dp"
-        app:cardBackgroundColor="@color/ink_1"
-        app:cardCornerRadius="26dp"
-        app:cardElevation="4dp"
-        app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:minHeight="52dp"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/btn_capsule_sort"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:minWidth="44dp"
-                android:minHeight="52dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/padding_large"
-                android:paddingEnd="@dimen/padding_large">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:drawablePadding="6dp"
-                    android:gravity="center"
-                    android:text="@string/sort"
-                    android:textAllCaps="false"
-                    android:textColor="@color/md_white_1000"
-                    android:textSize="@dimen/text_size_mid"
-                    app:drawableStartCompat="@drawable/down_arrow"
-                    app:drawableTint="@color/md_white_1000" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="1dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center_vertical"
-                android:alpha="0.3"
-                android:background="@color/md_white_1000" />
-            <LinearLayout
-                android:id="@+id/btn_capsule_filters"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:minWidth="44dp"
-                android:minHeight="52dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/padding_large"
-                android:paddingEnd="@dimen/padding_large">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:drawablePadding="6dp"
-                    android:gravity="center"
-                    android:text="@string/filter"
-                    android:textAllCaps="false"
-                    android:textColor="@color/md_white_1000"
-                    android:textSize="@dimen/text_size_mid"
-                    app:drawableStartCompat="@drawable/ic_filter"
-                    app:drawableTint="@color/md_white_1000" />
-                <TextView
-                    android:id="@+id/tv_capsule_filter_badge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:minWidth="20dp"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
-                    android:gravity="center"
-                    android:background="@drawable/bg_chip_selected"
-                    android:textColor="@color/chip_selected_text"
-                    android:textSize="12sp"
-                    android:visibility="gone"
-                    tools:text="2" />
-            </LinearLayout>
-        </LinearLayout>
-    </androidx.cardview.widget.CardView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
