@@ -84,4 +84,5 @@ interface SubmissionsRepository {
     suspend fun getAnswersBySubmissionIds(ids: List<String>): List<Answer>
     suspend fun getUnuploadedNonSurveySubmissionsByParentIds(parentIds: List<String>): List<Submission>
     suspend fun deleteSubmissionsWithAnswers(ids: List<String>)
+    suspend fun discardAbandonedSurveyRedo(submissionId: String): Boolean
 }
