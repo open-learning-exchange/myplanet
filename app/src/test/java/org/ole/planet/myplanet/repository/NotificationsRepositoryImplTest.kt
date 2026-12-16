@@ -1233,7 +1233,7 @@ class NotificationsRepositoryImplTest {
     }
 
     @Test
-    fun `updateStorageNotification when percent changed marks unread and updates createdAt`() = runTest {
+    fun `updateStorageNotification when percent changed updates message without re-alerting`() = runTest {
         val initialDate = java.util.Date(1000000L)
         val existing = AppNotification().apply {
             id = "user1:storage"
@@ -1251,10 +1251,10 @@ class NotificationsRepositoryImplTest {
         repository.updateStorageNotification("user1", freeOf8Gb(5), EIGHT_GB)
 
         val saved = upsertSlot.captured
-        assertFalse(saved.isRead)
+        assertTrue(saved.isRead)
         assertEquals("5%", saved.message)
         assertEquals("storage", saved.relatedId)
-        assertEquals(TestTimeProvider().now(), saved.createdAt.time)
+        assertEquals(initialDate, saved.createdAt)
     }
 
     @Test

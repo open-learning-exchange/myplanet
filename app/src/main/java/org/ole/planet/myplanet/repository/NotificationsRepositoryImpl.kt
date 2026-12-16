@@ -79,7 +79,10 @@ class NotificationsRepositoryImpl @Inject constructor(
             parsePrevious = { it?.replace("%", "")?.toIntOrNull() },
             formatMessage = { "$it%" },
             value = availablePercent,
-            isHealthy = availableBytes >= warningBytes
+            isHealthy = availableBytes >= warningBytes,
+            // Alert once when storage first runs low; later readings only refresh the number,
+            // so each 1% drop doesn't bring the notification back as unread.
+            markUnreadOnChange = false
         )
     }
 
@@ -91,7 +94,8 @@ class NotificationsRepositoryImpl @Inject constructor(
         parsePrevious: (String?) -> Int?,
         formatMessage: (Int) -> String,
         value: Int,
-        isHealthy: Boolean
+        isHealthy: Boolean,
+        markUnreadOnChange: Boolean = true
     ) {
         userId ?: return
 
@@ -100,7 +104,7 @@ class NotificationsRepositoryImpl @Inject constructor(
 
         if (!isHealthy) {
             val previousValue = parsePrevious(existingNotification?.message)
-            val valueChanged = previousValue != value
+            val valueChanged = markUnreadOnChange && previousValue != value
 
             val formattedMessage = formatMessage(value)
             if (existingNotification != null && existingNotification.message == formattedMessage && existingNotification.relatedId == relatedId) return
