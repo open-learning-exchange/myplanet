@@ -7,7 +7,9 @@
     android:fadingEdgeLength="48dp"
     android:orientation="vertical"
     android:requiresFadingEdge="horizontal"
-    app:tabMinWidth="100dp"
+    app:tabMinWidth="0dp"
+    app:tabPaddingEnd="8dp"
+    app:tabPaddingStart="8dp"
     app:tabMode="scrollable"
     app:tabSelectedTextColor="@color/md_black_1000"
     app:tabTextColor="@color/md_white_1000">
@@ -51,7 +53,7 @@
         android:id="@+id/menu_community"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:icon="@drawable/survey"
+        android:icon="@drawable/community"
         android:text="@string/menu_community" />
 
 </com.google.android.material.tabs.TabLayout>
