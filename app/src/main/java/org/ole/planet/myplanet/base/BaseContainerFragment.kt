@@ -59,6 +59,7 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
     var rating: TextView? = null
     private var ratingBar: AppCompatRatingBar? = null
     private var averageLabel: View? = null
+    private var yourRatingLabel: View? = null
     private var currentLibrary: MyLibrary? = null
     private var installApkLauncher: ActivityResultLauncher<Intent>? = null
     private var pendingAutoOpenLibrary: MyLibrary? = null
@@ -79,13 +80,13 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
 
     fun setRatings(ratingSummary: org.ole.planet.myplanet.repository.RatingSummary?) {
         if (ratingSummary != null) {
-            CourseRatingUtils.showRating(requireContext(), ratingSummary, rating, timesRated, ratingBar, averageLabel)
+            CourseRatingUtils.showRating(requireContext(), ratingSummary, rating, timesRated, ratingBar, averageLabel, yourRatingLabel)
         }
     }
 
     fun setRatings(`object`: JsonObject?) {
         if (`object` != null) {
-            CourseRatingUtils.showRating(requireContext(), `object`, rating, timesRated, ratingBar, averageLabel)
+            CourseRatingUtils.showRating(requireContext(), `object`, rating, timesRated, ratingBar, averageLabel, yourRatingLabel)
         }
     }
 
@@ -139,6 +140,7 @@ abstract class BaseContainerFragment : BaseResourceFragment() {
         rating = requireView().findViewById(R.id.tv_rating)
         ratingBar = requireView().findViewById(R.id.rating_bar)
         averageLabel = requireView().findViewById(R.id.average)
+        yourRatingLabel = requireView().findViewById(R.id.your_rating_label)
         ratingBar?.apply {
             setOnTouchListener { view, e: MotionEvent ->
                 if (e.action == MotionEvent.ACTION_UP) {
