@@ -9,6 +9,7 @@ import java.util.LinkedHashSet
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import org.ole.planet.myplanet.data.room.dao.NotificationDao
@@ -25,6 +26,7 @@ import org.ole.planet.myplanet.utils.TimeProvider
 import org.ole.planet.myplanet.utils.toSyncDocuments
 
 private const val STORAGE_WARNING_AVAILABLE_PERCENT = 10
+private const val STORAGE_WARNING_MAX_BYTES = 1_000_000_000L
 
 class NotificationsRepositoryImpl @Inject constructor(
     private val userRepository: Lazy<UserRepository>,
@@ -65,7 +67,10 @@ class NotificationsRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun updateStorageNotification(userId: String?, availablePercent: Int) {
+    override suspend fun updateStorageNotification(userId: String?, availableBytes: Long, totalBytes: Long) {
+        if (totalBytes <= 0) return
+        val availablePercent = (availableBytes.toDouble() / totalBytes * 100).roundToInt()
+        val warningBytes = minOf(totalBytes / 100 * STORAGE_WARNING_AVAILABLE_PERCENT, STORAGE_WARNING_MAX_BYTES)
         updateCountNotification(
             userId = userId,
             idSuffix = "storage",
@@ -74,7 +79,7 @@ class NotificationsRepositoryImpl @Inject constructor(
             parsePrevious = { it?.replace("%", "")?.toIntOrNull() },
             formatMessage = { "$it%" },
             value = availablePercent,
-            isHealthy = availablePercent > STORAGE_WARNING_AVAILABLE_PERCENT
+            isHealthy = availableBytes >= warningBytes
         )
     }
 

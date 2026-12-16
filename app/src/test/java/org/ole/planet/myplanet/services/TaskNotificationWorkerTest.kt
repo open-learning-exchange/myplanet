@@ -51,7 +51,7 @@ class TaskNotificationWorkerTest {
         every { Log.e(any(), any()) } returns 0
 
         mockkObject(FileUtils)
-        every { FileUtils.totalAvailableMemoryRatio(any()) } returns 50L
+        every { FileUtils.getStorageStats(any()) } returns (100L to 50L)
 
         mockkObject(NotificationUtils)
         every { NotificationUtils.getInstance(any()) } returns notificationManager

@@ -1163,7 +1163,7 @@ class NotificationsRepositoryImplTest {
 
     @Test
     fun `updateStorageNotification returns early when userId is null`() = runTest {
-        repository.updateStorageNotification(null, 5)
+        repository.updateStorageNotification(null, freeOf8Gb(5), EIGHT_GB)
 
         coVerify(exactly = 0) { notificationDao.getById(any()) }
         coVerify(exactly = 0) { notificationDao.upsert(any()) }
@@ -1176,7 +1176,7 @@ class NotificationsRepositoryImplTest {
         val upsertSlot = slot<AppNotification>()
         coEvery { notificationDao.upsert(capture(upsertSlot)) } returns Unit
 
-        repository.updateStorageNotification("user1", 8)
+        repository.updateStorageNotification("user1", freeOf8Gb(8), EIGHT_GB)
 
         val saved = upsertSlot.captured
         assertEquals("user1:storage", saved.id)
@@ -1201,7 +1201,7 @@ class NotificationsRepositoryImplTest {
         }
         coEvery { notificationDao.getById("user1:storage") } returns existing
 
-        repository.updateStorageNotification("user1", 8)
+        repository.updateStorageNotification("user1", freeOf8Gb(8), EIGHT_GB)
 
         coVerify(exactly = 0) { notificationDao.upsert(any()) }
         assertTrue(existing.isRead)
@@ -1224,7 +1224,7 @@ class NotificationsRepositoryImplTest {
         val upsertSlot = slot<AppNotification>()
         coEvery { notificationDao.upsert(capture(upsertSlot)) } returns Unit
 
-        repository.updateStorageNotification("user1", 8)
+        repository.updateStorageNotification("user1", freeOf8Gb(8), EIGHT_GB)
 
         val saved = upsertSlot.captured
         assertTrue(saved.isRead)
@@ -1248,7 +1248,7 @@ class NotificationsRepositoryImplTest {
         val upsertSlot = slot<AppNotification>()
         coEvery { notificationDao.upsert(capture(upsertSlot)) } returns Unit
 
-        repository.updateStorageNotification("user1", 5)
+        repository.updateStorageNotification("user1", freeOf8Gb(5), EIGHT_GB)
 
         val saved = upsertSlot.captured
         assertFalse(saved.isRead)
@@ -1258,16 +1258,52 @@ class NotificationsRepositoryImplTest {
     }
 
     @Test
-    fun `updateStorageNotification when percent exceeds threshold deletes existing notification`() = runTest {
+    fun `updateStorageNotification when free space recovers deletes existing notification`() = runTest {
         val existing = AppNotification().apply {
             id = "user1:storage"
         }
         coEvery { notificationDao.getById("user1:storage") } returns existing
 
-        repository.updateStorageNotification("user1", 15)
+        repository.updateStorageNotification("user1", freeOf8Gb(15), EIGHT_GB)
 
         coVerify { notificationDao.deleteById("user1:storage") }
         coVerify(exactly = 0) { notificationDao.upsert(any()) }
+    }
+
+    @Test
+    fun `updateStorageNotification on a large device with gigabytes free does not warn`() = runTest {
+        coEvery { notificationDao.getById("user1:storage") } returns null
+
+        repository.updateStorageNotification("user1", 12_800_000_000L, 128_000_000_000L)
+
+        coVerify(exactly = 0) { notificationDao.upsert(any()) }
+    }
+
+    @Test
+    fun `updateStorageNotification on a large device under 1 GB free warns`() = runTest {
+        coEvery { notificationDao.getById("user1:storage") } returns null
+        val upsertSlot = slot<AppNotification>()
+        coEvery { notificationDao.upsert(capture(upsertSlot)) } returns Unit
+
+        repository.updateStorageNotification("user1", 900_000_000L, 128_000_000_000L)
+
+        assertEquals("1%", upsertSlot.captured.message)
+    }
+
+    @Test
+    fun `updateStorageNotification on a small device uses the 10 percent threshold`() = runTest {
+        coEvery { notificationDao.getById("user1:storage") } returns null
+
+        repository.updateStorageNotification("user1", 500_000_000L, 4_000_000_000L)
+
+        coVerify(exactly = 0) { notificationDao.upsert(any()) }
+    }
+
+    @Test
+    fun `updateStorageNotification ignores an unknown total size`() = runTest {
+        repository.updateStorageNotification("user1", 0L, 0L)
+
+        coVerify(exactly = 0) { notificationDao.getById(any()) }
     }
 
     @Test
@@ -1306,5 +1342,10 @@ class NotificationsRepositoryImplTest {
 
         coVerify { teamNotificationDao.updateCount(teamId, "chat", 0) }
         coVerify(exactly = 0) { teamNotificationDao.insert(any()) }
+    }
+
+    private companion object {
+        const val EIGHT_GB = 8_000_000_000L
+        fun freeOf8Gb(percent: Int): Long = EIGHT_GB / 100 * percent
     }
 }

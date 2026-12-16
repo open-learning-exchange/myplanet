@@ -33,8 +33,8 @@ class TaskNotificationWorker @AssistedInject constructor(
         val userId = user?.id
         if (!userId.isNullOrBlank()) {
             runCatching {
-                val availablePercent = FileUtils.totalAvailableMemoryRatio(applicationContext).toInt()
-                notificationsRepository.updateStorageNotification(userId, availablePercent)
+                val (totalBytes, availableBytes) = FileUtils.getStorageStats(applicationContext)
+                notificationsRepository.updateStorageNotification(userId, availableBytes, totalBytes)
             }
 
             val tasks = runCatching {
