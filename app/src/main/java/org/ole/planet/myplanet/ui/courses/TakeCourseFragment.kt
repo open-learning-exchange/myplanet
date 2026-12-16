@@ -431,13 +431,16 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         }
     }
 
-    private suspend fun showCourseRatingDialogAndFinish() {
+    private suspend fun showCourseRatingDialogAndFinish(completed: Boolean) {
         val cId = courseId ?: currentCourse?.courseId
         val title = currentCourse?.courseTitle ?: ""
         val userId = userModel?.id
         val decision = viewModel.getRatingPromptDecision(cId, userId)
 
         viewLifecycleOwner.lifecycle.withStarted {
+            if (completed) {
+                Toast.makeText(context, getString(R.string.course_completed, title.trim()), Toast.LENGTH_LONG).show()
+            }
             finishWithRatingPrompt(cId, title, decision)
         }
     }
@@ -453,6 +456,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
 
     private fun showLockedStepMessage() {
         val snackbar = Snackbar.make(binding.root, lockedStepMessage, Snackbar.LENGTH_LONG)
+        snackbar.setTextMaxLines(4)
         currentStepFragment()?.stepActivityButton(lockedStepIsExam)?.let { button ->
             snackbar.setAction(button.text) { button.performClick() }
         }
@@ -483,7 +487,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             if (unfinished != null) {
                 showUnfinishedStepMessage(unfinished)
             } else {
-                showCourseRatingDialogAndFinish()
+                showCourseRatingDialogAndFinish(completed = isJoined)
             }
         }
     }
@@ -509,6 +513,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             StepRequirement.VISIT -> R.string.course_not_finished_step
         }
         val snackbar = Snackbar.make(binding.root, getString(messageRes, unfinished.stepNumber), Snackbar.LENGTH_LONG)
+        snackbar.setTextMaxLines(4)
         val activityButton = if (binding.viewPager2.currentItem == unfinished.stepNumber) {
             currentStepFragment()?.stepActivityButton(unfinished.requirement == StepRequirement.TEST)
         } else {
