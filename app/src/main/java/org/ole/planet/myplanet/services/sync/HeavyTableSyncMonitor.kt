@@ -22,7 +22,7 @@ class HeavyTableSyncMonitor @Inject constructor(@ApplicationContext private val 
             return flowOf(false)
         }
         return workManager
-            .getWorkInfosForUniqueWorkFlow(HeavyTableSyncWorker.uniqueWorkName(table))
+            .getWorkInfosByTagFlow(HeavyTableSyncWorker.workTag(table))
             .map { infos -> infos.any { !it.state.isFinished } }
             .distinctUntilChanged()
     }

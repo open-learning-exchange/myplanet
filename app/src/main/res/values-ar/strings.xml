@@ -320,7 +320,7 @@
     <string name="recurring_frequency">تكرار التكرار</string>
     <string name="date_reset">إعادة تعيين التاريخ</string>
     <string name="emergency_contact">جهة الاتصال في حالات الطوارئ</string>
-    <string name="emergency_contact_details">الاسم: %1$s النوع: %2$s الاتصال: %3$s</string>
+    <string name="emergency_contact_details">الاسم: %1$s\nالنوع: %2$s\nالاتصال: %3$s</string>
     <string name="contact">اتصال</string>
     <string name="special_needs">احتياجات خاصة</string>
     <string name="other_need">احتياجات أخرى</string>
@@ -779,7 +779,7 @@
     <string name="select_resource">اختر المصدر:</string>
     <string name="add">إضافة</string>
     <string name="deadline_colon">%s :الموعد النهائي</string>
-    <string name="completed_colon">%s :اكتمل\n</string>
+    <string name="completed_colon">\n%s :اكتمل</string>
     <string name="assigned_to_colon">%s :معيّن لـ</string>
     <string name="add_task">إضافة مهمة</string>
     <string name="edit_task">تعديل المهمة</string>
@@ -1592,6 +1592,7 @@
     <string name="course_not_finished_survey">لا يزال في الخطوة %1$d استبيان يجب تعبئته. أكمله لإنهاء الدورة.</string>
     <string name="course_not_finished_step">الخطوة %1$d لم تكتمل بعد. أكملها لإنهاء الدورة.</string>
     <string name="go_to_step">انتقل إلى الخطوة</string>
+    <string name="deadline_overdue">%s :الموعد النهائي · متأخر</string>
     <string name="resource_has_no_file">لا يحتوي هذا المورد على ملف مرفق، لذلك لا يوجد ما يمكن فتحه أو تنزيله. تفاصيله أدناه.</string>
     <string name="deadline_time_in_past">لقد مضى وقت الموعد النهائي بالفعل. اختر وقتًا لاحقًا.</string>
     <string name="leave_unfinished_title">المغادرة دون إنهاء؟</string>

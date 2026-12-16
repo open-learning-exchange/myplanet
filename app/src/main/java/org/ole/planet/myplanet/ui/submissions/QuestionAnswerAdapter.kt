@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import org.ole.planet.myplanet.databinding.ItemQuestionAnswerBinding
 import org.ole.planet.myplanet.model.QuestionAnswer
 import org.ole.planet.myplanet.utils.DiffUtils
+import org.ole.planet.myplanet.utils.MarkdownUtils.setMarkdownText
 
 class QuestionAnswerAdapter : ListAdapter<QuestionAnswer, QuestionAnswerAdapter.ViewHolder>(DIFF_CALLBACK) {
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -33,7 +34,12 @@ class QuestionAnswerAdapter : ListAdapter<QuestionAnswer, QuestionAnswerAdapter.
                 binding.tvQuestionHeader.visibility = View.GONE
             }
 
-            binding.tvQuestionBody.text = qa.questionBody ?: "No question text"
+            val body = qa.questionBody
+            if (body.isNullOrEmpty()) {
+                binding.tvQuestionBody.text = "No question text"
+            } else {
+                setMarkdownText(binding.tvQuestionBody, body)
+            }
 
             val answerText = formatAnswer(qa)
             binding.tvAnswerValue.text = answerText

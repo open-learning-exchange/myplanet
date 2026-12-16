@@ -198,6 +198,34 @@
                             </LinearLayout>
                         </LinearLayout>
 
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:weightSum="2">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:padding="@dimen/padding_small"
+                                    android:text="@string/phone_number"
+                                    android:textColor="@color/daynight_textColor"
+                                    android:textStyle="bold" />
+                                <TextView
+                                    android:id="@+id/txt_phone"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:padding="@dimen/padding_small"
+                                    android:text="@string/n_a"
+                                    android:textColor="@color/daynight_textColor" />
+                            </LinearLayout>
+                        </LinearLayout>
+
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
@@ -307,7 +335,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
-                    <include layout="@layout/row_examination" />
+                    <include
+                        layout="@layout/row_examination" />
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rv_records"
                         android:layout_width="0dp"
@@ -315,6 +344,7 @@
                         android:layout_weight="1"
                         android:scrollbars="horizontal" />
                 </LinearLayout>
+
                 <TextView
                         android:id="@+id/tv_data_placeholder"
                         android:layout_width="match_parent"
@@ -346,13 +376,14 @@
                 android:textColor="@color/daynight_textColor" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/update_health"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_margin="@dimen/fab_margin"
-            android:contentDescription="@string/update_health_record"
-            android:src="@drawable/ic_myhealth"
-            app:tint="@color/md_white_1000" />
+    
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/update_health"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="@dimen/fab_margin"
+        android:contentDescription="@string/update_health_record"
+        android:src="@drawable/ic_myhealth"
+        app:tint="@color/md_white_1000" />
 </FrameLayout>

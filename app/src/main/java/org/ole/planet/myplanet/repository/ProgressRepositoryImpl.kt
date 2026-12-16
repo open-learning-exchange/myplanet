@@ -448,6 +448,7 @@ class ProgressRepositoryImpl @Inject constructor(
 
         val localRecordsByKey = localRecords.groupBy { Triple(it.courseId, it.userId, it.stepNum) }
 
+        val replacedIds = mutableListOf<String>()
         val progress = syncKeys.map { keys ->
             val existingProgress = existingProgresses[keys.docId]
             val localRecord = if (existingProgress == null) {
@@ -456,11 +457,14 @@ class ProgressRepositoryImpl @Inject constructor(
             } else {
                 null
             }
+            if (localRecord != null && keys.docId.isNotEmpty() && localRecord.id != keys.docId) {
+                replacedIds += localRecord.id
+            }
             courseProgressFromJson(keys.doc, existingProgress, localRecord)
         }
 
         if (progress.isNotEmpty()) {
-            courseProgressDao.upsertAll(progress)
+            courseProgressDao.upsertFromSync(progress, replacedIds)
         }
     }
 

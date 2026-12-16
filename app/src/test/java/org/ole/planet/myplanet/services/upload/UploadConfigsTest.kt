@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
@@ -106,6 +107,16 @@ class UploadConfigsTest {
     fun tearDown() {
         unmockkStatic("androidx.room.RoomDatabaseKt")
         clearAllMocks()
+    }
+
+    @Test
+    fun `configs prone to duplicate creates use client doc ids`() {
+        assertTrue(uploadConfigs.CourseProgress.clientDocId)
+        assertTrue(uploadConfigs.TeamActivities.clientDocId)
+        assertTrue(uploadConfigs.Rating.clientDocId)
+        assertTrue(uploadConfigs.Submissions.clientDocId)
+        assertTrue(uploadConfigs.ExamResults.clientDocId)
+        assertFalse(uploadConfigs.Feedback.clientDocId)
     }
 
     @Test

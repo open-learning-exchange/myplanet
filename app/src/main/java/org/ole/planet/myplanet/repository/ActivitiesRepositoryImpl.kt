@@ -347,13 +347,26 @@ class ActivitiesRepositoryImpl @Inject constructor(
         ob.addDocumentOrigin()
         ob.addProperty("deviceName", NetworkUtils.getDeviceName())
         ob.addProperty("customDeviceName", deviceNameProvider.getCustomDeviceName())
-        if (!activity._id.isNullOrEmpty()) {
-            ob.addProperty("_id", activity._id)
-        }
+        ob.addProperty("_id", activity._id?.takeIf { it.isNotEmpty() } ?: activity.id)
         if (!activity._rev.isNullOrEmpty()) {
             ob.addProperty("_rev", activity._rev)
         }
         return ob
+    }
+
+    private suspend fun postLoginActivity(url: String, payload: JsonObject): Pair<Int, JsonObject?> {
+        val response = apiInterface.postDoc(UrlUtils.header, "application/json", url, payload.toKotlinx().jsonObject)
+        if (response.isSuccessful) return response.code() to response.body()?.toGson()
+        if (response.code() != 409 || payload.has("_rev")) return response.code() to null
+
+        val docUrl = "$url/${GsonUtils.getString("_id", payload)}"
+        val existing = apiInterface.getJsonObject(UrlUtils.header, docUrl)
+        val serverRev = existing.body()?.toGson()?.let { GsonUtils.getString("_rev", it) }.orEmpty()
+        if (serverRev.isEmpty()) return existing.code() to null
+        if (!serverRev.startsWith("1-")) return response.code() to null
+        val update = payload.deepCopy().apply { addProperty("_rev", serverRev) }
+        val retry = apiInterface.putDoc(UrlUtils.header, "application/json", docUrl, update.toKotlinx().jsonObject)
+        return retry.code() to if (retry.isSuccessful) retry.body()?.toGson() else null
     }
 
     override suspend fun uploadActivities() {
@@ -367,15 +380,12 @@ class ActivitiesRepositoryImpl @Inject constructor(
                 val deferreds = batch.map { activityData ->
                     async {
                         try {
-                            val response = semaphore.withPermit {
-                                apiInterface.postDoc(
-                                    UrlUtils.header, "application/json",
-                                    "${UrlUtils.getUrl()}/login_activities", activityData.serialized.toKotlinx().jsonObject
-                                )
+                            val (code, body) = semaphore.withPermit {
+                                postLoginActivity("${UrlUtils.getUrl()}/login_activities", activityData.serialized)
                             }
                             when {
-                                response.isSuccessful -> activityData.id to response.body()?.toGson()
-                                isWorthRetrying(response.code()) -> null
+                                code in 200..299 -> activityData.id to body
+                                isWorthRetrying(code) -> null
                                 else -> activityData.id to null
                             }
                         } catch (e: IOException) {
