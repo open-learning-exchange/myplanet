@@ -29,6 +29,8 @@ data class UploadConfig<T : Any>(
 
     override val mergeConflict: ((local: JsonObject, server: JsonObject) -> JsonObject?)? = null,
 
+    override val clientDocId: Boolean = false,
+
     val markUploaded: suspend (List<UploadedItemResult>) -> List<UploadedItemResult>
 ) : UploadPipelineConfig<T> {
 

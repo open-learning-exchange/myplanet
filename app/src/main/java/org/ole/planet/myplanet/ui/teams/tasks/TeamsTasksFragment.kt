@@ -232,7 +232,7 @@ class TeamsTasksFragment : BaseTeamFragment(), OnTaskCompletedListener {
         super.onViewCreated(view, savedInstanceState)
         lastSubmittedSnapshot = null
         binding.rvTask.layoutManager = LinearLayoutManager(activity)
-        adapterTask = TeamsTasksAdapter(requireContext(), !isMemberFlow.value)
+        adapterTask = TeamsTasksAdapter(requireContext(), !isMemberFlow.value, timeProvider)
         adapterTask.setListener(this)
         binding.rvTask.adapter = adapterTask
         binding.taskToggle.setOnCheckedChangeListener { _: SingleSelectToggleGroup?, checkedId: Int ->

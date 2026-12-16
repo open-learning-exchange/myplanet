@@ -28,7 +28,7 @@ import org.ole.planet.myplanet.utils.FileUtils
 
 class TeamResourcesAdapter(
     private val context: Context,
-    private val canRemoveResources: Boolean,
+    canRemoveResources: Boolean,
     private val updateListener: OnResourcesUpdateListener,
     private val dispatcherProvider: DispatcherProvider,
     private val onRemoveResource: (MyLibrary, Int) -> Unit,
@@ -51,6 +51,13 @@ class TeamResourcesAdapter(
         onRemoveResource = onRemoveResource,
         diffConfig = null
     )
+
+    var canRemoveResources: Boolean = canRemoveResources
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyItemRangeChanged(0, itemCount)
+        }
 
     private var listener: OnHomeItemClickListener? = null
     private val externalFilesDir: File? by lazy { FileUtils.getExternalFilesDir(context) }

@@ -4,8 +4,8 @@ import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
-import com.google.android.material.textfield.TextInputLayout
 import androidx.test.core.app.ApplicationProvider
+import com.google.android.material.textfield.TextInputLayout
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
