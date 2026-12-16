@@ -2,6 +2,9 @@ package org.ole.planet.myplanet.ui.resources
 
 import android.app.Application
 import android.content.Context
+import android.view.View
+import android.widget.ImageView
+import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -16,6 +19,7 @@ import org.junit.runner.RunWith
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.services.DownloadService
 import org.ole.planet.myplanet.utils.TestDispatcherProvider
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -91,5 +95,20 @@ class ResourcesCardBinderTest {
     fun `partialLabel shows the percent when known`() {
         assertEquals(context.getString(R.string.download_paused_at_percent, 25), ResourcesCardBinder.partialLabel(context, PartialDownload(25)))
         assertEquals(context.getString(R.string.download_partially_downloaded), ResourcesCardBinder.partialLabel(context, PartialDownload(null)))
+    }
+
+    @Test
+    fun `showTypeIconOnly works for a row recycled after its screen is destroyed`() {
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java).setup()
+        val activity = controller.get()
+        val preview = ImageView(activity).apply { visibility = View.VISIBLE }
+        val typeIcon = ImageView(activity).apply { visibility = View.GONE }
+        controller.pause().stop().destroy()
+
+        ResourcesCardBinder.showTypeIconOnly(activity, preview, typeIcon)
+
+        assertEquals(View.GONE, preview.visibility)
+        assertEquals(View.VISIBLE, typeIcon.visibility)
+        assertNull(preview.drawable)
     }
 }
