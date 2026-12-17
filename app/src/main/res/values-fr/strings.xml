@@ -1587,6 +1587,8 @@
     <string name="leave_unfinished_message">Cette tentative ne sera pas envoyée si vous quittez maintenant.</string>
     <string name="keep_going">Continuer</string>
     <string name="visits_syncing">Synchronisation des visites</string>
+    <string name="crash_recovered_reopened">myPlanet s\'est fermé de manière inattendue. Il a été rouvert là où vous en étiez.</string>
+    <string name="crash_recovered_closed">myPlanet s\'est fermé de manière inattendue la dernière fois.</string>
     <string name="markdown_bold">Gras</string>
     <string name="markdown_italic">Italique</string>
     <string name="markdown_heading">Titre</string>

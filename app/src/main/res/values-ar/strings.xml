@@ -1608,6 +1608,8 @@
     <string name="leave_unfinished_message">لن يتم إرسال هذه المحاولة إذا غادرت الآن.</string>
     <string name="keep_going">متابعة</string>
     <string name="visits_syncing">جارٍ مزامنة الزيارات</string>
+    <string name="crash_recovered_reopened">أُغلق myPlanet بشكل غير متوقع. أُعيد فتحه حيث توقفت.</string>
+    <string name="crash_recovered_closed">أُغلق myPlanet بشكل غير متوقع في المرة السابقة.</string>
     <string name="markdown_bold">عريض</string>
     <string name="markdown_italic">مائل</string>
     <string name="markdown_heading">عنوان</string>
