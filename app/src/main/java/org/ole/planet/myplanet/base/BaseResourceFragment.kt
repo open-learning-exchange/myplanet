@@ -20,6 +20,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
+import java.lang.ref.WeakReference
 import javax.inject.Inject
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -220,7 +221,7 @@ abstract class BaseResourceFragment : Fragment() {
                 prgDialog.dismiss()
             }
 
-            if (resourceNotFoundDialog?.isShowing == true) {
+            if (isResourceNotFoundDialogShowing()) {
                 return
             }
 
@@ -234,6 +235,7 @@ abstract class BaseResourceFragment : Fragment() {
             resourceNotFoundDialog?.setOnDismissListener {
                 resourceNotFoundDialog = null
             }
+            shownResourceNotFoundDialog = resourceNotFoundDialog?.let { WeakReference(it) }
 
             resourceNotFoundDialog?.show()
         }
@@ -406,6 +408,11 @@ abstract class BaseResourceFragment : Fragment() {
     internal data class PendingOutcome(val finished: Set<String>, val failed: Set<String>)
 
     companion object {
+       private var shownResourceNotFoundDialog: WeakReference<AlertDialog>? = null
+
+        internal fun isResourceNotFoundDialogShowing(): Boolean =
+            shownResourceNotFoundDialog?.get()?.isShowing == true
+
         internal fun queuedUrls(libraries: List<MyLibrary>): List<String> =
             libraries.filterNot { it.isResourceOffline() }.mapNotNull { it.resourceRemoteAddress }
         

@@ -170,4 +170,14 @@ class MyLibraryTest {
         org.junit.Assert.assertTrue(MyLibrary().apply { mediaType = "video"; resourceLocalAddress = "clip.mp4" }.hasFile())
         org.junit.Assert.assertTrue(MyLibrary().apply { mediaType = "HTML"; resourceLocalAddress = null }.hasFile())
     }
+
+    @Test
+    fun attachmentsSize_sumsLengths_andIsNullWhenUnknown() {
+        val two = MyLibrary().apply {
+            attachments = listOf(Attachment().apply { length = 1_000 }, Attachment().apply { length = 500 })
+        }
+        assertEquals(1_500L, two.attachmentsSize())
+        org.junit.Assert.assertNull(MyLibrary().attachmentsSize())
+        org.junit.Assert.assertNull(MyLibrary().apply { attachments = listOf(Attachment()) }.attachmentsSize())
+    }
 }

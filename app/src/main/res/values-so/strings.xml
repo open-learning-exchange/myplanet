@@ -96,6 +96,7 @@
     <string name="language_with_colon">Luuqad:</string>
     <string name="subject">Mawduuc(s)*:</string>
     <string name="subjects_colon">Mawduuc(s):</string>
+    <string name="levels_colon">Heerka:</string>
     <string name="license">Shatiga:</string>
     <string name="type">Nooca:</string>
     <string name="resource_colon">Ilaha:</string>
@@ -114,7 +115,7 @@
     <string name="stop_download">jooji soo dejinta</string>
     <string name="download_stopped">Soo dejinta waa la joojiyay</string>
     <string name="downloading_file">soo dejinta faylka…</string>
-    <string name="cancel">burin</string>
+    <string name="cancel">Burin</string>
     <string name="added_to">ku daray</string>
     <string name="removed_from">laga saaray</string>
     <string name="my_courses">Korasyadayda</string>
@@ -1010,7 +1011,7 @@
     <string name="compulsory_first_name">magaca hore loo baahan yahay</string>
     <string name="compulsory_last_name">magaca dambe loo baahan yahay</string>
     <string name="compulsory_email">imeelka loo baahan yahay</string>
-    <string name="compulsory_phone_number">numberka telefoonka loo baahan yahay</string>
+    <string name="compulsory_phone_number">Numberka telefoonka loo baahan yahay</string>
     <string name="compulsory_date_of_birth">taariikhda dhalashada loo baahan yahay</string>
     <string name="gender_not_picked">nooca loo dooran maayo</string>
     <string name="title_colon">saraakiisha:&#160;</string>
@@ -1129,7 +1130,7 @@
     <string name="mark_as_read">Calaamadee sidii la aqriyay</string>
     <string name="our_voices">codadkeena</string>
     <string name="no_voices_available">ma jiro cod la heli karo</string>
-    <string name="new_voice">cod cusub</string>
+    <string name="new_voice">Cod cusub</string>
     <string name="hide_new_voice">qarso cod cusub</string>
     <string name="summary_of_achievemnets">Dulmar guulo - Si kooban u soo koob guushaada oo hoos ku dar agabka la xiriira</string>
     <string name="my_goals_description">Hadafyadayda - Waa maxay yoolalkaaga 10-ka sano ee soo socda?</string>
@@ -1138,10 +1139,10 @@
     <string name="my_purpose">Ujeedadayda</string>
     <string name="my_goals">Hadafyadayda</string>
     <string name="community_name">Magaca Bulshada</string>
-    <string name="last_login">Gelitaankii Ugu Dambeeyay : </string>
-    <string name="total_visits_overall">Tirada Booqashooyinka : </string>
-    <string name="most_opened_resource">Kheyraadka Ugu Badan ee La Furay : </string>
-    <string name="number_of_resources_opened">Tirada Kheyraadka La Furay : </string>
+    <string name="last_login">Gelitaankii Ugu Dambeeyay</string>
+    <string name="total_visits_overall">Tirada Booqashooyinka</string>
+    <string name="most_opened_resource">Kheyraadka Ugu Badan ee La Furay</string>
+    <string name="number_of_resources_opened">Tirada Kheyraadka La Furay</string>
     <string name="kindly_enter_reply_message">Fadlan geli farriinta jawaabta</string>
     <string name="start">Bilow</string>
     <string name="continuation">sii wad</string>
@@ -1155,7 +1156,7 @@
     <string name="no_enterprise">ganacsiyo lama heli karo</string>
     <string name="local_resource">kheyraadka deegaanka</string>
     <string name="no_survey_submissions">ma jiro soo gudbinta sahanka</string>
-    <string name="no_exam_submissions">ma jiro soo gudbinta imtixaan</string>
+    <string name="no_exam_submissions">Ma jiro soo gudbinta imtixaan</string>
     <string name="no_reports">Warbixin la heli karo ma jirto</string>
     <string name="fetching_ai_providers">Helitaanka bixiyeyaasha AI…</string>
     <string name="adopt_survey">Sahaminta qaado</string>
@@ -1248,7 +1249,7 @@
     <string name="syncing_resources">Waxaa la daabacayaa agabka…</string>
     <string name="syncing_achievements">Waxaa la daabacayaa guulaha…</string>
     <string name="nation_leaders">hoggaamiyeyaasha qaranka</string>
-    <string name="filter_by_label">shaandhee calaamadda</string>
+    <string name="filter_by_label">Shaandhee calaamadda</string>
     <string name="is_available">%1$s waa la heli karaa. Taabo si aad u sii wadato barashada</string>
     <string name="failed_to_add_please_retry">Ku guuldareystay in lagu daro. Fadlan isku day mar kale</string>
     <string name="failed_to_remove_resource">Ku guuldareystay ka saarista kheyraadka. Fadlan isku day mar kale</string>
@@ -1559,11 +1560,19 @@
     <string name="markdown_image">Sawirka Markdown</string>
     <string name="album_art">Sawirka albamka</string>
     <string name="team_icon">Astaanta kooxda</string>
-
+    <string name="remove_from_mylib">Ka saar Maktabaddayda</string>
+    <string name="resource_type_colon">Nooca Kheyraadka:</string>
+    <string name="size_colon">Cabbirka:</string>
     <string name="course_not_finished_test">Tallaabada %1$d weli waxaa ku jira imtixaan aan la qaadan. Dhammee si aad u dhammaystirto koorsada.</string>
     <string name="course_not_finished_survey">Tallaabada %1$d weli waxaa ku jira sahan aan la buuxin. Dhammee si aad u dhammaystirto koorsada.</string>
     <string name="course_not_finished_step">Tallaabada %1$d weli lama dhammayn. Dhammee si aad u dhammaystirto koorsada.</string>
     <string name="go_to_step">U gudub tallaabada</string>
+    <string name="examination_is_empty">Geli ugu yaraan hal cabbir ama qoraal ka hor intaadan kaydin</string>
+    <string name="course_unanswered_test_confirm">Tallaabada %1$d waxaa ku jira imtixaan aadan qaadan. Ma dhammaynaysaa koorsada si kastaba?</string>
+    <string name="course_unanswered_survey_confirm">Tallaabada %1$d waxaa ku jira sahan aadan buuxin. Ma dhammaynaysaa koorsada si kastaba?</string>
+    <string name="task_due">Hawl la gaarey</string>
+    <string name="task_due_within_a_day">Waxaad kooxdan ku leedahay hawl ay tahay in la dhammeeyo 24 saac gudahood</string>
+    <string name="finish_anyway">Dhammee si kastaba</string>
     <string name="deadline_overdue">Waqtiga la socdo: %s · Dib u dhacay</string>
     <string name="resource_has_no_file">Kheyraadkan wax fayl ah laguma lifaaqin, sidaa darteed ma jiro wax la furo ama la soo dejiyo. Faahfaahintiisu waa hoos.</string>
     <string name="deadline_time_in_past">Waqtiga kama dambaysta ah wuu dhaafay. Dooro waqti ka dambeeya.</string>
@@ -1571,6 +1580,16 @@
     <string name="leave_unfinished_message">Isku daygan lama gudbin doono haddii aad hadda ka tagto.</string>
     <string name="keep_going">Sii wad</string>
     <string name="visits_syncing">Booqashooyinka waa la isku waafajinayaa</string>
-    <string name="task_due">Hawl la gaarey</string>
-    <string name="task_due_within_a_day">Waxaad kooxdan ku leedahay hawl ay tahay in la dhammeeyo 24 saac gudahood</string>
+    <string name="markdown_bold">Dhumuc leh</string>
+    <string name="markdown_italic">Qaloocan</string>
+    <string name="markdown_heading">Cinwaan</string>
+    <string name="markdown_bullet_list">Liis dhibco leh</string>
+    <string name="markdown_numbered_list">Liis tiro leh</string>
+    <string name="markdown_quote">Oraah</string>
+    <string name="markdown_insert_link">Geli xiriiriye</string>
+    <string name="markdown_link_title">Cinwaanka xiriiriyaha</string>
+    <string name="markdown_link_url">URL-ka xiriiriyaha</string>
+    <string name="markdown_link_insert">Geli</string>
+    <string name="markdown_link_required">Fadlan geli cinwaan iyo URL.</string>
+    <string name="markdown_placeholder">qoraal</string>
 </resources>
