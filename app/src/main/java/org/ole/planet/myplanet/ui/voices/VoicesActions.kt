@@ -20,6 +20,7 @@ import org.ole.planet.myplanet.databinding.AlertInputBinding
 import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.VoicesEditor
+import org.ole.planet.myplanet.ui.components.MarkdownToolbar
 import org.ole.planet.myplanet.ui.teams.members.MembersDetailFragment
 import org.ole.planet.myplanet.ui.teams.members.MembersDetailInfo
 import org.ole.planet.myplanet.utils.GsonUtils
@@ -44,6 +45,7 @@ object VoicesActions {
         val et = binding.etInput
         val llImage = binding.llAlertImage
         binding.addNewsImage.setOnClickListener { listener?.addImage(llImage) }
+        MarkdownToolbar.attach(binding.markdownToolbar, et)
         return EditDialogComponents(binding, v, et, tlInput, llImage)
     }
 

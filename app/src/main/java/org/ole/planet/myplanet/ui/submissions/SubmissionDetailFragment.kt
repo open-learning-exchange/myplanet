@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import dagger.hilt.android.AndroidEntryPoint
 import org.ole.planet.myplanet.base.BaseBindingFragment
 import org.ole.planet.myplanet.databinding.FragmentSubmissionDetailBinding
+import org.ole.planet.myplanet.utils.StringUtils
 import org.ole.planet.myplanet.utils.collectWhenStarted
 
 @AndroidEntryPoint
@@ -39,7 +40,7 @@ class SubmissionDetailFragment : BaseBindingFragment<FragmentSubmissionDetailBin
         collectWhenStarted(viewModel.uiState) { uiState ->
             adapter.submitList(uiState.questionAnswers)
             binding.tvSubmissionTitle.text = uiState.title
-            binding.tvSubmissionStatus.text = uiState.status
+            binding.tvSubmissionStatus.text = StringUtils.capitalizeFirst(uiState.status)
             binding.tvSubmissionDate.text = uiState.date
             binding.tvSubmittedBy.text = uiState.submittedBy
         }

@@ -27,6 +27,7 @@ import org.ole.planet.myplanet.repository.VoicesRepository
 import org.ole.planet.myplanet.repository.toVoicePostingPolicy
 import org.ole.planet.myplanet.services.VoicesLabelManager
 import org.ole.planet.myplanet.ui.chat.ChatDetailFragment
+import org.ole.planet.myplanet.ui.components.MarkdownToolbar
 import org.ole.planet.myplanet.ui.voices.VoicesAdapter
 import org.ole.planet.myplanet.ui.voices.VoicesAdapterHelper
 import org.ole.planet.myplanet.utils.FileUtils
@@ -62,6 +63,7 @@ class TeamsVoicesFragment : BaseTeamFragment() {
             }
         }
 
+        MarkdownToolbar.attach(binding.markdownToolbar, binding.etMessage)
         binding.addNewsImage.setOnClickListener {
             llImage = binding.llImages
             val openFolderIntent = FileUtils.openOleFolder(requireContext())
