@@ -24,6 +24,7 @@ import org.ole.planet.myplanet.repository.RatingSummary
 import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.FileUtils.getFileExtension
+import org.ole.planet.myplanet.utils.MarkdownUtils.setMarkdownText
 import org.ole.planet.myplanet.utils.NetworkUtils
 import org.ole.planet.myplanet.utils.Utilities
 
@@ -122,6 +123,13 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
         with(binding) {
             tvTitle.text = library.title
             timesRated.text = requireContext().getString(R.string.num_total, library.timesRated)
+            val description = library.description?.trim()
+            if (description.isNullOrEmpty()) {
+                llDescription.visibility = View.GONE
+            } else {
+                setMarkdownText(tvDescription, description)
+                llDescription.visibility = View.VISIBLE
+            }
             setTextViewVisibility(tvAuthor, llAuthor, library.author)
             setTextViewVisibility(tvPublished, llPublisher, library.publisher)
             val mediaLabel = if (library.hasFile() || !library.mediaType.isNullOrBlank()) {
@@ -132,6 +140,7 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
             setTextViewVisibility(tvMedia, llMedia, mediaLabel)
             setTextViewVisibility(tvSize, llSize, library.attachmentsSize()?.let { FileUtils.formatSize(requireContext(), it) })
             setTextViewVisibility(tvSubject, llSubject, library.subjectsAsString)
+            setTextViewVisibility(tvLevel, llLevel, listToString(library.level))
             setTextViewVisibility(tvLanguage, llLanguage, library.language)
             setTextViewVisibility(tvLicense, llLicense, library.linkToLicense)
             setTextViewVisibility(tvResource, llResource, listToString(library.resourceFor))

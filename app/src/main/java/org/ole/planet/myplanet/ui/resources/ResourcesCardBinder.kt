@@ -69,7 +69,7 @@ object ResourcesCardBinder {
     }
 
     fun showTypeIconOnly(context: Context, ivPreview: ImageView, ivTypeIcon: ImageView) {
-        Glide.with(context).clear(ivPreview)
+        Glide.with(context.applicationContext).clear(ivPreview)
         ivPreview.setImageDrawable(null)
         ivPreview.visibility = View.GONE
         ivTypeIcon.visibility = View.VISIBLE

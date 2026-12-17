@@ -42,6 +42,7 @@ class CalendarFragment : BaseBindingFragment<FragmentCalendarBinding>(FragmentCa
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.calendarView.setDate(Date())
+        binding.calendarView.collapseHeaderSpacing()
 
         collectWhenStarted(viewModel.meetups) { updatedMeetups ->
             val calendarDays = updatedMeetups.map { meetup ->

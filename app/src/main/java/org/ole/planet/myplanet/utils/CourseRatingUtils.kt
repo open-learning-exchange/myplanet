@@ -12,7 +12,8 @@ internal data class RatingDisplay(
     val averageText: String,
     val totalRatings: Int,
     val barRating: Float,
-    val hasRatings: Boolean
+    val hasRatings: Boolean,
+    val barShowsUserRating: Boolean
 )
 
 object CourseRatingUtils {
@@ -25,7 +26,7 @@ object CourseRatingUtils {
         val total = totalRatings ?: 0
         val barRating = userRating ?: averageRating ?: 0f
         val hasRatings = total > 0 || (averageRating ?: 0f) > 0f
-        return RatingDisplay(averageText, total, barRating, hasRatings)
+        return RatingDisplay(averageText, total, barRating, hasRatings, userRating != null)
     }
 
     internal fun parseRating(obj: JsonObject?): Triple<Float?, Int?, Float?> {
@@ -49,13 +50,14 @@ object CourseRatingUtils {
         average: TextView?,
         ratingCount: TextView?,
         ratingBar: AppCompatRatingBar?,
-        averageLabel: View? = null
+        averageLabel: View? = null,
+        yourRatingLabel: View? = null
     ) {
         val averageRating = ratingSummary?.averageRating
         val totalRatings = ratingSummary?.totalRatings
         val userRating = ratingSummary?.userRating?.toFloat()
 
-        renderRating(context, averageRating, totalRatings, userRating, average, ratingCount, ratingBar, averageLabel)
+        renderRating(context, averageRating, totalRatings, userRating, average, ratingCount, ratingBar, averageLabel, yourRatingLabel)
     }
 
     fun showRating(
@@ -64,11 +66,12 @@ object CourseRatingUtils {
         average: TextView?,
         ratingCount: TextView?,
         ratingBar: AppCompatRatingBar?,
-        averageLabel: View? = null
+        averageLabel: View? = null,
+        yourRatingLabel: View? = null
     ) {
         val (averageRating, totalRatings, userRating) = parseRating(obj)
 
-        renderRating(context, averageRating, totalRatings, userRating, average, ratingCount, ratingBar, averageLabel)
+        renderRating(context, averageRating, totalRatings, userRating, average, ratingCount, ratingBar, averageLabel, yourRatingLabel)
     }
 
     private fun renderRating(
@@ -79,7 +82,8 @@ object CourseRatingUtils {
         average: TextView?,
         ratingCount: TextView?,
         ratingBar: AppCompatRatingBar?,
-        averageLabel: View?
+        averageLabel: View?,
+        yourRatingLabel: View?
     ) {
         val display = computeRatingDisplay(averageRating, totalRatings, userRating)
         val countVisibility = if (display.hasRatings) View.VISIBLE else View.GONE
@@ -88,5 +92,6 @@ object CourseRatingUtils {
         ratingCount?.visibility = countVisibility
         averageLabel?.visibility = countVisibility
         ratingBar?.rating = display.barRating
+        yourRatingLabel?.visibility = if (display.barShowsUserRating) View.VISIBLE else View.GONE
     }
 }

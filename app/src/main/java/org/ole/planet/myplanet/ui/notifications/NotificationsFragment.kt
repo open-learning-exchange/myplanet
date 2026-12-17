@@ -2,7 +2,6 @@ package org.ole.planet.myplanet.ui.notifications
 
 import android.content.Intent
 import android.os.Bundle
-import android.provider.Settings.ACTION_INTERNAL_STORAGE_SETTINGS
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -23,6 +22,7 @@ import org.ole.planet.myplanet.callback.OnNotificationsListener
 import org.ole.planet.myplanet.databinding.FragmentNotificationsBinding
 import org.ole.planet.myplanet.model.Notification
 import org.ole.planet.myplanet.ui.resources.ResourcesFragment
+import org.ole.planet.myplanet.ui.settings.SettingsActivity
 import org.ole.planet.myplanet.ui.teams.TeamDetailFragment
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig.ChatPage
@@ -147,7 +147,7 @@ class NotificationsFragment : BaseBindingFragment<FragmentNotificationsBinding>(
                 startActivity(Intent(requireContext(), ReplyActivity::class.java).putExtra("id", newsId))
             }
             "resource" -> (activity as? OnHomeItemClickListener)?.openMyFragment(ResourcesFragment())
-            "storage" -> startActivity(Intent(ACTION_INTERNAL_STORAGE_SETTINGS))
+            "storage" -> startActivity(SettingsActivity.storageBreakdownIntent(requireContext()))
         }
 
         if (!notification.isRead) {

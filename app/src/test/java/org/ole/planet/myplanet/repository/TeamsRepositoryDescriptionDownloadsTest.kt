@@ -111,9 +111,9 @@ class TeamsRepositoryDescriptionDownloadsTest {
     @Test
     fun `bulkInsertFromSync starts the download service once with every linked file`() = runBlocking {
         val batch = JsonArray().apply {
-            add(teamRow("team_a", "![logo](resources/a.png)"))
+            add(teamRow("team_a", "![logo](resources/id_a/a.png)"))
             add(teamRow("team_b", "No images here"))
-            add(teamRow("team_c", "![one](resources/c.png) and ![again](resources/a.png)"))
+            add(teamRow("team_c", "![one](resources/id_c/c.png) and ![again](resources/id_a/a.png)"))
         }
 
         repository.bulkInsertFromSync(batch)
@@ -121,7 +121,7 @@ class TeamsRepositoryDescriptionDownloadsTest {
         verify(exactly = 1) {
             DownloadUtils.openDownloadService(
                 any(),
-                arrayListOf("https://planet.example/db/resources/a.png", "https://planet.example/db/resources/c.png"),
+                arrayListOf("https://planet.example/db/resources/id_a/a.png", "https://planet.example/db/resources/id_c/c.png"),
                 true
             )
         }
@@ -130,8 +130,8 @@ class TeamsRepositoryDescriptionDownloadsTest {
     @Test
     fun `batchInsertMyTeams starts the download service once per batch`() = runBlocking {
         val docs = listOf(
-            teamRow("team_a", "![a](resources/a.png)").getAsJsonObject("doc"),
-            teamRow("team_b", "![b](resources/b.png)").getAsJsonObject("doc"),
+            teamRow("team_a", "![a](resources/id_a/a.png)").getAsJsonObject("doc"),
+            teamRow("team_b", "![b](resources/id_b/b.png)").getAsJsonObject("doc"),
         )
 
         repository.batchInsertMyTeams(docs)
