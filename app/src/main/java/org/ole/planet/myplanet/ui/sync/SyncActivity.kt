@@ -587,9 +587,10 @@ abstract class SyncActivity : ProcessUserDataActivity(), ConfigurationsRepositor
     protected fun startLastSyncLabelTicker() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                launch { prefData.lastSyncFlow().collect { updateLastSyncLabel() } }
                 while (true) {
-                    updateLastSyncLabel()
                     delay(LAST_SYNC_LABEL_REFRESH_INTERVAL_MS.milliseconds)
+                    updateLastSyncLabel()
                 }
             }
         }
