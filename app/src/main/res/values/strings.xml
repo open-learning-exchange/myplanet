@@ -1589,6 +1589,7 @@
     <string name="course_not_finished_survey">Step %1$d still has a survey to fill in. Complete it to finish the course.</string>
     <string name="course_not_finished_step">Step %1$d isn\'t finished yet. Complete it to finish the course.</string>
     <string name="go_to_step">Go to step</string>
+    <string name="examination_is_empty">Enter at least one reading or note before saving</string>
     <string name="course_unanswered_test_confirm">Step %1$d has a test you haven\'t taken. Finish the course anyway?</string>
     <string name="course_unanswered_survey_confirm">Step %1$d has a survey you haven\'t filled in. Finish the course anyway?</string>
     <string name="finish_anyway">Finish anyway</string>

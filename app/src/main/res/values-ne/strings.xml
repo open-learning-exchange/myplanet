@@ -1567,6 +1567,7 @@
     <string name="course_not_finished_survey">चरण %1$d मा अझै सर्वेक्षण भर्न बाँकी छ। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
     <string name="course_not_finished_step">चरण %1$d अझै पूरा भएको छैन। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
     <string name="go_to_step">चरणमा जानुहोस्</string>
+    <string name="examination_is_empty">सुरक्षित गर्नु अघि कम्तीमा एउटा मापन वा टिप्पणी लेख्नुहोस्</string>
     <string name="course_unanswered_test_confirm">चरण %1$d मा तपाईंले नदिएको परीक्षा छ। जे भए पनि कोर्स समाप्त गर्ने?</string>
     <string name="course_unanswered_survey_confirm">चरण %1$d मा तपाईंले नभरेको सर्वेक्षण छ। जे भए पनि कोर्स समाप्त गर्ने?</string>
     <string name="finish_anyway">जे भए पनि समाप्त गर्नुहोस्</string>

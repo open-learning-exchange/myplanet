@@ -1595,6 +1595,7 @@
     <string name="course_not_finished_survey">لا يزال في الخطوة %1$d استبيان يجب تعبئته. أكمله لإنهاء الدورة.</string>
     <string name="course_not_finished_step">الخطوة %1$d لم تكتمل بعد. أكملها لإنهاء الدورة.</string>
     <string name="go_to_step">انتقل إلى الخطوة</string>
+    <string name="examination_is_empty">أدخل قراءة أو ملاحظة واحدة على الأقل قبل الحفظ</string>
     <string name="course_unanswered_test_confirm">الخطوة %1$d تحتوي على اختبار لم تقم به بعد. هل تريد إنهاء الدورة على أي حال؟</string>
     <string name="course_unanswered_survey_confirm">الخطوة %1$d تحتوي على استبيان لم تقم بتعبئته بعد. هل تريد إنهاء الدورة على أي حال؟</string>
     <string name="finish_anyway">إنهاء على أي حال</string>

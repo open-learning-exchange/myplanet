@@ -1567,6 +1567,7 @@
     <string name="course_not_finished_survey">Tallaabada %1$d weli waxaa ku jira sahan aan la buuxin. Dhammee si aad u dhammaystirto koorsada.</string>
     <string name="course_not_finished_step">Tallaabada %1$d weli lama dhammayn. Dhammee si aad u dhammaystirto koorsada.</string>
     <string name="go_to_step">U gudub tallaabada</string>
+    <string name="examination_is_empty">Geli ugu yaraan hal cabbir ama qoraal ka hor intaadan kaydin</string>
     <string name="course_unanswered_test_confirm">Tallaabada %1$d waxaa ku jira imtixaan aadan qaadan. Ma dhammaynaysaa koorsada si kastaba?</string>
     <string name="course_unanswered_survey_confirm">Tallaabada %1$d waxaa ku jira sahan aadan buuxin. Ma dhammaynaysaa koorsada si kastaba?</string>
     <string name="finish_anyway">Dhammee si kastaba</string>

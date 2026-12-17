@@ -94,6 +94,10 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
             if (!isValidInput || !allowSubmission) {
                 return@setOnClickListener
             }
+            if (isFormEmpty(formSnapshot())) {
+                Utilities.toast(this, getString(R.string.examination_is_empty))
+                return@setOnClickListener
+            }
             saveData()
         }
 
@@ -484,6 +488,8 @@ class HealthExaminationActivity : AppCompatActivity(), CompoundButton.OnCheckedC
         private val DIACRITICS = "\\p{Mn}+".toRegex()
 
         /** Case- and accent-insensitive "contains", so "diarrea" finds "Diarrea" and "fievre" finds "Fièvre". */
+        internal fun isFormEmpty(snapshot: List<String>): Boolean = snapshot.all { it.isBlank() }
+
         internal fun diagnosisMatches(label: String?, query: String): Boolean {
             val needle = normalizeForSearch(query)
             if (needle.isEmpty()) return true

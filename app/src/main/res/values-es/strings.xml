@@ -1570,6 +1570,7 @@
     <string name="course_not_finished_survey">El paso %1$d todavía tiene una encuesta pendiente. Complétala para terminar el curso.</string>
     <string name="course_not_finished_step">El paso %1$d aún no está terminado. Complétalo para terminar el curso.</string>
     <string name="go_to_step">Ir al paso</string>
+    <string name="examination_is_empty">Introduce al menos una medición o nota antes de guardar</string>
     <string name="course_unanswered_test_confirm">El paso %1$d tiene una prueba que no has hecho. ¿Terminar el curso de todos modos?</string>
     <string name="course_unanswered_survey_confirm">El paso %1$d tiene una encuesta que no has completado. ¿Terminar el curso de todos modos?</string>
     <string name="finish_anyway">Terminar de todos modos</string>
