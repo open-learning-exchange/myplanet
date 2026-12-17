@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/btn_bold"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/markdown_bold"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_format_bold_24"
+            android:tooltipText="@string/markdown_bold"
+            app:tint="@color/daynight_textColor" />
+        <ImageButton
+            android:id="@+id/btn_italic"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/markdown_italic"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_format_italic_24"
+            android:tooltipText="@string/markdown_italic"
+            app:tint="@color/daynight_textColor" />
+        <ImageButton
+            android:id="@+id/btn_heading"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/markdown_heading"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_format_heading_24"
+            android:tooltipText="@string/markdown_heading"
+            app:tint="@color/daynight_textColor" />
+        <ImageButton
+            android:id="@+id/btn_bullet"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/markdown_bullet_list"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_format_list_bulleted_24"
+            android:tooltipText="@string/markdown_bullet_list"
+            app:tint="@color/daynight_textColor" />
+        <ImageButton
+            android:id="@+id/btn_numbered"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/markdown_numbered_list"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_format_list_numbered_24"
+            android:tooltipText="@string/markdown_numbered_list"
+            app:tint="@color/daynight_textColor" />
+        <ImageButton
+            android:id="@+id/btn_quote"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/markdown_quote"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_format_quote_24"
+            android:tooltipText="@string/markdown_quote"
+            app:tint="@color/daynight_textColor" />
+        <ImageButton
+            android:id="@+id/btn_link"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/markdown_insert_link"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_insert_link_24"
+            android:tooltipText="@string/markdown_insert_link"
+            app:tint="@color/daynight_textColor" />
+    </LinearLayout>
+</HorizontalScrollView>

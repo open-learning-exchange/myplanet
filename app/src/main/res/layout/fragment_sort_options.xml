@@ -17,7 +17,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:padding="@dimen/padding_normal"
+            android:paddingStart="16dp"
+            android:paddingTop="@dimen/padding_normal"
+            android:paddingEnd="@dimen/padding_normal"
+            android:paddingBottom="@dimen/padding_normal"
             android:text="@string/sort"
             android:textColor="@color/daynight_textColor"
             android:textSize="18sp"
@@ -33,37 +36,46 @@
             app:tint="@color/daynight_textColor" />
     </LinearLayout>
 
-    <RadioGroup
-        android:id="@+id/sort_options_group"
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_height="wrap_content">
 
-        <RadioButton
-            android:id="@+id/sort_order_by_date"
+        <RadioGroup
+            android:id="@+id/sort_options_group"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:paddingStart="@dimen/padding_large"
-            android:paddingEnd="@dimen/padding_large"
-            android:paddingTop="@dimen/padding_normal"
-            android:paddingBottom="@dimen/padding_normal"
-            android:buttonTint="@color/daynight_textColor"
-            android:text="@string/order_by_date"
-            android:textColor="@color/daynight_textColor"
-            android:textSize="@dimen/text_size_mid" />
-        <RadioButton
-            android:id="@+id/sort_order_by_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:paddingStart="@dimen/padding_large"
-            android:paddingEnd="@dimen/padding_large"
-            android:paddingTop="@dimen/padding_normal"
-            android:paddingBottom="@dimen/padding_normal"
-            android:buttonTint="@color/daynight_textColor"
-            android:text="@string/order_by_title"
-            android:textColor="@color/daynight_textColor"
-            android:textSize="@dimen/text_size_mid" />
-    </RadioGroup>
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/sort_order_by_date"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:paddingStart="@dimen/padding_normal"
+                android:paddingEnd="@dimen/padding_normal"
+                android:paddingTop="@dimen/padding_normal"
+                android:paddingBottom="@dimen/padding_normal"
+                android:buttonTint="@color/daynight_textColor"
+                android:text="@string/order_by_date"
+                android:textColor="@color/daynight_textColor"
+                android:textSize="@dimen/text_size_mid" />
+            <RadioButton
+                android:id="@+id/sort_order_by_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:paddingStart="@dimen/padding_normal"
+                android:paddingEnd="@dimen/padding_normal"
+                android:paddingTop="@dimen/padding_normal"
+                android:paddingBottom="@dimen/padding_normal"
+                android:buttonTint="@color/daynight_textColor"
+                android:text="@string/order_by_title"
+                android:textColor="@color/daynight_textColor"
+                android:textSize="@dimen/text_size_mid" />
+        </RadioGroup>
+    </androidx.core.widget.NestedScrollView>
 </LinearLayout>
