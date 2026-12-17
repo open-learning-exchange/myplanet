@@ -138,7 +138,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
             showMeetupFieldError(addMeetupBinding.tilDescription, getString(R.string.description_is_required))
         } else if (!link.isValidWebLink() && link.isNotEmpty()) {
             showMeetupFieldError(addMeetupBinding.tilLink, getString(R.string.invalid_url))
-        } else if (pickedTimeOrEmpty(addMeetupBinding.tvStartTime.text).isEmpty()) {
+        } else if (pickedTimeOrEmpty(addMeetupBinding.tvStartTime).isEmpty()) {
             showStartTimeRequired(addMeetupBinding)
         } else {
             if ("${addMeetupBinding.tvEndDate.text}" == getString(R.string.click_here_to_pick_date)) {
@@ -146,8 +146,8 @@ class TeamCalendarFragment : BaseTeamFragment() {
             }
             if (endsBeforeStart(
                     start.timeInMillis, end.timeInMillis,
-                    pickedTimeOrEmpty(addMeetupBinding.tvStartTime.text),
-                    pickedTimeOrEmpty(addMeetupBinding.tvEndTime.text)
+                    pickedTimeOrEmpty(addMeetupBinding.tvStartTime),
+                    pickedTimeOrEmpty(addMeetupBinding.tvEndTime)
                 )
             ) {
                 Utilities.toast(activity, getString(R.string.meetup_end_before_start))
@@ -164,9 +164,6 @@ class TeamCalendarFragment : BaseTeamFragment() {
         description: String,
         location: String
     ) {
-        val startTimeText = "${addMeetupBinding.tvStartTime.text}"
-        val endTimeText = "${addMeetupBinding.tvEndTime.text}"
-
         val recurringText = when (addMeetupBinding.rgRecuring.checkedRadioButtonId) {
             R.id.rb_daily -> "daily"
             R.id.rb_weekly -> "weekly"
@@ -179,8 +176,8 @@ class TeamCalendarFragment : BaseTeamFragment() {
         val endMillis = end.timeInMillis
         val currentTeamId = teamId
 
-        val startTime = pickedTimeOrEmpty(startTimeText)
-        val endTime = pickedTimeOrEmpty(endTimeText)
+        val startTime = pickedTimeOrEmpty(addMeetupBinding.tvStartTime)
+        val endTime = pickedTimeOrEmpty(addMeetupBinding.tvEndTime)
 
         val params = MeetupCreationParams(
             title = title,
@@ -222,9 +219,11 @@ class TeamCalendarFragment : BaseTeamFragment() {
         meetupBinding.tvStartTime.doAfterTextChanged { meetupBinding.tvStartTimeError.visibility = View.GONE }
     }
 
-    private fun pickedTimeOrEmpty(text: CharSequence?): String {
-        val value = text?.toString().orEmpty()
-        return if (value == getString(R.string.click_here_to_pick_time)) "" else value
+    private fun pickedTimeOrEmpty(view: TextView): String = view.tag as? String ?: ""
+
+    private fun showPickedTime(view: TextView, time: String?) {
+        view.tag = time?.takeIf { it.isNotBlank() }
+        view.text = TimeUtils.formatTimeOfDay(time).ifEmpty { getString(R.string.click_here_to_pick_time) }
     }
 
     private fun setDatePickerListener(view: TextView, date: Calendar?, endDate: Calendar?) {
@@ -249,7 +248,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
         time.setOnClickListener {
             val timePickerDialog = TimePickerDialog(
                 activity, { _, hourOfDay, minute ->
-                    time.text = String.format(Locale.US, "%02d:%02d", hourOfDay, minute) },
+                    showPickedTime(time, String.format(Locale.US, "%02d:%02d", hourOfDay, minute)) },
                 c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true)
             timePickerDialog.show()
         }
@@ -328,8 +327,8 @@ class TeamCalendarFragment : BaseTeamFragment() {
 
         dialogBinding.tvStartDate.text = TimeUtils.formatDate(meetup.startDate)
         dialogBinding.tvEndDate.text = TimeUtils.formatDate(meetup.endDate)
-        dialogBinding.tvStartTime.text = meetup.startTime?.ifEmpty { getString(R.string.click_here_to_pick_time) } ?: getString(R.string.click_here_to_pick_time)
-        dialogBinding.tvEndTime.text = meetup.endTime?.ifEmpty { getString(R.string.click_here_to_pick_time) } ?: getString(R.string.click_here_to_pick_time)
+        showPickedTime(dialogBinding.tvStartTime, meetup.startTime)
+        showPickedTime(dialogBinding.tvEndTime, meetup.endTime)
 
         when (meetup.recurring?.lowercase(Locale.ROOT)) {
             "daily" -> dialogBinding.rgRecuring.check(R.id.rb_daily)
@@ -364,14 +363,14 @@ class TeamCalendarFragment : BaseTeamFragment() {
                 showMeetupFieldError(dialogBinding.tilTitle, getString(R.string.title_is_required))
                 return@setOnClickListener
             }
-            if (pickedTimeOrEmpty(dialogBinding.tvStartTime.text).isEmpty()) {
+            if (pickedTimeOrEmpty(dialogBinding.tvStartTime).isEmpty()) {
                 showStartTimeRequired(dialogBinding)
                 return@setOnClickListener
             }
             if (endsBeforeStart(
                     editStart.timeInMillis, editEnd.timeInMillis,
-                    pickedTimeOrEmpty(dialogBinding.tvStartTime.text),
-                    pickedTimeOrEmpty(dialogBinding.tvEndTime.text)
+                    pickedTimeOrEmpty(dialogBinding.tvStartTime),
+                    pickedTimeOrEmpty(dialogBinding.tvEndTime)
                 )
             ) {
                 Utilities.toast(activity, getString(R.string.meetup_end_before_start))
@@ -394,8 +393,8 @@ class TeamCalendarFragment : BaseTeamFragment() {
                     description = dialogBinding.etDescription.text.toString().trim(),
                     startDate = editStart.timeInMillis,
                     endDate = editEnd.timeInMillis,
-                    startTime = pickedTimeOrEmpty(dialogBinding.tvStartTime.text),
-                    endTime = pickedTimeOrEmpty(dialogBinding.tvEndTime.text),
+                    startTime = pickedTimeOrEmpty(dialogBinding.tvStartTime),
+                    endTime = pickedTimeOrEmpty(dialogBinding.tvEndTime),
                     meetupLocation = dialogBinding.etLocation.text.toString().trim(),
                     meetupLink = dialogBinding.etLink.text.toString().trim(),
                     recurring = recurring

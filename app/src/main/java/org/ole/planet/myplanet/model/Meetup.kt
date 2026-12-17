@@ -106,7 +106,7 @@ open class Meetup {
             } catch (e: Exception) {
                 e.printStackTrace()
             }
-            map["Meetup Time"] = checkNull(meetups.startTime) + " - " + checkNull(meetups.endTime)
+            map["Meetup Time"] = TimeUtils.formatTimeRange(meetups.startTime, meetups.endTime)
             map["Recurring"] = checkNull(meetups.recurring)
             val recurringDays = StringBuilder()
             try {

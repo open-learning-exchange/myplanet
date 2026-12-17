@@ -6,6 +6,7 @@ import android.util.Log
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.Period
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -149,6 +150,17 @@ object TimeUtils {
             "N/A"
         }
     }
+    
+    fun formatTimeOfDay(time: String?): String {
+        val value = time?.trim().orEmpty()
+        if (value.isEmpty()) return ""
+        return runCatching {
+            LocalTime.parse(value).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(defaultLocale))
+        }.getOrDefault(value)
+    }
+
+    fun formatTimeRange(start: String?, end: String?): String =
+        listOf(formatTimeOfDay(start), formatTimeOfDay(end)).filter { it.isNotEmpty() }.joinToString(" - ")
 
     fun formatDate(date: Long): String =
         formatInstant(Instant.ofEpochMilli(date), "") { displayFormatter() }

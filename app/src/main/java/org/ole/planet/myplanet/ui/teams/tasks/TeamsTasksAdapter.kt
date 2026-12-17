@@ -21,6 +21,7 @@ import org.ole.planet.myplanet.ui.teams.tasks.TeamsTasksAdapter.TeamsTasksViewHo
 import org.ole.planet.myplanet.utils.DiffUtils
 import org.ole.planet.myplanet.utils.TimeProvider
 import org.ole.planet.myplanet.utils.TimeUtils.formatDate
+import org.ole.planet.myplanet.utils.TimeUtils.getFormattedDateWithTime
 
 class TeamsTasksAdapter(
     private val context: Context,
@@ -80,13 +81,13 @@ class TeamsTasksAdapter(
             ContextCompat.getColor(context, if (isOverdue) R.color.md_red_500 else R.color.hint_color)
         )
         if (isOverdue) {
-            binding.deadline.text = context.getString(R.string.deadline_overdue, formatDate(it.deadline))
+            binding.deadline.text = context.getString(R.string.deadline_overdue, getFormattedDateWithTime(it.deadline))
         } else if (!it.completed || it.completedTime <= 0) {
             binding.deadline.text =
-                context.getString(R.string.deadline_colon, formatDate(it.deadline))
+                context.getString(R.string.deadline_colon, getFormattedDateWithTime(it.deadline))
         } else {
             binding.deadline.text =
-                context.getString(R.string.deadline_colon, formatDate(it.deadline)) +
+                context.getString(R.string.deadline_colon, getFormattedDateWithTime(it.deadline)) +
                     context.getString(R.string.completed_colon, formatDate(it.completedTime))
         }
         showAssignee(binding, it)
