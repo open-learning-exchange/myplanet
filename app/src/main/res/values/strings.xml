@@ -96,6 +96,7 @@
     <string name="language_with_colon">Language:</string>
     <string name="subject">Subject(s)*:</string>
     <string name="subjects_colon">Subject(s):</string>
+    <string name="levels_colon">Level(s):</string>
     <string name="license">License:</string>
     <string name="type">Type:</string>
     <string name="resource_colon">Resource:</string>
@@ -1593,4 +1594,16 @@
     <string name="leave_unfinished_message">This attempt won\'t be submitted if you leave now.</string>
     <string name="keep_going">Keep going</string>
     <string name="visits_syncing">Syncing visits</string>
+    <string name="markdown_bold">Bold</string>
+    <string name="markdown_italic">Italic</string>
+    <string name="markdown_heading">Heading</string>
+    <string name="markdown_bullet_list">Bulleted list</string>
+    <string name="markdown_numbered_list">Numbered list</string>
+    <string name="markdown_quote">Quote</string>
+    <string name="markdown_insert_link">Insert link</string>
+    <string name="markdown_link_title">Link title</string>
+    <string name="markdown_link_url">Link URL</string>
+    <string name="markdown_link_insert">Insert</string>
+    <string name="markdown_link_required">Please enter a title and URL.</string>
+    <string name="markdown_placeholder">text</string>
 </resources>
