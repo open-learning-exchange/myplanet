@@ -5,6 +5,7 @@ import android.content.Context
 import android.widget.LinearLayout
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -122,5 +123,29 @@ class EventsAdapterTest {
         assertTrue(recurringText(0).contains("Quotidien"))
         assertTrue(recurringText(1).contains("Quotidien"))
         assertTrue(recurringText(2).contains("Quotidienne"))
+    }
+
+    @Test
+    fun `empty location and link rows are hidden and filled ones shown`() {
+        val empty = Meetup().apply { id = "1"; title = "No place"; meetupLocation = ""; meetupLink = null }
+        val filled = Meetup().apply { id = "2"; title = "Place"; meetupLocation = "Hall A"; meetupLink = "https://example.org" }
+
+        var committed = false
+        adapter.submitList(listOf(empty, filled)) { committed = true }
+        while (!committed) {
+            ShadowLooper.idleMainLooper()
+        }
+
+        val parent = LinearLayout(context)
+        val emptyHolder = adapter.onCreateViewHolder(parent, 0)
+        adapter.onBindViewHolder(emptyHolder, 0)
+        assertFalse(emptyHolder.binding.ltLocation.isShown)
+        assertFalse(emptyHolder.binding.ltLink.visibility == android.view.View.VISIBLE)
+
+        val filledHolder = adapter.onCreateViewHolder(parent, 0)
+        adapter.onBindViewHolder(filledHolder, 1)
+        assertTrue(filledHolder.binding.ltLocation.visibility == android.view.View.VISIBLE)
+        assertEquals("Hall A", filledHolder.binding.tvLocation.text.toString())
+        assertEquals("https://example.org", filledHolder.binding.tvLink.text.toString())
     }
 }
