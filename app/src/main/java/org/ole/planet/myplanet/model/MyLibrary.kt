@@ -146,6 +146,8 @@ open class MyLibrary {
     @Ignore
     fun hasFile(): Boolean = mediaType == "HTML" || !resourceLocalAddress.isNullOrBlank()
 
+    fun attachmentsSize(): Long? = attachments?.sumOf { it.length }?.takeIf { it > 0 }
+
     @Ignore
     fun isResourceOffline(): Boolean {
         return resourceOffline && _rev == downloadedRev

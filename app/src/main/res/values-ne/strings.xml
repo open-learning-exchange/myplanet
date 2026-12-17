@@ -1560,7 +1560,9 @@
     <string name="markdown_image">मार्कडाउन तस्बिर</string>
     <string name="album_art">एल्बम कला</string>
     <string name="team_icon">टोली आइकन</string>
-
+    <string name="remove_from_mylib">मेरो पुस्तकालयबाट हटाउनुहोस्</string>
+    <string name="resource_type_colon">स्रोत प्रकार:</string>
+    <string name="size_colon">आकार:</string>
     <string name="course_not_finished_test">चरण %1$d मा अझै परीक्षण दिन बाँकी छ। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
     <string name="course_not_finished_survey">चरण %1$d मा अझै सर्वेक्षण भर्न बाँकी छ। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
     <string name="course_not_finished_step">चरण %1$d अझै पूरा भएको छैन। कोर्स समाप्त गर्न यसलाई पूरा गर्नुहोस्।</string>
