@@ -3,6 +3,7 @@ package org.ole.planet.myplanet.utils
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.ole.planet.myplanet.ui.calendar.collapseSpaces
 
 class StringUtilsTest {
 

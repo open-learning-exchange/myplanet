@@ -26,7 +26,6 @@ import org.ole.planet.myplanet.callback.OnHomeItemClickListener
 import org.ole.planet.myplanet.databinding.FragmentCalendarBinding
 import org.ole.planet.myplanet.model.Meetup
 import org.ole.planet.myplanet.ui.events.EventsAdapter
-import org.ole.planet.myplanet.utils.collapseHeaderSpacing
 import org.ole.planet.myplanet.utils.collectWhenStarted
 
 @AndroidEntryPoint

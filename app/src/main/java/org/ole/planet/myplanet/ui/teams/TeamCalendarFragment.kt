@@ -38,11 +38,11 @@ import org.ole.planet.myplanet.databinding.FragmentEnterpriseCalendarBinding
 import org.ole.planet.myplanet.model.Meetup
 import org.ole.planet.myplanet.model.MeetupCreationParams
 import org.ole.planet.myplanet.model.News
+import org.ole.planet.myplanet.ui.calendar.collapseHeaderSpacing
 import org.ole.planet.myplanet.ui.events.EventsAdapter
 import org.ole.planet.myplanet.utils.TimeUtils
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectWhenStarted
-import org.ole.planet.myplanet.utils.collapseHeaderSpacing
 
 @AndroidEntryPoint
 class TeamCalendarFragment : BaseTeamFragment() {

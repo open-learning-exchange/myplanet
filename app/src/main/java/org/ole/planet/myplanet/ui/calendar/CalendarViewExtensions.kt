@@ -1,4 +1,4 @@
-package org.ole.planet.myplanet.utils
+package org.ole.planet.myplanet.ui.calendar
 
 import android.widget.TextView
 import androidx.core.widget.doAfterTextChanged
