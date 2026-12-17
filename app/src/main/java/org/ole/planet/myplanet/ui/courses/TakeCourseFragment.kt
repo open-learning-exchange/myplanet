@@ -480,11 +480,37 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             } else {
                 null
             }
-            if (unfinished != null) {
-                showUnfinishedStepMessage(unfinished)
-            } else {
-                showCourseRatingDialogAndFinish()
+            when {
+                unfinished == null -> showCourseRatingDialogAndFinish()
+                unfinished.requirement == StepRequirement.VISIT || courseId == MANDATORY_SURVEY_COURSE_ID ->
+                    showUnfinishedStepMessage(unfinished)
+                else -> confirmFinishWithUnanswered(unfinished)
             }
+        }
+    }
+
+    private fun confirmFinishWithUnanswered(unfinished: UnfinishedStep) {
+        if (_binding == null || !isAdded) return
+        val messageRes = if (unfinished.requirement == StepRequirement.TEST) {
+            R.string.course_unanswered_test_confirm
+        } else {
+            R.string.course_unanswered_survey_confirm
+        }
+        AlertDialog.Builder(requireContext(), R.style.CustomAlertDialog)
+            .setMessage(getString(messageRes, unfinished.stepNumber))
+            .setPositiveButton(R.string.finish_anyway) { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch { showCourseRatingDialogAndFinish() }
+            }
+            .setNegativeButton(R.string.go_to_step) { _, _ -> openUnfinishedStep(unfinished) }
+            .show()
+    }
+
+    private fun openUnfinishedStep(unfinished: UnfinishedStep) {
+        if (_binding == null) return
+        if (binding.viewPager2.currentItem == unfinished.stepNumber) {
+            currentStepFragment()?.stepActivityButton(unfinished.requirement == StepRequirement.TEST)?.performClick()
+        } else {
+            binding.viewPager2.currentItem = unfinished.stepNumber
         }
     }
 

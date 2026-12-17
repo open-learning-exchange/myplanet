@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -322,10 +323,11 @@ open class BaseDashboardFragment : DashboardPluginFragment() {
     }
 
     private fun showNotificationIcons(v: View, info: TeamNotificationInfo) {
-        val imgTask = v.findViewById<ImageView>(R.id.img_task)
+        val taskDue = v.findViewById<TextView>(R.id.tv_task_due)
         val imgChat = v.findViewById<ImageView>(R.id.img_chat)
         imgChat.visibility = if (info.hasChat) View.VISIBLE else View.GONE
-        imgTask.visibility = if (info.hasTask) View.VISIBLE else View.GONE
+        taskDue.visibility = if (info.hasTask) View.VISIBLE else View.GONE
+        TooltipCompat.setTooltipText(taskDue, if (info.hasTask) getString(R.string.task_due_within_a_day) else null)
     }
 
     override fun onResume() {

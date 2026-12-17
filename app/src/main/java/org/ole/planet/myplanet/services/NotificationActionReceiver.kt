@@ -3,7 +3,6 @@ package org.ole.planet.myplanet.services
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
 import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -14,6 +13,7 @@ import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.di.ApplicationScope
 import org.ole.planet.myplanet.repository.NotificationsRepository
 import org.ole.planet.myplanet.ui.dashboard.DashboardActivity
+import org.ole.planet.myplanet.ui.settings.SettingsActivity
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.NotificationUtils
 
@@ -50,7 +50,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
                     NotificationUtils.ACTION_STORAGE_SETTINGS -> {
                         markNotificationAsRead(context, notificationId)
-                        val storageIntent = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS).apply {
+                        val storageIntent = SettingsActivity.storageBreakdownIntent(context).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         }
                         context.startActivity(storageIntent)

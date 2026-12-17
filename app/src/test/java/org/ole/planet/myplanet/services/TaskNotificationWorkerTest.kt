@@ -20,9 +20,7 @@ import org.junit.Before
 import org.junit.Test
 import org.ole.planet.myplanet.model.TeamTask
 import org.ole.planet.myplanet.model.UserEntity
-import org.ole.planet.myplanet.repository.NotificationsRepository
 import org.ole.planet.myplanet.repository.TeamsRepository
-import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.NotificationConfig
 import org.ole.planet.myplanet.utils.NotificationUtils
 import org.ole.planet.myplanet.utils.TimeProvider
@@ -33,7 +31,7 @@ class TaskNotificationWorkerTest {
     private lateinit var workerParams: WorkerParameters
     private lateinit var userSessionManager: UserSessionManager
     private lateinit var teamsRepository: TeamsRepository
-    private lateinit var notificationsRepository: NotificationsRepository
+    private lateinit var storageNotifier: StorageNotifier
     private lateinit var timeProvider: TimeProvider
     private lateinit var worker: TaskNotificationWorker
 
@@ -43,15 +41,12 @@ class TaskNotificationWorkerTest {
         workerParams = mockk(relaxed = true)
         userSessionManager = mockk(relaxed = true)
         teamsRepository = mockk(relaxed = true)
-        notificationsRepository = mockk(relaxed = true)
+        storageNotifier = mockk(relaxed = true)
         timeProvider = mockk(relaxed = true)
 
         mockkStatic(Log::class)
         every { Log.e(any(), any(), any()) } returns 0
         every { Log.e(any(), any()) } returns 0
-
-        mockkObject(FileUtils)
-        every { FileUtils.totalAvailableMemoryRatio(any()) } returns 50L
 
         mockkObject(NotificationUtils)
         every { NotificationUtils.getInstance(any()) } returns notificationManager
@@ -63,8 +58,8 @@ class TaskNotificationWorkerTest {
             workerParams,
             userSessionManager,
             teamsRepository,
-            notificationsRepository,
-            timeProvider
+            timeProvider,
+            storageNotifier
         )
     }
 
@@ -92,6 +87,7 @@ class TaskNotificationWorkerTest {
         coVerify(exactly = 1) {
             teamsRepository.markTasksNotified(listOf("task_1", "task_3"))
         }
+        coVerify(exactly = 1) { storageNotifier.check("user_123") }
     }
 
     @Test

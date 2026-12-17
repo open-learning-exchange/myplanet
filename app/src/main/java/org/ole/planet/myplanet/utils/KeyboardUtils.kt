@@ -14,7 +14,8 @@ object KeyboardUtils {
     fun hideSoftKeyboard(activity: Activity) {
         try {
             val inputMethodManager = activity.getSystemService(Activity.INPUT_METHOD_SERVICE) as InputMethodManager
-            inputMethodManager.hideSoftInputFromWindow(activity.currentFocus?.windowToken, 0)
+            val token = (activity.currentFocus ?: activity.window?.decorView)?.windowToken
+            inputMethodManager.hideSoftInputFromWindow(token, 0)
         } catch (e: Exception) {
             Log.e(TAG, "hideSoftKeyboard failed", e)
         }

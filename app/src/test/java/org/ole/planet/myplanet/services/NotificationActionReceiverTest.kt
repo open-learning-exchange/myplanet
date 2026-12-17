@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import io.mockk.clearAllMocks
 import io.mockk.coVerify
@@ -31,6 +30,7 @@ import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.ole.planet.myplanet.repository.NotificationsRepository
+import org.ole.planet.myplanet.ui.settings.SettingsActivity
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.NotificationUtils
 import org.robolectric.RobolectricTestRunner
@@ -142,7 +142,10 @@ class NotificationActionReceiverTest {
         coVerify { mockNotificationsRepository.markNotificationsAsRead(setOf(notificationId)) }
         val intentList = mutableListOf<Intent>()
         verify { mockContext.startActivity(capture(intentList)) }
-        assert(intentList.any { it.action == Settings.ACTION_INTERNAL_STORAGE_SETTINGS })
+        assert(intentList.any {
+            it.component?.className == SettingsActivity::class.java.name &&
+                it.getBooleanExtra(SettingsActivity.EXTRA_OPEN_STORAGE_BREAKDOWN, false)
+        })
         verify { mockNotificationUtils.clearNotification(notificationId) }
         verify { pendingResult.finish() }
     }

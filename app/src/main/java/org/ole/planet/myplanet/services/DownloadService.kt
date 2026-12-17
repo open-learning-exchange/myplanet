@@ -64,6 +64,9 @@ class DownloadService : Service() {
     @Inject
     lateinit var fallbackUrlResolver: FallbackUrlResolver
 
+    @Inject
+    lateinit var storageNotifier: StorageNotifier
+
     private var data = ByteArray(BUFFER_SIZE)
     private var outputFile: File? = null
     private var notificationBuilder: NotificationCompat.Builder? = null
@@ -130,8 +133,7 @@ class DownloadService : Service() {
         val initialNotification = DownloadUtils.buildInitialNotification(this)
         startForeground(ONGOING_NOTIFICATION_ID, initialNotification)
 
-        fromSync = intent?.getBooleanExtra("fromSync", false) == true
-        Log.d(TAG, "onStartCommand: fromSync=$fromSync queueRunning=$isQueueRunning")
+        Log.d(TAG, "onStartCommand: fromSync=${intent?.getBooleanExtra("fromSync", false)} queueRunning=$isQueueRunning")
 
         if (!isQueueRunning) {
             isQueueRunning = true
@@ -162,6 +164,7 @@ class DownloadService : Service() {
                 Log.d(TAG, "processDownloadQueue: queue empty — completed=$sessionCompletedCount total=$sessionTotalCount")
                 completionHadErrors(sessionCompletedCount, sessionTotalCount)?.let { showCompletionNotification(it) }
                 persistProcessedUrls()
+                if (sessionCompletedCount > 0) storageNotifier.checkCurrentUser()
                 stopSelf()
                 return
             }
@@ -172,6 +175,7 @@ class DownloadService : Service() {
             Log.d(TAG, "processDownloadQueue: [${sessionTotalCount}] ${nextUrl.url.substringAfterLast('/')} priority=${nextUrl.isPriority} remaining=$cachedRemainingCount")
 
             isCurrentDownloadPriority = nextUrl.isPriority
+            fromSync = isSyncOwned(preferences, nextUrl.url)
             updateNotificationForBatchDownload()
             val succeeded = initDownload(nextUrl.url, fromSync)
             Log.d(TAG, "processDownloadQueue: [${sessionTotalCount}] succeeded=$succeeded completed=$sessionCompletedCount")
@@ -713,6 +717,10 @@ class DownloadService : Service() {
         @VisibleForTesting
         internal fun completionHadErrors(completed: Int, total: Int): Boolean? =
             if (total > 0) completed < total else null
+        
+        @VisibleForTesting
+        internal fun isSyncOwned(preferences: SharedPreferences, url: String): Boolean =
+            preferences.getStringSet(SYNC_DOWNLOADS_KEY, emptySet())?.contains(url) == true
 
         @VisibleForTesting
         internal fun getNextUrl(

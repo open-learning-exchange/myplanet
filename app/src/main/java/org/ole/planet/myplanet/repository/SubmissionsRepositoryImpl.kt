@@ -887,4 +887,14 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
         answerDao.deleteBySubmissionIds(ids)
         submissionDao.deleteByIds(ids)
     }
+
+    override suspend fun discardAbandonedSurveyRedo(submissionId: String): Boolean {
+        val draft = submissionDao.getByIds(listOf(submissionId)).firstOrNull() ?: return false
+        val isLocalSurveyDraft = draft.status == "pending" && draft.type == "survey" && draft._id.isNullOrBlank()
+        if (!isLocalSurveyDraft) return false
+        val alreadyCompleted = submissionDao.getByParentUserAndStatus(draft.parentId, draft.userId, "complete").isNotEmpty()
+        if (!alreadyCompleted) return false
+        deleteSubmissionsWithAnswers(listOf(submissionId))
+        return true
+    }
 }

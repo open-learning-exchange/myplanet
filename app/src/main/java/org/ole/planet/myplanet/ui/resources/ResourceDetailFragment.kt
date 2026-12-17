@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.widget.TooltipCompat
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
@@ -21,7 +22,9 @@ import org.ole.planet.myplanet.model.MyLibrary.Companion.listToString
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.RatingSummary
 import org.ole.planet.myplanet.ui.components.FragmentNavigator
+import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.FileUtils.getFileExtension
+import org.ole.planet.myplanet.utils.MarkdownUtils.setMarkdownText
 import org.ole.planet.myplanet.utils.NetworkUtils
 import org.ole.planet.myplanet.utils.Utilities
 
@@ -60,8 +63,7 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
                     library = updated
                     if (changed) {
                         Utilities.toast(activity, getString(R.string.added_to_my_library))
-                        binding.btnRemove.setImageResource(R.drawable.baseline_close_24)
-                        binding.btnRemove.contentDescription = getString(R.string.remove)
+                        setLibraryToggle(binding, isAdd = false)
                     }
                 }
             } catch (e: CancellationException) {
@@ -121,10 +123,24 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
         with(binding) {
             tvTitle.text = library.title
             timesRated.text = requireContext().getString(R.string.num_total, library.timesRated)
+            val description = library.description?.trim()
+            if (description.isNullOrEmpty()) {
+                llDescription.visibility = View.GONE
+            } else {
+                setMarkdownText(tvDescription, description)
+                llDescription.visibility = View.VISIBLE
+            }
             setTextViewVisibility(tvAuthor, llAuthor, library.author)
             setTextViewVisibility(tvPublished, llPublisher, library.publisher)
-            setTextViewVisibility(tvMedia, llMedia, library.mediaType)
+            val mediaLabel = if (library.hasFile() || !library.mediaType.isNullOrBlank()) {
+                ResourcesCardBinder.typeLabel(requireContext(), ResourcesMediaType.classify(library), library.mediaType)
+            } else {
+                null
+            }
+            setTextViewVisibility(tvMedia, llMedia, mediaLabel)
+            setTextViewVisibility(tvSize, llSize, library.attachmentsSize()?.let { FileUtils.formatSize(requireContext(), it) })
             setTextViewVisibility(tvSubject, llSubject, library.subjectsAsString)
+            setTextViewVisibility(tvLevel, llLevel, listToString(library.level))
             setTextViewVisibility(tvLanguage, llLanguage, library.language)
             setTextViewVisibility(tvLicense, llLicense, library.linkToLicense)
             setTextViewVisibility(tvResource, llResource, listToString(library.resourceFor))
@@ -191,6 +207,13 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
         }
     }
 
+    private fun setLibraryToggle(binding: FragmentLibraryDetailBinding, isAdd: Boolean) {
+        val label = getString(if (isAdd) R.string.add_to_mylib else R.string.remove_from_mylib)
+        binding.btnRemove.setImageResource(if (isAdd) R.drawable.ic_add_library else R.drawable.ic_remove_library)
+        binding.btnRemove.contentDescription = label
+        TooltipCompat.setTooltipText(binding.btnRemove, label)
+    }
+
     private fun setTextViewVisibility(textView: TextView, layout: View, text: String?) {
         if (!text.isNullOrEmpty()) {
             textView.text = text
@@ -211,19 +234,7 @@ class ResourceDetailFragment : BaseContainerFragment(), OnRatingChangeListener {
         val userId = userModel?.id
         val isAdd = userId?.let { library.userId?.contains(it) } != true
         if (userModel?.isGuest() != true) {
-            binding.btnRemove.setImageResource(
-                if (isAdd) {
-                    R.drawable.ic_add_library
-                } else {
-                    R.drawable.baseline_close_24
-                }
-            )
-            binding.btnRemove.contentDescription =
-                if (isAdd) {
-                    getString(R.string.add_to_mylib)
-                } else {
-                    getString(R.string.remove)
-                }
+            setLibraryToggle(binding, isAdd)
         } else {
             binding.btnRemove.visibility = View.GONE
         }

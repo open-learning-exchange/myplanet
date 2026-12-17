@@ -33,6 +33,7 @@ import org.ole.planet.myplanet.repository.VoicesRepository
 import org.ole.planet.myplanet.services.UserSessionManager
 import org.ole.planet.myplanet.services.VoicesLabelManager
 import org.ole.planet.myplanet.ui.chat.ChatDetailFragment
+import org.ole.planet.myplanet.ui.components.MarkdownToolbar
 import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.KeyboardUtils.setupUI
 import org.ole.planet.myplanet.utils.Utilities
@@ -162,6 +163,7 @@ class VoicesFragment : BaseVoicesFragment() {
             voicesViewModel.createNews(map, userModel, imageList.toList())
         }
 
+        MarkdownToolbar.attach(binding.markdownToolbar, binding.etMessage)
         binding.addNewsImage.setOnClickListener {
             llImage = binding.llImages
             val openFolderIntent = FileUtils.openOleFolder(requireContext())

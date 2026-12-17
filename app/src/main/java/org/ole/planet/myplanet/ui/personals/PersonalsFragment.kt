@@ -15,6 +15,7 @@ import org.ole.planet.myplanet.databinding.AlertMyPersonalBinding
 import org.ole.planet.myplanet.databinding.FragmentMyPersonalsBinding
 import org.ole.planet.myplanet.model.Personal
 import org.ole.planet.myplanet.repository.PersonalUpdate
+import org.ole.planet.myplanet.ui.components.MarkdownToolbar
 import org.ole.planet.myplanet.ui.resources.AddResourceFragment
 import org.ole.planet.myplanet.utils.DialogUtils
 import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
@@ -105,6 +106,7 @@ class PersonalsFragment : BaseBindingFragment<FragmentMyPersonalsBinding>(Fragme
         val alertMyPersonalBinding = AlertMyPersonalBinding.inflate(LayoutInflater.from(requireContext()))
         alertMyPersonalBinding.etDescription.setText(personal.description)
         alertMyPersonalBinding.etTitle.setText(personal.title)
+        MarkdownToolbar.attach(alertMyPersonalBinding.markdownToolbar, alertMyPersonalBinding.etDescription)
         AlertDialog.Builder(requireContext(), R.style.AlertDialogTheme)
             .setTitle(R.string.edit_personal)
             .setIcon(R.drawable.ic_edit)
