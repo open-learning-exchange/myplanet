@@ -1573,6 +1573,8 @@
     <string name="examination_is_empty">Introduce al menos una medición o nota antes de guardar</string>
     <string name="course_unanswered_test_confirm">El paso %1$d tiene una prueba que no has hecho. ¿Terminar el curso de todos modos?</string>
     <string name="course_unanswered_survey_confirm">El paso %1$d tiene una encuesta que no has completado. ¿Terminar el curso de todos modos?</string>
+    <string name="task_due">Por vencer</string>
+    <string name="task_due_within_a_day">Tienes una tarea en este equipo que vence en menos de 24 horas</string>
     <string name="finish_anyway">Terminar de todos modos</string>
     <string name="deadline_overdue">Fecha límite: %s · Vencida</string>
     <string name="resource_has_no_file">Este recurso no tiene ningún archivo adjunto, así que no hay nada que abrir ni descargar. Sus detalles están abajo.</string>

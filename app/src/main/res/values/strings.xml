@@ -1592,6 +1592,8 @@
     <string name="examination_is_empty">Enter at least one reading or note before saving</string>
     <string name="course_unanswered_test_confirm">Step %1$d has a test you haven\'t taken. Finish the course anyway?</string>
     <string name="course_unanswered_survey_confirm">Step %1$d has a survey you haven\'t filled in. Finish the course anyway?</string>
+    <string name="task_due">Task due</string>
+    <string name="task_due_within_a_day">You have a task in this team due within 24 hours</string>
     <string name="finish_anyway">Finish anyway</string>
     <string name="deadline_overdue">Deadline: %s · Overdue</string>
     <string name="resource_has_no_file">This resource has no file attached, so there is nothing to open or download. Its details are below.</string>

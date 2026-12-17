@@ -1577,6 +1577,8 @@
     <string name="examination_is_empty">Saisissez au moins une mesure ou une note avant d’enregistrer</string>
     <string name="course_unanswered_test_confirm">L\'étape %1$d contient un test que vous n\'avez pas passé. Terminer le cours quand même ?</string>
     <string name="course_unanswered_survey_confirm">L\'étape %1$d contient un sondage que vous n\'avez pas rempli. Terminer le cours quand même ?</string>
+    <string name="task_due">À rendre</string>
+    <string name="task_due_within_a_day">Vous avez une tâche dans cette équipe à rendre dans les 24 heures</string>
     <string name="finish_anyway">Terminer quand même</string>
     <string name="deadline_overdue">Date limite: %s · En retard</string>
     <string name="resource_has_no_file">Cette ressource n\'a aucun fichier joint : il n\'y a rien à ouvrir ni à télécharger. Ses détails sont ci-dessous.</string>

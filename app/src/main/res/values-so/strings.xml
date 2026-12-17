@@ -1570,6 +1570,8 @@
     <string name="examination_is_empty">Geli ugu yaraan hal cabbir ama qoraal ka hor intaadan kaydin</string>
     <string name="course_unanswered_test_confirm">Tallaabada %1$d waxaa ku jira imtixaan aadan qaadan. Ma dhammaynaysaa koorsada si kastaba?</string>
     <string name="course_unanswered_survey_confirm">Tallaabada %1$d waxaa ku jira sahan aadan buuxin. Ma dhammaynaysaa koorsada si kastaba?</string>
+    <string name="task_due">Hawl la gaarey</string>
+    <string name="task_due_within_a_day">Waxaad kooxdan ku leedahay hawl ay tahay in la dhammeeyo 24 saac gudahood</string>
     <string name="finish_anyway">Dhammee si kastaba</string>
     <string name="deadline_overdue">Waqtiga la socdo: %s · Dib u dhacay</string>
     <string name="resource_has_no_file">Kheyraadkan wax fayl ah laguma lifaaqin, sidaa darteed ma jiro wax la furo ama la soo dejiyo. Faahfaahintiisu waa hoos.</string>

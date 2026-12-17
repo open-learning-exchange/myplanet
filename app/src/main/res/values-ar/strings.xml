@@ -1598,6 +1598,8 @@
     <string name="examination_is_empty">أدخل قراءة أو ملاحظة واحدة على الأقل قبل الحفظ</string>
     <string name="course_unanswered_test_confirm">الخطوة %1$d تحتوي على اختبار لم تقم به بعد. هل تريد إنهاء الدورة على أي حال؟</string>
     <string name="course_unanswered_survey_confirm">الخطوة %1$d تحتوي على استبيان لم تقم بتعبئته بعد. هل تريد إنهاء الدورة على أي حال؟</string>
+    <string name="task_due">مهمة مستحقة</string>
+    <string name="task_due_within_a_day">لديك مهمة في هذا الفريق مستحقة خلال 24 ساعة</string>
     <string name="finish_anyway">إنهاء على أي حال</string>
     <string name="deadline_overdue">%s :الموعد النهائي · متأخر</string>
     <string name="resource_has_no_file">لا يحتوي هذا المورد على ملف مرفق، لذلك لا يوجد ما يمكن فتحه أو تنزيله. تفاصيله أدناه.</string>

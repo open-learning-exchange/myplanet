@@ -66,13 +66,23 @@
             android:visibility="gone"
             app:srcCompat="@drawable/message_alert"
             app:tint="@color/md_red_500" />
-        <ImageView
-            android:id="@+id/img_task"
-            android:layout_width="@dimen/dashboard_chip_icon_size"
-            android:layout_height="@dimen/dashboard_chip_icon_size"
+        <TextView
+            android:id="@+id/tv_task_due"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
             android:layout_margin="4dp"
-            android:visibility="gone"
-            app:srcCompat="@drawable/ic_warn"
-            app:tint="@color/md_red_500" />
+            android:background="@drawable/bg_task_due_pill"
+            android:contentDescription="@string/task_due_within_a_day"
+            android:gravity="center_vertical"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:paddingHorizontal="5dp"
+            android:paddingVertical="1dp"
+            android:text="@string/task_due"
+            android:textColor="@color/md_white_1000"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>
