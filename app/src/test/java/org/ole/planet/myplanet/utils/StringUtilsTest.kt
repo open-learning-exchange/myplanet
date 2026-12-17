@@ -3,6 +3,7 @@ package org.ole.planet.myplanet.utils
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.ole.planet.myplanet.ui.calendar.collapseSpaces
 
 class StringUtilsTest {
 
@@ -61,5 +62,20 @@ class StringUtilsTest {
         assertEquals("cafe", StringUtils.normalizeText("Café"))
         assertEquals("nino", StringUtils.normalizeText("Niño"))
         assertEquals("aeiou", StringUtils.normalizeText("áéíóú"))
+    }
+
+    @Test
+    fun capitalizeFirst_uppercasesOnlyTheFirstLetter() {
+        assertEquals("Complete", StringUtils.capitalizeFirst("complete"))
+        assertEquals("Requires grading", StringUtils.capitalizeFirst("requires grading"))
+        assertEquals("Nation", StringUtils.capitalizeFirst("Nation"))
+        assertEquals("", StringUtils.capitalizeFirst(""))
+        assertEquals(null, StringUtils.capitalizeFirst(null))
+    }
+
+    @Test
+    fun collapseSpaces_turnsRunsOfSpacesIntoOne() {
+        assertEquals("December 2026", collapseSpaces("December  2026"))
+        assertEquals("December 2026", collapseSpaces("December 2026"))
     }
 }
