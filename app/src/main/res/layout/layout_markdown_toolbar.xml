@@ -21,7 +21,6 @@
             android:src="@drawable/ic_format_bold_24"
             android:tooltipText="@string/markdown_bold"
             app:tint="@color/daynight_textColor" />
-
         <ImageButton
             android:id="@+id/btn_italic"
             android:layout_width="40dp"
@@ -33,7 +32,6 @@
             android:src="@drawable/ic_format_italic_24"
             android:tooltipText="@string/markdown_italic"
             app:tint="@color/daynight_textColor" />
-
         <ImageButton
             android:id="@+id/btn_heading"
             android:layout_width="40dp"
@@ -45,7 +43,6 @@
             android:src="@drawable/ic_format_heading_24"
             android:tooltipText="@string/markdown_heading"
             app:tint="@color/daynight_textColor" />
-
         <ImageButton
             android:id="@+id/btn_bullet"
             android:layout_width="40dp"
@@ -57,7 +54,6 @@
             android:src="@drawable/ic_format_list_bulleted_24"
             android:tooltipText="@string/markdown_bullet_list"
             app:tint="@color/daynight_textColor" />
-
         <ImageButton
             android:id="@+id/btn_numbered"
             android:layout_width="40dp"
@@ -69,7 +65,6 @@
             android:src="@drawable/ic_format_list_numbered_24"
             android:tooltipText="@string/markdown_numbered_list"
             app:tint="@color/daynight_textColor" />
-
         <ImageButton
             android:id="@+id/btn_quote"
             android:layout_width="40dp"
@@ -81,7 +76,6 @@
             android:src="@drawable/ic_format_quote_24"
             android:tooltipText="@string/markdown_quote"
             app:tint="@color/daynight_textColor" />
-
         <ImageButton
             android:id="@+id/btn_link"
             android:layout_width="40dp"
