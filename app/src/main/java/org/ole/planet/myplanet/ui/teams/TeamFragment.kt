@@ -36,6 +36,7 @@ import org.ole.planet.myplanet.services.UserSessionManager
 import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.ui.feedback.FeedbackFragment
 import org.ole.planet.myplanet.utils.AttachmentReader
+import org.ole.planet.myplanet.utils.DialogUtils.fitAboveKeyboard
 import org.ole.planet.myplanet.utils.UriAttachment
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectLatestWhenStarted
@@ -110,6 +111,7 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
             }
         }
         teamDialog = dialog
+        dialog.fitAboveKeyboard()
         dialog.show()
     }
     

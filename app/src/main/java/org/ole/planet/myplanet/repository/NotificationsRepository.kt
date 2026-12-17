@@ -21,7 +21,7 @@ interface NotificationsRepository {
     suspend fun getEnrichedNotifications(userId: String, filter: String, isAdmin: Boolean = false): EnrichedNotifications
     suspend fun getUnreadCount(userId: String?, isAdmin: Boolean = false): Int
     suspend fun updateResourceNotification(userId: String?, resourceCount: Int)
-    suspend fun updateStorageNotification(userId: String?, availablePercent: Int)
+    suspend fun updateStorageNotification(userId: String?, availableBytes: Long, totalBytes: Long)
     suspend fun markNotificationsAsRead(notificationIds: Set<String>): Set<String>
     suspend fun markAllUnreadAsRead(userId: String?, isAdmin: Boolean = false): Set<String>
     suspend fun getTaskDetails(relatedId: String?): TaskNotificationResult?

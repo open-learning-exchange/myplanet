@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.ole.planet.myplanet.base.BaseBindingFragment
 import org.ole.planet.myplanet.databinding.FragmentTeamDetailBinding
+import org.ole.planet.myplanet.utils.StringUtils
 
 @AndroidEntryPoint
 class CommunityTabFragment : BaseBindingFragment<FragmentTeamDetailBinding>(FragmentTeamDetailBinding::inflate) {
@@ -24,8 +25,8 @@ class CommunityTabFragment : BaseBindingFragment<FragmentTeamDetailBinding>(Frag
             TabLayoutMediator(binding.tabLayout, binding.viewPager2) { tab, position ->
                 tab.text = (binding.viewPager2.adapter as CommunityPagerAdapter).getPageTitle(position)
             }.attach()
-            binding.title.text = state.title
-            binding.subtitle.text = state.planetType
+            binding.title.text = StringUtils.capitalizeFirst(state.title)
+            binding.subtitle.text = StringUtils.capitalizeFirst(state.planetType)
             binding.llActionButtons.visibility = View.GONE
         }
     }

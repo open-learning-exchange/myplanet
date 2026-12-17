@@ -96,6 +96,7 @@
     <string name="language_with_colon">اللغة:</string>
     <string name="subject">الموضوع/الموضوعات*:</string>
     <string name="subjects_colon">الموضوع/الموضوعات:</string>
+    <string name="levels_colon">المستوى:</string>
     <string name="license">الترخيص:</string>
     <string name="type">النوع:</string>
     <string name="resource_colon">المصدر:</string>
@@ -1146,10 +1147,10 @@
     <string name="my_purpose">هدفي</string>
     <string name="my_goals">أهدافي</string>
     <string name="community_name">اسم المجتمع</string>
-    <string name="last_login">آخر تسجيل دخول : </string>
-    <string name="total_visits_overall">إجمالي الزيارات : </string>
-    <string name="most_opened_resource">أكثر مورد تم فتحه : </string>
-    <string name="number_of_resources_opened">عدد الموارد المفتوحة : </string>
+    <string name="last_login">آخر تسجيل دخول</string>
+    <string name="total_visits_overall">إجمالي الزيارات</string>
+    <string name="most_opened_resource">أكثر مورد تم فتحه</string>
+    <string name="number_of_resources_opened">عدد الموارد المفتوحة</string>
     <string name="kindly_enter_reply_message">يرجى إدخال رسالة الرد</string>
     <string name="start">ابدأ</string>
     <string name="continuation">استمر</string>
@@ -1587,11 +1588,19 @@
     <string name="markdown_image">صورة Markdown</string>
     <string name="album_art">صورة الألبوم</string>
     <string name="team_icon">أيقونة الفريق</string>
-
+    <string name="remove_from_mylib">إزالة من مكتبتي</string>
+    <string name="resource_type_colon">نوع المورد:</string>
+    <string name="size_colon">الحجم:</string>
     <string name="course_not_finished_test">لا يزال في الخطوة %1$d اختبار يجب إجراؤه. أكمله لإنهاء الدورة.</string>
     <string name="course_not_finished_survey">لا يزال في الخطوة %1$d استبيان يجب تعبئته. أكمله لإنهاء الدورة.</string>
     <string name="course_not_finished_step">الخطوة %1$d لم تكتمل بعد. أكملها لإنهاء الدورة.</string>
     <string name="go_to_step">انتقل إلى الخطوة</string>
+    <string name="examination_is_empty">أدخل قراءة أو ملاحظة واحدة على الأقل قبل الحفظ</string>
+    <string name="course_unanswered_test_confirm">الخطوة %1$d تحتوي على اختبار لم تقم به بعد. هل تريد إنهاء الدورة على أي حال؟</string>
+    <string name="course_unanswered_survey_confirm">الخطوة %1$d تحتوي على استبيان لم تقم بتعبئته بعد. هل تريد إنهاء الدورة على أي حال؟</string>
+    <string name="task_due">مهمة مستحقة</string>
+    <string name="task_due_within_a_day">لديك مهمة في هذا الفريق مستحقة خلال 24 ساعة</string>
+    <string name="finish_anyway">إنهاء على أي حال</string>
     <string name="deadline_overdue">%s :الموعد النهائي · متأخر</string>
     <string name="resource_has_no_file">لا يحتوي هذا المورد على ملف مرفق، لذلك لا يوجد ما يمكن فتحه أو تنزيله. تفاصيله أدناه.</string>
     <string name="deadline_time_in_past">لقد مضى وقت الموعد النهائي بالفعل. اختر وقتًا لاحقًا.</string>
@@ -1599,4 +1608,18 @@
     <string name="leave_unfinished_message">لن يتم إرسال هذه المحاولة إذا غادرت الآن.</string>
     <string name="keep_going">متابعة</string>
     <string name="visits_syncing">جارٍ مزامنة الزيارات</string>
+    <string name="crash_recovered_reopened">أُغلق myPlanet بشكل غير متوقع. أُعيد فتحه حيث توقفت.</string>
+    <string name="crash_recovered_closed">أُغلق myPlanet بشكل غير متوقع في المرة السابقة.</string>
+    <string name="markdown_bold">عريض</string>
+    <string name="markdown_italic">مائل</string>
+    <string name="markdown_heading">عنوان</string>
+    <string name="markdown_bullet_list">قائمة منقّطة</string>
+    <string name="markdown_numbered_list">قائمة مرقمة</string>
+    <string name="markdown_quote">اقتباس</string>
+    <string name="markdown_insert_link">إدراج رابط</string>
+    <string name="markdown_link_title">عنوان الرابط</string>
+    <string name="markdown_link_url">رابط URL</string>
+    <string name="markdown_link_insert">إدراج</string>
+    <string name="markdown_link_required">يرجى إدخال عنوان ورابط URL.</string>
+    <string name="markdown_placeholder">نص</string>
 </resources>

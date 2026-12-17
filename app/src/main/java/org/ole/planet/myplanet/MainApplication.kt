@@ -2,7 +2,6 @@ package org.ole.planet.myplanet
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.Build
@@ -52,6 +51,7 @@ import org.ole.planet.myplanet.services.ThemeManager
 import org.ole.planet.myplanet.services.retry.RetryQueueWorker
 import org.ole.planet.myplanet.utils.ANRWatchdog
 import org.ole.planet.myplanet.utils.CrashLogStore
+import org.ole.planet.myplanet.utils.CrashRecovery
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.DownloadUtils.downloadAllFiles
 import org.ole.planet.myplanet.utils.FileUtils
@@ -207,12 +207,7 @@ class MainApplication : Application(), WorkManagerConfiguration.Provider {
             Log.e(TAG, "Uncaught exception", e)
             val error = e.stackTraceToString()
             persistCriticalLog(ApkLog.ERROR_TYPE_CRASH, error)
-
-            val homeIntent = Intent(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_HOME)
-                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            context.startActivity(homeIntent)
+            CrashRecovery.onCrash(context, coreDependenciesEntryPoint.timeProvider().now())
         }
     }
 
@@ -227,6 +222,7 @@ class MainApplication : Application(), WorkManagerConfiguration.Provider {
         LocaleUtils.preload(this)
         performDeferredInitialization()
         setupStrictMode()
+        CrashRecovery.install(this)
         registerExceptionHandler()
         setupLifecycleCallbacks()
     }
