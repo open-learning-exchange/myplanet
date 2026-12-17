@@ -16,7 +16,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
 import java.util.Calendar
+import java.util.Locale
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import org.ole.planet.myplanet.R
@@ -121,7 +124,8 @@ class AddResourceActivity : AppCompatActivity() {
             val currentYear = Calendar.getInstance().get(Calendar.YEAR)
             etYear.setText(currentYear.toString())
         }
-        binding.fileUrl.text = getString(R.string.file, resourceUrl)
+
+        binding.fileUrl.text = getString(R.string.file, resourceUrl?.let { File(it).name })
         binding.tvLevels.setOnClickListener { view: View ->
             showMultiSelectList(R.array.array_levels, levels, view,getString(R.string.levels))
         }
@@ -135,6 +139,12 @@ class AddResourceActivity : AppCompatActivity() {
         binding.spnOpenWith.setupHintSpinner(getString(R.string.select_open_with), resources.getStringArray(R.array.open_With))
         binding.spnMedia.setupHintSpinner(getString(R.string.select_media), resources.getStringArray(R.array.media))
         binding.spnResourceType.setupHintSpinner(getString(R.string.select_resource_type), resources.getStringArray(R.array.resource_type))
+        if (!isRestoring) {
+            defaultMediaFor(resourceUrl)?.let { media ->
+                val index = englishValues(R.array.media).indexOf(media)
+                if (index >= 0) binding.spnMedia.setSelection(index + 1)
+            }
+        }
         binding.etTitle.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
                 binding.tlTitle.error = null
@@ -337,12 +347,36 @@ class AddResourceActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (isFinishing) {
+            stagedRootOf(this, resourceUrl)?.deleteRecursively()
+        }
     }
 
-    private companion object {
-        const val KEY_LEVELS = "add_resource_levels"
-        const val KEY_SUBJECTS = "add_resource_subjects"
-        const val KEY_RESOURCE_FOR = "add_resource_for"
+    companion object {
+        private const val KEY_LEVELS = "add_resource_levels"
+        private const val KEY_SUBJECTS = "add_resource_subjects"
+        private const val KEY_RESOURCE_FOR = "add_resource_for"
+        private const val STAGING_DIR = "add_resource"
+        private val imageExtensions = setOf("jpg", "jpeg", "png", "gif", "bmp", "webp", "heic")
+        private val videoExtensions = setOf("mp4", "mov", "mkv", "webm", "avi", "3gp")
+        private val audioExtensions = setOf("mp3", "aac", "wav", "ogg", "m4a", "amr")
+
+        fun newStagingDir(context: Context): File =
+            File(File(context.filesDir, STAGING_DIR), UUID.randomUUID().toString()).apply { mkdirs() }
+
+        internal fun stagedRootOf(context: Context, path: String?): File? {
+            val file = path?.let { File(it) } ?: return null
+            val root = File(context.filesDir, STAGING_DIR).canonicalFile
+            val folder = file.canonicalFile.parentFile ?: return null
+            return folder.takeIf { it.parentFile == root }
+        }
+        
+        internal fun defaultMediaFor(path: String?): String? = when (path?.substringAfterLast('.', "")?.lowercase(Locale.ROOT)) {
+            in imageExtensions -> "Graphic/Pictures"
+            in videoExtensions -> "Video"
+            in audioExtensions -> "Audio/Music/Book"
+            else -> null
+        }
     }
 
     private fun showExitConfirmationDialog() {
