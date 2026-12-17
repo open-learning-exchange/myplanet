@@ -1616,4 +1616,8 @@
     <string name="markdown_link_insert">Insert</string>
     <string name="markdown_link_required">Please enter a title and URL.</string>
     <string name="markdown_placeholder">text</string>
+    <string name="upload">Upload</string>
+    <string name="delete">Delete</string>
+    <string name="play_recording">Play recording</string>
+    <string name="stop_playback">Stop</string>
 </resources>

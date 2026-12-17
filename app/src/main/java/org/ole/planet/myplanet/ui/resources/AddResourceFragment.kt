@@ -6,6 +6,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -327,6 +328,9 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
         const val REQUEST_VIDEO_CAPTURE = 1
         const val REQUEST_CAPTURE_PICTURE = 2
         const val REQUEST_FILE_SELECTION = 3
+        private fun isAudioFile(path: String?): Boolean =
+            path?.substringAfterLast('.', "")?.lowercase() in setOf("aac", "mp3", "m4a", "wav", "ogg")
+
         fun showAlert(
             context: Context,
             path: String?,
@@ -355,7 +359,9 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
                 .setView(v)
                 .setPositiveButton(R.string.save, null)
                 .setNegativeButton(R.string.dismiss, null)
+                .apply { if (isAudioFile(path)) setNeutralButton(R.string.play_recording, null) }
                 .create()
+            var player: MediaPlayer? = null
 
             dialog.setOnShowListener {
                 val positiveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -390,8 +396,36 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
                     }
                 }
 
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.let { playButton ->
+                    fun stopPlayback() {
+                        player?.release()
+                        player = null
+                        playButton.setText(R.string.play_recording)
+                    }
+                    playButton.setOnClickListener {
+                        if (player != null) {
+                            stopPlayback()
+                            return@setOnClickListener
+                        }
+                        player = try {
+                            MediaPlayer().apply {
+                                setDataSource(path)
+                                setOnCompletionListener { stopPlayback() }
+                                prepare()
+                                start()
+                            }
+                        } catch (e: Exception) {
+                            Utilities.toast(context, context.getString(R.string.unable_to_play_audio))
+                            null
+                        }
+                        if (player != null) playButton.setText(R.string.stop_playback)
+                    }
+                }
+
                 dialog.setOnDismissListener {
                     job.cancel()
+                    player?.release()
+                    player = null
                 }
             }
             dialog.show()
