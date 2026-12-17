@@ -112,8 +112,8 @@ class EventsDetailFragment : BaseBindingFragment<FragmentEventsDetailBinding>(Fr
             TimeUtils.getFormattedDate(editStartDate) else getString(R.string.click_here_to_pick_date)
         dialogBinding.tvEndDate.text = if (editEndDate > 0)
             TimeUtils.getFormattedDate(editEndDate) else getString(R.string.click_here_to_pick_date)
-        dialogBinding.tvStartTime.text = editStartTime.ifEmpty { getString(R.string.click_here_to_pick_time) }
-        dialogBinding.tvEndTime.text = editEndTime.ifEmpty { getString(R.string.click_here_to_pick_time) }
+        dialogBinding.tvStartTime.text = TimeUtils.formatTimeOfDay(editStartTime).ifEmpty { getString(R.string.click_here_to_pick_time) }
+        dialogBinding.tvEndTime.text = TimeUtils.formatTimeOfDay(editEndTime).ifEmpty { getString(R.string.click_here_to_pick_time) }
 
         when (meetup.recurring?.lowercase(Locale.ROOT)) {
             "daily" -> dialogBinding.rgRecuring.check(R.id.rb_daily)
@@ -131,11 +131,11 @@ class EventsDetailFragment : BaseBindingFragment<FragmentEventsDetailBinding>(Fr
         }}
         dialogBinding.tvStartTime.setOnClickListener { pickTime { t ->
             editStartTime = t
-            dialogBinding.tvStartTime.text = t
+            dialogBinding.tvStartTime.text = TimeUtils.formatTimeOfDay(t)
         }}
         dialogBinding.tvEndTime.setOnClickListener { pickTime { t ->
             editEndTime = t
-            dialogBinding.tvEndTime.text = t
+            dialogBinding.tvEndTime.text = TimeUtils.formatTimeOfDay(t)
         }}
 
         val dialog = AlertDialog.Builder(requireContext())

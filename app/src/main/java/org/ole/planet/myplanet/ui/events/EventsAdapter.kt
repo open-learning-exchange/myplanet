@@ -11,6 +11,7 @@ import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.databinding.ItemMeetupBinding
 import org.ole.planet.myplanet.model.Meetup
 import org.ole.planet.myplanet.utils.DiffUtils
+import org.ole.planet.myplanet.utils.TimeUtils
 import org.ole.planet.myplanet.utils.TimeUtils.formatDate
 
 class EventsAdapter(
@@ -58,7 +59,7 @@ class EventsAdapter(
                             "DESCRIPTION" -> binding.tvDescription.text = context.getString(R.string.message_placeholder, meetup.description)
                             "START_DATE" -> binding.tvDateFrom.text = dateCache.getOrPut(meetup.startDate) { formatDate(meetup.startDate) }
                             "END_DATE" -> binding.tvDateTo.text = dateCache.getOrPut(meetup.endDate) { formatDate(meetup.endDate) }
-                            "TIME" -> binding.tvTime.text = "${meetup.startTime} - ${meetup.endTime}"
+                            "TIME" -> binding.tvTime.text = TimeUtils.formatTimeRange(meetup.startTime, meetup.endTime)
                             "MEETUP_LOCATION" -> binding.tvLocation.text = context.getString(R.string.message_placeholder, meetup.meetupLocation)
                             "MEETUP_LINK" -> binding.tvLink.text = context.getString(R.string.message_placeholder, meetup.meetupLink)
                             "RECURRING" -> binding.tvRecurring.text = context.getString(R.string.message_placeholder, recurringLabel(context, meetup.recurring))
@@ -82,7 +83,7 @@ class EventsAdapter(
         binding.tvDescription.text = context.getString(R.string.message_placeholder, meetup.description)
         binding.tvDateFrom.text = dateCache.getOrPut(meetup.startDate) { formatDate(meetup.startDate) }
         binding.tvDateTo.text = dateCache.getOrPut(meetup.endDate) { formatDate(meetup.endDate) }
-        binding.tvTime.text = "${meetup.startTime} - ${meetup.endTime}"
+        binding.tvTime.text = TimeUtils.formatTimeRange(meetup.startTime, meetup.endTime)
         binding.tvLocation.text = context.getString(R.string.message_placeholder, meetup.meetupLocation)
         binding.tvLink.text = context.getString(R.string.message_placeholder, meetup.meetupLink)
         binding.tvRecurring.text = context.getString(R.string.message_placeholder, recurringLabel(context, meetup.recurring))

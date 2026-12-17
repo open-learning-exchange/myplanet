@@ -235,7 +235,7 @@ class MeetupTest {
         assertEquals("Test Creator", map["Created By"])
         assertEquals("Tech", map["Category"])
         assertEquals("$expectedStartDate - $expectedEndDate", map["Meetup Date"])
-        assertEquals("10:00 - 11:00", map["Meetup Time"])
+        assertEquals(TimeUtils.formatTimeRange("10:00", "11:00"), map["Meetup Time"])
         assertEquals("weekly", map["Recurring"])
         assertEquals("Monday, Wednesday, ", map["Recurring Days"])
         assertEquals("Room A", map["Location"])
