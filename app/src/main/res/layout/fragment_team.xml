@@ -140,7 +140,6 @@
         android:clipToPadding="false"
         android:paddingBottom="@dimen/_80dp"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
-
     <TextView
         android:id="@+id/tvMessage"
         android:layout_width="wrap_content"
