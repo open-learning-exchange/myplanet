@@ -9,6 +9,7 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import androidx.activity.addCallback
 import androidx.activity.viewModels
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
@@ -74,14 +75,17 @@ class LearnerRegistrationActivity : BaseActivity() {
         return info
     }
 
-    private fun validateRegistrationInfo(info: LearnerRegistrationInfo): Boolean {
+    @VisibleForTesting
+    internal fun validateRegistrationInfo(info: LearnerRegistrationInfo): Boolean {
         return when {
             info.password.isEmpty() -> {
-                showFieldError(binding.etPassword, getString(R.string.please_enter_a_password))
+                binding.tilPassword.error = getString(R.string.please_enter_a_password)
+                binding.etPassword.requestFocus()
                 false
             }
             info.password != info.rePassword -> {
-                showFieldError(binding.etRePassword, getString(R.string.password_doesn_t_match))
+                binding.tilRePassword.error = getString(R.string.password_doesn_t_match)
+                binding.etRePassword.requestFocus()
                 false
             }
             info.email.isNotEmpty() && !Utilities.isValidEmail(info.email) -> {
@@ -320,6 +324,8 @@ class LearnerRegistrationActivity : BaseActivity() {
             override fun afterTextChanged(s: Editable) {
                 if (s.toString().isEmpty()) {
                     binding.etRePassword.setText("")
+                } else {
+                    binding.tilPassword.error = null
                 }
                 validatePasswordMatch()
             }
@@ -359,10 +365,14 @@ class LearnerRegistrationActivity : BaseActivity() {
     private fun validatePasswordMatch() {
         val password = binding.etPassword.text.toString()
         val rePassword = binding.etRePassword.text.toString()
-        if (rePassword.isNotEmpty() && password != rePassword) {
-            binding.etRePassword.error = getString(R.string.passwords_do_not_match)
+        val message = if (rePassword.isNotEmpty() && password != rePassword) {
+            getString(R.string.passwords_do_not_match)
         } else {
-            binding.etRePassword.error = null
+            null
+        }
+        // Re-setting the same text on every keystroke would re-announce it.
+        if (binding.tilRePassword.error?.toString() != message) {
+            binding.tilRePassword.error = message
         }
     }
 }
