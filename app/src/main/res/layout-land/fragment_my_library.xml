@@ -36,7 +36,6 @@
                     android:textColor="@color/textColorPrimary"
                     android:textSize="@dimen/text_size_mid"
                     android:gravity="center"/>
-
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -131,6 +130,7 @@
                         android:paddingEnd="@dimen/padding_normal"
                         android:paddingBottom="4dp" />
                 </HorizontalScrollView>
+    
                 <androidx.cardview.widget.CardView
                     android:id="@+id/sort_filter_capsule"
                     android:layout_width="wrap_content"
