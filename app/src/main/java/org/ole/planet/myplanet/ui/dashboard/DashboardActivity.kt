@@ -936,11 +936,26 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
                 val isEnterprise = frag.arguments?.getString("type") == "enterprise"
                 if (isDashboard) 0L else if (isEnterprise) 6L else 5L
             }
+            is TeamDetailFragment -> if (frag.arguments?.getString("teamType") == "enterprise") 6L else 5L
+            is ResourceDetailFragment -> openedFromMyList(MY_LIBRARY_TAGS, myItem = 1L, allItem = 3L)
+            is TakeCourseFragment -> openedFromMyList(MY_COURSES_TAGS, myItem = 2L, allItem = 4L)
             is CommunityTabFragment -> 7L
             is SurveyFragment -> 8L
             else -> null
         }
-        idToSelect?.let { result?.setSelection(it, false) }
+        if (idToSelect != null) result?.setSelection(idToSelect, false) else result?.deselect()
+    }
+
+    private fun openedFromMyList(listTags: Pair<String, Set<String>>, myItem: Long, allItem: Long): Long {
+        val (myListTag, allListTags) = listTags
+        val fm = supportFragmentManager
+        for (i in fm.backStackEntryCount - 1 downTo 0) {
+            when (fm.getBackStackEntryAt(i).name) {
+                myListTag -> return myItem
+                in allListTags -> return allItem
+            }
+        }
+        return allItem
     }
 
     private fun createDrawer() {
@@ -1220,6 +1235,8 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
 
     companion object {
         private const val TAG = "DashboardActivity"
+        private val MY_LIBRARY_TAGS = "MyResourcesFragment" to setOf("ResourcesFragment", "library")
+        private val MY_COURSES_TAGS = "MyCoursesFragment" to setOf("CoursesFragment", "course")
         private const val KEY_FEEDBACK_STATE = "feedback_state"
         const val MESSAGE_PROGRESS = "message_progress"
         var isFromNotificationAction = false
