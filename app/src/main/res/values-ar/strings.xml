@@ -1588,7 +1588,9 @@
     <string name="markdown_image">صورة Markdown</string>
     <string name="album_art">صورة الألبوم</string>
     <string name="team_icon">أيقونة الفريق</string>
-
+    <string name="remove_from_mylib">إزالة من مكتبتي</string>
+    <string name="resource_type_colon">نوع المورد:</string>
+    <string name="size_colon">الحجم:</string>
     <string name="course_not_finished_test">لا يزال في الخطوة %1$d اختبار يجب إجراؤه. أكمله لإنهاء الدورة.</string>
     <string name="course_not_finished_survey">لا يزال في الخطوة %1$d استبيان يجب تعبئته. أكمله لإنهاء الدورة.</string>
     <string name="course_not_finished_step">الخطوة %1$d لم تكتمل بعد. أكملها لإنهاء الدورة.</string>

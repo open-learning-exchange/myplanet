@@ -164,6 +164,11 @@ object ResourcesCardBinder {
         }
     }
 
+    fun typeLabel(context: Context, type: ResourcesMediaType, mediaType: String?): String =
+        mediaType?.takeIf { it.isNotBlank() }
+            ?.let { ResourcesMediaType.displayName(context, it) }
+            ?: context.getString(typeLabelRes(type))
+
     fun buildMetaLine(
         context: Context,
         type: ResourcesMediaType,
@@ -172,10 +177,7 @@ object ResourcesCardBinder {
         mediaType: String? = null
     ): String {
         val parts = mutableListOf<String>()
-        val typeLabel = mediaType?.takeIf { it.isNotBlank() }
-            ?.let { ResourcesMediaType.displayName(context, it) }
-            ?: context.getString(typeLabelRes(type))
-        parts.add(typeLabel)
+        parts.add(typeLabel(context, type, mediaType))
         if (fileSize != null) {
             parts.add(FileUtils.formatSize(context, fileSize))
         }

@@ -1563,7 +1563,9 @@
     <string name="markdown_image">Imagen de Markdown</string>
     <string name="album_art">Portada del álbum</string>
     <string name="team_icon">Icono del equipo</string>
-
+    <string name="remove_from_mylib">Quitar de miBiblioteca</string>
+    <string name="resource_type_colon">Tipo de recurso:</string>
+    <string name="size_colon">Tamaño:</string>
     <string name="course_not_finished_test">El paso %1$d todavía tiene una prueba pendiente. Complétala para terminar el curso.</string>
     <string name="course_not_finished_survey">El paso %1$d todavía tiene una encuesta pendiente. Complétala para terminar el curso.</string>
     <string name="course_not_finished_step">El paso %1$d aún no está terminado. Complétalo para terminar el curso.</string>
