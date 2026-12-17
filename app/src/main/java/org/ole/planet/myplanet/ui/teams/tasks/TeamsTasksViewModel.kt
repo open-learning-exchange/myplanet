@@ -19,7 +19,6 @@ import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.model.effectiveStatus
 import org.ole.planet.myplanet.repository.TeamsRepository
 import org.ole.planet.myplanet.repository.UserRepository
-import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.TimeProvider
 import org.ole.planet.myplanet.utils.TimeUtils
 
@@ -35,7 +34,6 @@ sealed class TaskActionEvent {
 class TeamsTasksViewModel @Inject constructor(
     private val teamsRepository: TeamsRepository,
     private val userRepository: UserRepository,
-    private val dispatcherProvider: DispatcherProvider,
     private val timeProvider: TimeProvider
 ) : ViewModel() {
 
@@ -45,29 +43,32 @@ class TeamsTasksViewModel @Inject constructor(
     private val _taskActionEvents = Channel<TaskActionEvent>(Channel.BUFFERED)
     val taskActionEvents: Flow<TaskActionEvent> = _taskActionEvents.receiveAsFlow()
 
-    fun setDeadlineDate(year: Int, monthOfYear: Int, dayOfMonth: Int) {
-        val newDeadline = Calendar.getInstance()
-        newDeadline.set(Calendar.YEAR, year)
-        newDeadline.set(Calendar.MONTH, monthOfYear)
-        newDeadline.set(Calendar.DAY_OF_MONTH, dayOfMonth)
-        _deadline.value = newDeadline
+    fun setDeadline(year: Int, monthOfYear: Int, dayOfMonth: Int, hourOfDay: Int, minute: Int) {
+        _deadline.value = deadlineAt(year, monthOfYear, dayOfMonth, hourOfDay, minute)
     }
 
-    fun setDeadlineTime(hourOfDay: Int, minute: Int) {
-        val newDeadline = (_deadline.value?.clone() as? Calendar) ?: Calendar.getInstance()
-        newDeadline.set(Calendar.HOUR_OF_DAY, hourOfDay)
-        newDeadline.set(Calendar.MINUTE, minute)
-        _deadline.value = newDeadline
+    fun isDeadlineInPast(year: Int, monthOfYear: Int, dayOfMonth: Int, hourOfDay: Int, minute: Int): Boolean =
+        deadlineAt(year, monthOfYear, dayOfMonth, hourOfDay, minute).timeInMillis <= timeProvider.now()
+
+    fun suggestedDeadlineTime(year: Int, monthOfYear: Int, dayOfMonth: Int): Pair<Int, Int> {
+        val soon = Calendar.getInstance().apply { timeInMillis = timeProvider.now() + SUGGESTED_LEAD_MILLIS }
+        val base = _deadline.value ?: soon
+        val baseTime = base[Calendar.HOUR_OF_DAY] to base[Calendar.MINUTE]
+        if (!isDeadlineInPast(year, monthOfYear, dayOfMonth, baseTime.first, baseTime.second)) return baseTime
+        val soonIsSameDay = soon[Calendar.YEAR] == year && soon[Calendar.MONTH] == monthOfYear && soon[Calendar.DAY_OF_MONTH] == dayOfMonth
+        return if (soonIsSameDay) soon[Calendar.HOUR_OF_DAY] to soon[Calendar.MINUTE] else LAST_HOUR to LAST_MINUTE
+    }
+    
+    fun isDeadlineSavable(originalDeadline: Long?): Boolean {
+        val millis = _deadline.value?.timeInMillis ?: return false
+        return millis == originalDeadline || millis > timeProvider.now()
     }
 
-    fun isDeadlineTimeInPast(hourOfDay: Int, minute: Int): Boolean {
-        val candidate = (_deadline.value?.clone() as? Calendar) ?: Calendar.getInstance()
-        candidate.set(Calendar.HOUR_OF_DAY, hourOfDay)
-        candidate.set(Calendar.MINUTE, minute)
-        candidate.set(Calendar.SECOND, 59)
-        candidate.set(Calendar.MILLISECOND, 999)
-        return candidate.timeInMillis < timeProvider.now()
-    }
+    private fun deadlineAt(year: Int, monthOfYear: Int, dayOfMonth: Int, hourOfDay: Int, minute: Int): Calendar =
+        Calendar.getInstance().apply {
+            clear()
+            set(year, monthOfYear, dayOfMonth, hourOfDay, minute, 0)
+        }
 
     fun setDeadline(dateLong: Long) {
         val newDeadline = Calendar.getInstance()
@@ -144,6 +145,10 @@ class TeamsTasksViewModel @Inject constructor(
     }
 
     companion object {
+        private const val SUGGESTED_LEAD_MILLIS = 60 * 60 * 1000L
+        private const val LAST_HOUR = 23
+        private const val LAST_MINUTE = 59
+
         fun filterAllTasks(tasks: List<TeamTask>): List<TeamTask> {
             return tasks.sortedWith(compareBy<TeamTask> { it.effectiveStatus() == TaskStatus.COMPLETED.value }.thenByDescending { it.deadline })
         }

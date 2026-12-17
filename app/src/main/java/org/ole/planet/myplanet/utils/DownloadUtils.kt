@@ -284,13 +284,21 @@ object DownloadUtils {
         if (matcher != null) {
             while (matcher.find()) {
                 val link = matcher.group(1)
-                if (link != null) {
-                    if (link.isNotEmpty()) {
-                        links.add(link)
-                    }
+                if (link != null && isDownloadableLink(link)) {
+                    links.add(link)
                 }
             }
         }
         return links
     }
+
+    private fun isDownloadableLink(link: String): Boolean {
+        val path = link.trim().substringBefore('?').substringBefore('#')
+        if (path.isEmpty() || path.endsWith('/')) return false
+        if (!path.startsWith(RESOURCES_PREFIX)) return true
+        val segments = path.removePrefix(RESOURCES_PREFIX).split('/')
+        return segments.size >= 2 && segments.none { it.isBlank() }
+    }
+
+    private const val RESOURCES_PREFIX = "resources/"
 }

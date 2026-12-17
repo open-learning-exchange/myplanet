@@ -6,6 +6,7 @@ import android.os.IBinder
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.TextView
@@ -49,12 +50,18 @@ class KeyboardUtilsTest {
     }
 
     @Test
-    fun testHideSoftKeyboardWithNullFocus() {
+    fun testHideSoftKeyboardWithNullFocusUsesWindowToken() {
+        val mockWindow: Window = mockk()
+        val mockDecorView: View = mockk()
+        val decorToken: IBinder = mockk()
         every { mockActivity.currentFocus } returns null
+        every { mockActivity.window } returns mockWindow
+        every { mockWindow.decorView } returns mockDecorView
+        every { mockDecorView.windowToken } returns decorToken
 
         KeyboardUtils.hideSoftKeyboard(mockActivity)
 
-        verify { mockInputMethodManager.hideSoftInputFromWindow(null, 0) }
+        verify { mockInputMethodManager.hideSoftInputFromWindow(decorToken, 0) }
     }
 
     @Test

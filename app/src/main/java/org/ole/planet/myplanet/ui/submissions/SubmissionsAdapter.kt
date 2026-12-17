@@ -12,6 +12,7 @@ import org.ole.planet.myplanet.callback.OnHomeItemClickListener
 import org.ole.planet.myplanet.databinding.RowMysurveyBinding
 import org.ole.planet.myplanet.ui.exam.ExamTakingFragment
 import org.ole.planet.myplanet.utils.DiffUtils
+import org.ole.planet.myplanet.utils.StringUtils
 import org.ole.planet.myplanet.utils.TimeUtils.getFormattedDate
 
 class SubmissionsAdapter(
@@ -75,7 +76,7 @@ class SubmissionsAdapter(
 
     inner class SubmissionsViewHolder(val binding: RowMysurveyBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(submission: SubmissionUiModel) {
-            binding.status.text = submission.status
+            binding.status.text = StringUtils.capitalizeFirst(submission.status)
             binding.date.text = dateCache.getOrPut(submission.startTime) { getFormattedDate(submission.startTime) }
             showSubmittedBy(submission)
             binding.title.text = submission.examTitle

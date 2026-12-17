@@ -15,6 +15,9 @@ object StringUtils {
         return arg?.toByteArray()?.let { BigInteger(1, it).toString(16) } ?: ""
     }
 
+    fun capitalizeFirst(s: String?): String? =
+        s?.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
+
     fun normalizeText(str: String): String {
         val lower = str.lowercase(Locale.getDefault())
         if (lower.all { it < '\u0080' }) {

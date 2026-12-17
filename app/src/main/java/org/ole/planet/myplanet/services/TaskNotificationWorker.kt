@@ -7,9 +7,7 @@ import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.Calendar
-import org.ole.planet.myplanet.repository.NotificationsRepository
 import org.ole.planet.myplanet.repository.TeamsRepository
-import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.NotificationUtils
 import org.ole.planet.myplanet.utils.TimeProvider
 import org.ole.planet.myplanet.utils.TimeUtils.formatDate
@@ -20,8 +18,8 @@ class TaskNotificationWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val userSessionManager: UserSessionManager,
     private val teamsRepository: TeamsRepository,
-    private val notificationsRepository: NotificationsRepository,
-    private val timeProvider: TimeProvider
+    private val timeProvider: TimeProvider,
+    private val storageNotifier: StorageNotifier
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -32,10 +30,7 @@ class TaskNotificationWorker @AssistedInject constructor(
         val user = userSessionManager.getUserModel()
         val userId = user?.id
         if (!userId.isNullOrBlank()) {
-            runCatching {
-                val availablePercent = FileUtils.totalAvailableMemoryRatio(applicationContext).toInt()
-                notificationsRepository.updateStorageNotification(userId, availablePercent)
-            }
+            storageNotifier.check(userId)
 
             val tasks = runCatching {
                 teamsRepository.getPendingTasksForUser(userId, current, tomorrow.timeInMillis)

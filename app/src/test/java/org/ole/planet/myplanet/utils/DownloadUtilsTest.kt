@@ -220,6 +220,20 @@ class DownloadUtilsTest {
     }
 
     @Test
+    fun extractLinks_keepsResourceLinkWithIdAndFilename() {
+        val text = "![](resources/abc123/photo.jpg)"
+        val result = DownloadUtils.extractLinks(text)
+        assertEquals(listOf("resources/abc123/photo.jpg"), result)
+    }
+
+    @Test
+    fun extractLinks_ignoresResourceLinksMissingIdOrFilename() {
+        val text = "![](resources//) ![](resources/abc123/) ![](resources/abc123) ![](resources//photo.jpg) ![]( )"
+        val result = DownloadUtils.extractLinks(text)
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
     fun `downloadAllFiles resolves base url once and builds urls against it`() {
         clearMocks(DownloadUtils, answers = true)
         UrlUtils.resetForTesting()
