@@ -29,6 +29,7 @@ import org.ole.planet.myplanet.repository.DuplicateResourceTitleException
 import org.ole.planet.myplanet.repository.LocalResourceRequest
 import org.ole.planet.myplanet.services.UserSessionManager
 import org.ole.planet.myplanet.ui.components.CheckboxAdapter
+import org.ole.planet.myplanet.ui.components.MarkdownToolbar
 import org.ole.planet.myplanet.ui.courses.CoursesFilterFragment
 import org.ole.planet.myplanet.utils.DialogUtils.confirmDialog
 import org.ole.planet.myplanet.utils.EdgeToEdgeUtils
@@ -59,6 +60,7 @@ class AddResourceActivity : AppCompatActivity() {
         binding = ActivityAddResourceBinding.inflate(layoutInflater)
         setContentView(binding.root)
         EdgeToEdgeUtils.setupEdgeToEdgeWithKeyboard(this, binding.root)
+        MarkdownToolbar.attach(binding.markdownToolbar, binding.etDescription)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.setHomeButtonEnabled(true)
         resourceUrl = intent.getStringExtra("resource_local_url")
