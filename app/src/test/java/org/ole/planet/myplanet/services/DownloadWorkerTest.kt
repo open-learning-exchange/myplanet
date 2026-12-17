@@ -60,7 +60,7 @@ class DownloadWorkerTest {
     private lateinit var resourcesRepository: ResourcesRepository
     private lateinit var preferences: SharedPreferences
     private lateinit var fallbackUrlResolver: FallbackUrlResolver
-    private val storageAlertChecker = mockk<StorageAlertChecker>(relaxed = true)
+    private val storageNotifier = mockk<StorageNotifier>(relaxed = true)
     private lateinit var worker: DownloadWorker
 
     @get:Rule
@@ -102,7 +102,7 @@ class DownloadWorkerTest {
                 resourcesRepository,
                 preferences,
                 fallbackUrlResolver,
-                storageAlertChecker
+                storageNotifier
             )
         )
         coEvery { worker.setProgress(any()) } returns Unit
@@ -169,7 +169,7 @@ class DownloadWorkerTest {
         val result = worker.doWork()
 
         assertTrue(result is androidx.work.ListenableWorker.Result.Retry)
-        coVerify(exactly = 0) { storageAlertChecker.checkCurrentUser() }
+        coVerify(exactly = 0) { storageNotifier.checkCurrentUser() }
 
         unmockkObject(FileUtils)
     }
@@ -489,7 +489,7 @@ class DownloadWorkerTest {
 
         assertTrue(result is androidx.work.ListenableWorker.Result.Success)
         verify { editor.putStringSet("url_list_key", setOf(failed)) }
-        coVerify(exactly = 1) { storageAlertChecker.checkCurrentUser() }
+        coVerify(exactly = 1) { storageNotifier.checkCurrentUser() }
 
         unmockkObject(FileUtils)
     }
@@ -509,7 +509,7 @@ class DownloadWorkerTest {
         val notificationManager = mockk<NotificationManager>(relaxed = true)
         every { context.getSystemService(Context.NOTIFICATION_SERVICE) } returns notificationManager
         val stoppable = spyk(
-            DownloadWorker(context, workerParams, downloadRepository, broadcastService, dispatcherProvider, resourcesRepository, preferences, fallbackUrlResolver, storageAlertChecker)
+            DownloadWorker(context, workerParams, downloadRepository, broadcastService, dispatcherProvider, resourcesRepository, preferences, fallbackUrlResolver, storageNotifier)
         )
         coEvery { stoppable.setForeground(any()) } returns Unit
 

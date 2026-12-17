@@ -31,7 +31,7 @@ class TaskNotificationWorkerTest {
     private lateinit var workerParams: WorkerParameters
     private lateinit var userSessionManager: UserSessionManager
     private lateinit var teamsRepository: TeamsRepository
-    private lateinit var storageAlertChecker: StorageAlertChecker
+    private lateinit var storageNotifier: StorageNotifier
     private lateinit var timeProvider: TimeProvider
     private lateinit var worker: TaskNotificationWorker
 
@@ -41,7 +41,7 @@ class TaskNotificationWorkerTest {
         workerParams = mockk(relaxed = true)
         userSessionManager = mockk(relaxed = true)
         teamsRepository = mockk(relaxed = true)
-        storageAlertChecker = mockk(relaxed = true)
+        storageNotifier = mockk(relaxed = true)
         timeProvider = mockk(relaxed = true)
 
         mockkStatic(Log::class)
@@ -59,7 +59,7 @@ class TaskNotificationWorkerTest {
             userSessionManager,
             teamsRepository,
             timeProvider,
-            storageAlertChecker
+            storageNotifier
         )
     }
 
@@ -87,7 +87,7 @@ class TaskNotificationWorkerTest {
         coVerify(exactly = 1) {
             teamsRepository.markTasksNotified(listOf("task_1", "task_3"))
         }
-        coVerify(exactly = 1) { storageAlertChecker.check("user_123") }
+        coVerify(exactly = 1) { storageNotifier.check("user_123") }
     }
 
     @Test

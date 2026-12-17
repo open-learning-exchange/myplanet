@@ -19,7 +19,7 @@ class TaskNotificationWorker @AssistedInject constructor(
     private val userSessionManager: UserSessionManager,
     private val teamsRepository: TeamsRepository,
     private val timeProvider: TimeProvider,
-    private val storageAlertChecker: StorageAlertChecker
+    private val storageNotifier: StorageNotifier
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -30,7 +30,7 @@ class TaskNotificationWorker @AssistedInject constructor(
         val user = userSessionManager.getUserModel()
         val userId = user?.id
         if (!userId.isNullOrBlank()) {
-            storageAlertChecker.check(userId)
+            storageNotifier.check(userId)
 
             val tasks = runCatching {
                 teamsRepository.getPendingTasksForUser(userId, current, tomorrow.timeInMillis)

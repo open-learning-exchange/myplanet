@@ -45,7 +45,7 @@ class DownloadWorker @AssistedInject constructor(
     private val resourcesRepository: ResourcesRepository,
     @DownloadPreferences private val preferences: SharedPreferences,
     private val fallbackUrlResolver: FallbackUrlResolver,
-    private val storageAlertChecker: StorageAlertChecker
+    private val storageNotifier: StorageNotifier
 ) : CoroutineWorker(context, workerParams) {
     internal var unreachablePrimaryBase: String? = null
 
@@ -101,7 +101,7 @@ class DownloadWorker @AssistedInject constructor(
             }
 
             showCompletionNotification(completedCount, urls.size, results.any { !it })
-            if (results.any { it }) storageAlertChecker.checkCurrentUser()
+            if (results.any { it }) storageNotifier.checkCurrentUser()
             removeCompletedUrls(urlsKey, urls.filterIndexed { i, _ -> results[i] }.toSet())
             resultFor(succeeded = results.count { it }, attempted = results.size, runAttemptCount = runAttemptCount)
         } catch (e: CancellationException) {

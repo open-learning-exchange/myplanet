@@ -17,11 +17,11 @@ import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.repository.NotificationsRepository
 import org.ole.planet.myplanet.utils.FileUtils
 
-class StorageAlertCheckerTest {
+class StorageNotifierTest {
     private val context = mockk<Context>(relaxed = true)
     private val userSessionManager = mockk<UserSessionManager>()
     private val notificationsRepository = mockk<NotificationsRepository>(relaxed = true)
-    private val checker = StorageAlertChecker(context, userSessionManager, notificationsRepository)
+    private val checker = StorageNotifier(context, userSessionManager, notificationsRepository)
 
     @Before
     fun setUp() {

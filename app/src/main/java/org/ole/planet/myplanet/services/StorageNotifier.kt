@@ -7,7 +7,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import org.ole.planet.myplanet.repository.NotificationsRepository
 import org.ole.planet.myplanet.utils.FileUtils
-class StorageAlertChecker @Inject constructor(
+class StorageNotifier @Inject constructor(
     @ApplicationContext private val context: Context,
     private val userSessionManager: UserSessionManager,
     private val notificationsRepository: NotificationsRepository
@@ -35,6 +35,6 @@ class StorageAlertChecker @Inject constructor(
     }
 
     private companion object {
-        const val TAG = "StorageAlertChecker"
+        const val TAG = "StorageNotifier"
     }
 }
