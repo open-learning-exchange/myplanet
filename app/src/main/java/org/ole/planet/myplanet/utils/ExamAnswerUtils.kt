@@ -69,22 +69,46 @@ object ExamAnswerUtils {
     ): Boolean {
         val others = otherChoices(question).toMutableList()
         if (question.hasOtherOption) others.add("other" to "Other")
-        return others.any { (id, text) ->
-            singleAnswer.equals(id, ignoreCase = true) || singleAnswer.equals(text, ignoreCase = true) ||
-                multipleAnswers.keys.any { it.equals(text, ignoreCase = true) } ||
-                multipleAnswers.values.any { it.equals(id, ignoreCase = true) }
-        }
+        return others.any { (id, text) -> isChosen(id, text, singleAnswer, multipleAnswers) }
     }
 
-    private fun otherChoices(question: ExamQuestion): List<Pair<String, String>> {
+    private fun otherChoices(question: ExamQuestion): List<Pair<String, String>> = choicesMatching(question, OTHER_CHOICE)
+
+    private fun choicesMatching(question: ExamQuestion, pattern: Regex): List<Pair<String, String>> {
         val choicesString = question.choices ?: return emptyList()
         val choices = getStringAsJsonArray(choicesString)
         return (0 until choices.size()).mapNotNull { i ->
             val obj = choices[i].takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
             val text = choiceDisplayValue(obj) ?: return@mapNotNull null
-            if (OTHER_CHOICE.containsMatchIn(text)) GsonUtils.getString("id", obj) to text else null
+            if (pattern.containsMatchIn(text)) GsonUtils.getString("id", obj) to text else null
         }
     }
+
+    private val YES_FOLLOW_UP = Regex("""^\W*if\s+(yes|so)\b""", RegexOption.IGNORE_CASE)
+    private val NO_FOLLOW_UP = Regex("""^\W*if\s+(no|not)\b""", RegexOption.IGNORE_CASE)
+    private val YES_CHOICE = Regex("""^\W*yes\b""", RegexOption.IGNORE_CASE)
+    private val NO_CHOICE = Regex("""^\W*no\b""", RegexOption.IGNORE_CASE)
+
+    fun isSkippableFollowUp(question: ExamQuestion, previous: ExamQuestion?, singleAnswer: String, multipleAnswers: Map<String, String>): Boolean {
+        if (previous == null) return false
+        if (isOtherFollowUp(question, previous)) return !isOtherChoiceSelected(previous, singleAnswer, multipleAnswers)
+        val isTextQuestion = question.type.equals("input", ignoreCase = true) ||
+            question.type.equals("textarea", ignoreCase = true)
+        if (!isTextQuestion) return false
+        val body = question.body.orEmpty()
+        val triggers = when {
+            YES_FOLLOW_UP.containsMatchIn(body) -> choicesMatching(previous, YES_CHOICE)
+            NO_FOLLOW_UP.containsMatchIn(body) -> choicesMatching(previous, NO_CHOICE)
+            else -> emptyList()
+        }
+        if (triggers.isEmpty()) return false
+        return triggers.none { (id, text) -> isChosen(id, text, singleAnswer, multipleAnswers) }
+    }
+
+    private fun isChosen(id: String, text: String, singleAnswer: String, multipleAnswers: Map<String, String>): Boolean =
+        singleAnswer.equals(id, ignoreCase = true) || singleAnswer.equals(text, ignoreCase = true) ||
+            multipleAnswers.keys.any { it.equals(text, ignoreCase = true) } ||
+            multipleAnswers.values.any { it.equals(id, ignoreCase = true) }
 
     fun checkCorrectAnswer(
         ans: String,

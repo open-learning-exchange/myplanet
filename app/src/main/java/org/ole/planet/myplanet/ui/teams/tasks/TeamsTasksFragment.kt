@@ -64,24 +64,23 @@ class TeamsTasksFragment : BaseTeamFragment(), OnTaskCompletedListener {
 
     private lateinit var adapterTask: TeamsTasksAdapter
     var listener = DatePickerDialog.OnDateSetListener { _: DatePicker?, year: Int, monthOfYear: Int, dayOfMonth: Int ->
-            teamsTasksViewModel.setDeadlineDate(year, monthOfYear, dayOfMonth)
-            if (datePicker != null) {
-                datePicker?.text = teamsTasksViewModel.getFormattedDeadlineWithTime()
-            }
-            timePicker()
+            val (hour, minute) = teamsTasksViewModel.suggestedDeadlineTime(year, monthOfYear, dayOfMonth)
+            timePicker(year, monthOfYear, dayOfMonth, hour, minute)
         }
 
-    private fun timePicker() {
-        val dl = teamsTasksViewModel.getDeadlineCalendar()
+    private fun timePicker(year: Int, monthOfYear: Int, dayOfMonth: Int, initialHour: Int, initialMinute: Int) {
         val timePickerDialog = TimePickerDialog(activity, { _: TimePicker?, hourOfDay: Int, minute: Int ->
-            if (teamsTasksViewModel.isDeadlineTimeInPast(hourOfDay, minute)) {
+            if (teamsTasksViewModel.isDeadlineInPast(year, monthOfYear, dayOfMonth, hourOfDay, minute)) {
                 Utilities.toast(activity, getString(R.string.deadline_time_in_past))
-                timePicker()
+                val (hour, nextMinute) = teamsTasksViewModel.suggestedDeadlineTime(year, monthOfYear, dayOfMonth)
+                if (!teamsTasksViewModel.isDeadlineInPast(year, monthOfYear, dayOfMonth, hour, nextMinute)) {
+                    timePicker(year, monthOfYear, dayOfMonth, hour, nextMinute)
+                }
             } else {
-                teamsTasksViewModel.setDeadlineTime(hourOfDay, minute)
+                teamsTasksViewModel.setDeadline(year, monthOfYear, dayOfMonth, hourOfDay, minute)
                 datePicker?.text = teamsTasksViewModel.getFormattedDeadlineWithTime()
             }
-        }, dl[Calendar.HOUR_OF_DAY], dl[Calendar.MINUTE], true)
+        }, initialHour, initialMinute, true)
         timePickerDialog.show()
     }
 
@@ -120,10 +119,11 @@ class TeamsTasksFragment : BaseTeamFragment(), OnTaskCompletedListener {
             }
         }
 
-        val myCalendar = Calendar.getInstance()
         datePicker?.setOnClickListener {
-            val datePickerDialog = DatePickerDialog(requireContext(), listener, myCalendar[Calendar.YEAR], myCalendar[Calendar.MONTH], myCalendar[Calendar.DAY_OF_MONTH])
-            datePickerDialog.datePicker.minDate = myCalendar.timeInMillis
+            val now = Calendar.getInstance().apply { timeInMillis = timeProvider.now() }
+            val initial = teamsTasksViewModel.deadline.value?.takeIf { it.after(now) } ?: now
+            val datePickerDialog = DatePickerDialog(requireContext(), listener, initial[Calendar.YEAR], initial[Calendar.MONTH], initial[Calendar.DAY_OF_MONTH])
+            datePickerDialog.datePicker.minDate = now.timeInMillis
             datePickerDialog.show()
         }
 
@@ -163,7 +163,11 @@ class TeamsTasksFragment : BaseTeamFragment(), OnTaskCompletedListener {
             }
             if (teamsTasksViewModel.deadline.value == null) {
                 Utilities.toast(activity, getString(R.string.deadline_is_required))
-                isValid = false  }
+                isValid = false
+            } else if (!teamsTasksViewModel.isDeadlineSavable(t?.deadline)) {
+                Utilities.toast(activity, getString(R.string.deadline_time_in_past))
+                isValid = false
+            }
             if (desc.isEmpty()) {
                 Utilities.toast(activity, getString(R.string.desc_is_required))
                 isValid = false

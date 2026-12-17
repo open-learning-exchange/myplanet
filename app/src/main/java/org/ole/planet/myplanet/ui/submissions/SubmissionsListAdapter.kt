@@ -11,6 +11,7 @@ import org.ole.planet.myplanet.callback.OnHomeItemClickListener
 import org.ole.planet.myplanet.databinding.ItemSubmissionBinding
 import org.ole.planet.myplanet.model.SubmissionItem
 import org.ole.planet.myplanet.utils.DiffUtils
+import org.ole.planet.myplanet.utils.StringUtils
 import org.ole.planet.myplanet.utils.TimeUtils
 
 class SubmissionsListAdapter(
@@ -48,7 +49,7 @@ class SubmissionsListAdapter(
         fun bind(submission: SubmissionItem, number: Int) {
             binding.tvSubmissionNumber.text = "#$number"
             binding.tvSubmissionDate.text = dateCache.getOrPut(submission.lastUpdateTime) { TimeUtils.getFormattedDateWithTime(submission.lastUpdateTime) }
-            binding.tvSubmissionStatus.text = submission.status
+            binding.tvSubmissionStatus.text = StringUtils.capitalizeFirst(submission.status)
 
             binding.tvSyncStatus.text = if (submission.uploaded) "✅" else "❌"
         }

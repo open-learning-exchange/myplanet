@@ -69,10 +69,10 @@
     <string name="bug">Bug</string>
     <string name="your_feedback">Your Feedback *</string>
     <string name="button_update">Update</string>
-    <string name="level">level</string>
+    <string name="level">Level</string>
     <string name="select_level">Select Level</string>
-    <string name="male">male</string>
-    <string name="female">female</string>
+    <string name="male">Male</string>
+    <string name="female">Female</string>
     <string name="gender">Gender</string>
     <string name="birth_date">Birth Date</string>
     <string name="birth_date_hint">Scroll to the year, month and day you were born</string>
@@ -96,6 +96,7 @@
     <string name="language_with_colon">Language:</string>
     <string name="subject">Subject(s)*:</string>
     <string name="subjects_colon">Subject(s):</string>
+    <string name="levels_colon">Level(s):</string>
     <string name="license">License:</string>
     <string name="type">Type:</string>
     <string name="resource_colon">Resource:</string>
@@ -114,7 +115,7 @@
     <string name="stop_download">Stop Download</string>
     <string name="download_stopped">Download stopped</string>
     <string name="downloading_file">Downloading file…</string>
-    <string name="cancel">cancel</string>
+    <string name="cancel">Cancel</string>
     <string name="added_to">added to</string>
     <string name="removed_from">removed from</string>
     <string name="my_courses">My Courses</string>
@@ -512,7 +513,7 @@
     <string name="add_label">Add Label</string>
     <string name="share_with_community">Share with community</string>
     <string name="add_res">Add Resource</string>
-    <string name="password">password</string>
+    <string name="password">Password</string>
     <string name="retype_password">Confirm Password</string>
     <string name="become_a_member">Become a member</string>
     <string name="change_member">Change Member</string>
@@ -674,7 +675,7 @@
     <string name="thank_you_for_taking_this">"Thank you for taking this "</string>
     <string name="we_wish_you_all_the_best">We wish you all the best.</string>
     <string name="thank_you_for_taking_this_survey">Thank you for taking this survey.</string>
-    <string name="complete">complete</string>
+    <string name="complete">Complete</string>
     <string name="no_questions_available">No questions available</string>
     <string name="please_select_write_your_answer_to_continue">Please select / write your answer to continue</string>
     <string name="user_profile_updated">User profile updated</string>
@@ -902,7 +903,7 @@
 
     <string name="about">
     <![CDATA[
-    <h3>MyPlanet</h3>
+    <h3>myPlanet</h3>
     <p>myPlanet is a learning tool that is designed to work with Planet web application.
         It has been used to improve early education, secondary schools, village health, youth workforce development,
         and economic and community development.</p>
@@ -914,7 +915,7 @@
     <p>This application enables schools and communities to have a complete multi-media library and learning system that periodically connects with Planet.
         Configured devices can contain the learners\' personal dashboard. This ensures learners can read books on their shelf and take courses offline - i.e
         without connection to a central server. Learners are encouraged to rate from one to five stars the resources they use and the courses they take.
-        Periodically learners can sync with a server. Activity data are uploaded and new resources are downloaded in a matter of a few minutes unto myPlanet for offline use.</p>
+        Periodically learners can sync with a server. Activity data are uploaded and new resources are downloaded in a matter of a few minutes onto myPlanet for offline use.</p>
 
     <p>The dashboard also contains a record of achievements, a calendar of events, and an internal chat system for communicating with fellow members.</p>
 
@@ -1035,7 +1036,7 @@
     <string name="compulsory_first_name">first name required</string>
     <string name="compulsory_last_name">last name is required</string>
     <string name="compulsory_email">email is required</string>
-    <string name="compulsory_phone_number">phone number is required</string>
+    <string name="compulsory_phone_number">Phone number is required</string>
     <string name="compulsory_date_of_birth">date of birth is required</string>
     <string name="gender_not_picked">gender not picked</string>
     <string name="title_colon">title:&#160;</string>
@@ -1152,7 +1153,7 @@
     <string name="mark_as_read">Mark as read</string>
     <string name="our_voices">our voices</string>
     <string name="no_voices_available">no voices available</string>
-    <string name="new_voice">new voice</string>
+    <string name="new_voice">New Voice</string>
     <string name="hide_new_voice">hide new voice</string>
     <string name="summary_of_achievemnets">Summary of achievements - Briefly summarize your achievements</string>
     <string name="my_goals_description">My Goals - What are your goals for the next 10 years?</string>
@@ -1161,10 +1162,10 @@
     <string name="my_purpose">My Purpose</string>
     <string name="my_goals">My Goals</string>
     <string name="community_name">Community Name</string>
-    <string name="last_login">Last Login : </string>
-    <string name="total_visits_overall">Total Visits : </string>
-    <string name="most_opened_resource">Most Opened Resource : </string>
-    <string name="number_of_resources_opened">Number of Resources Opened : </string>
+    <string name="last_login">Last Login</string>
+    <string name="total_visits_overall">Total Visits</string>
+    <string name="most_opened_resource">Most Opened Resource</string>
+    <string name="number_of_resources_opened">Number of Resources Opened</string>
     <string name="kindly_enter_reply_message">Kindly enter reply message</string>
     <string name="start">Start</string>
     <string name="continuation">continue</string>
@@ -1178,7 +1179,7 @@
     <string name="no_enterprise">enteprises not available</string>
     <string name="local_resource">local resource</string>
     <string name="no_survey_submissions">no survey submissions</string>
-    <string name="no_exam_submissions">no exam submissions</string>
+    <string name="no_exam_submissions">No exam submissions</string>
     <string name="no_reports">No reports available</string>
     <string name="fetching_ai_providers">Fetching AI providers…</string>
     <string name="adopt_survey">Adopt survey</string>
@@ -1273,7 +1274,7 @@
     <string name="syncing_resources">Syncing resources…</string>
     <string name="syncing_achievements">Syncing achievements…</string>
     <string name="nation_leaders">nation leaders</string>
-    <string name="filter_by_label">filter by label</string>
+    <string name="filter_by_label">Filter by Label</string>
     <string name="is_available">%1$s is available. Tap to continue learning</string>
     <string name="failed_to_add_please_retry">Failed to add. Please retry</string>
     <string name="failed_to_remove_resource">Failed to remove resource. Please retry</string>
@@ -1286,7 +1287,7 @@
     <string name="year_of_birth_cannot_be_empty">year of birth cannot be empty</string>
     <string name="please_enter_a_valid_year_of_birth">please enter a valid year of birth</string>
     <string name="please_enter_a_valid_year_between_1900_and">please enter a valid year between 1900 and %1$d</string>
-    <string name="redo_survey">redo survey</string>
+    <string name="redo_survey">Redo Survey</string>
     <string name="resume_survey">Resume survey?</string>
     <string name="resume_survey_message">You have a saved progress for this survey. Would you like to continue where you left off?</string>
     <string name="start_over">Start over</string>
@@ -1586,6 +1587,10 @@
     <string name="course_not_finished_survey">Step %1$d still has a survey to fill in. Complete it to finish the course.</string>
     <string name="course_not_finished_step">Step %1$d isn\'t finished yet. Complete it to finish the course.</string>
     <string name="go_to_step">Go to step</string>
+    <string name="examination_is_empty">Enter at least one reading or note before saving</string>
+    <string name="course_unanswered_test_confirm">Step %1$d has a test you haven\'t taken. Finish the course anyway?</string>
+    <string name="course_unanswered_survey_confirm">Step %1$d has a survey you haven\'t filled in. Finish the course anyway?</string>
+    <string name="finish_anyway">Finish anyway</string>
     <string name="deadline_overdue">Deadline: %s · Overdue</string>
     <string name="resource_has_no_file">This resource has no file attached, so there is nothing to open or download. Its details are below.</string>
     <string name="deadline_time_in_past">The deadline time has already passed. Pick a later time.</string>
@@ -1593,5 +1598,16 @@
     <string name="leave_unfinished_message">This attempt won\'t be submitted if you leave now.</string>
     <string name="keep_going">Keep going</string>
     <string name="visits_syncing">Syncing visits</string>
-    <string name="examination_is_empty">Enter at least one reading or note before saving</string>
+    <string name="markdown_bold">Bold</string>
+    <string name="markdown_italic">Italic</string>
+    <string name="markdown_heading">Heading</string>
+    <string name="markdown_bullet_list">Bulleted list</string>
+    <string name="markdown_numbered_list">Numbered list</string>
+    <string name="markdown_quote">Quote</string>
+    <string name="markdown_insert_link">Insert link</string>
+    <string name="markdown_link_title">Link title</string>
+    <string name="markdown_link_url">Link URL</string>
+    <string name="markdown_link_insert">Insert</string>
+    <string name="markdown_link_required">Please enter a title and URL.</string>
+    <string name="markdown_placeholder">text</string>
 </resources>

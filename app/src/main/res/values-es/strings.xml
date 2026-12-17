@@ -96,6 +96,7 @@
     <string name="language_with_colon">Idioma:</string>
     <string name="subject">Asunto(s)*:</string>
     <string name="subjects_colon">Asunto(s):</string>
+    <string name="levels_colon">Nivel(es):</string>
     <string name="license">Licencia:</string>
     <string name="type">Tipo:</string>
     <string name="resource_colon">Recurso:</string>
@@ -653,7 +654,7 @@
     <string name="thank_you_for_taking_this">"Gracias por realizar este "</string>
     <string name="we_wish_you_all_the_best">Te deseamos todo lo mejor</string>
     <string name="thank_you_for_taking_this_survey">Gracias por completar esta encuesta.</string>
-    <string name="complete">completa</string>
+    <string name="complete">Completa</string>
     <string name="no_questions_available">No hay preguntas disponibles</string>
     <string name="please_select_write_your_answer_to_continue">Por favor, selecciona/escribe tu respuesta para continuar</string>
     <string name="user_profile_updated">Perfil de usuario actualizado</string>
@@ -1010,7 +1011,7 @@
     <string name="compulsory_first_name">nombre requerido</string>
     <string name="compulsory_last_name">apellido requerido</string>
     <string name="compulsory_email">correo electrónico requerido</string>
-    <string name="compulsory_phone_number">número de teléfono requerido</string>
+    <string name="compulsory_phone_number">Número de teléfono requerido</string>
     <string name="compulsory_date_of_birth">fecha de nacimiento requerida</string>
     <string name="gender_not_picked">género no seleccionado</string>
     <string name="title_colon">título:&#160;</string>
@@ -1129,7 +1130,7 @@
     <string name="mark_as_read">Marcar como leído</string>
     <string name="our_voices">nuestras voces</string>
     <string name="no_voices_available">no hay voces disponibles</string>
-    <string name="new_voice">nueva voz</string>
+    <string name="new_voice">Nueva voz</string>
     <string name="hide_new_voice">ocultar nueva voz</string>
     <string name="summary_of_achievemnets">Resumen de logros - Resume brevemente tu logro y añade los materiales relacionados a continuación</string>
     <string name="my_goals_description">Mis Metas - ¿Cuáles son tus metas para los próximos 10 años?</string>
@@ -1138,10 +1139,10 @@
     <string name="my_purpose">Mi Propósito</string>
     <string name="my_goals">Mis Metas</string>
     <string name="community_name">Nombre de la Comunidad</string>
-    <string name="last_login">Último inicio de sesión : </string>
-    <string name="total_visits_overall">Total de visitas : </string>
-    <string name="most_opened_resource">Recurso más abierto : </string>
-    <string name="number_of_resources_opened">Número de recursos abiertos : </string>
+    <string name="last_login">Último inicio de sesión</string>
+    <string name="total_visits_overall">Total de visitas</string>
+    <string name="most_opened_resource">Recurso más abierto</string>
+    <string name="number_of_resources_opened">Número de recursos abiertos</string>
     <string name="kindly_enter_reply_message">Por favor, ingrese el mensaje de respuesta</string>
     <string name="start">Iniciar</string>
     <string name="continuation">continuar</string>
@@ -1155,7 +1156,7 @@
     <string name="no_enterprise">empresas no disponibles</string>
     <string name="local_resource">recurso local</string>
     <string name="no_survey_submissions">no hay envíos de encuestas</string>
-    <string name="no_exam_submissions">no hay envíos de exámenes</string>
+    <string name="no_exam_submissions">No hay envíos de exámenes</string>
     <string name="no_reports">No hay informes disponibles</string>
     <string name="fetching_ai_providers">Obteniendo proveedores de IA…</string>
     <string name="adopt_survey">Adoptar encuesta</string>
@@ -1251,7 +1252,7 @@
     <string name="syncing_resources">Sincronizando recursos…</string>
     <string name="syncing_achievements">Sincronizando logros…</string>
     <string name="nation_leaders">Lideres de la nación</string>
-    <string name="filter_by_label">filtrar por etiqueta</string>
+    <string name="filter_by_label">Filtrar por etiqueta</string>
     <string name="is_available">%1$s está disponible. Toca para continuar aprendiendo</string>
     <string name="failed_to_add_please_retry">Error al agregar. Por favor, inténtalo de nuevo</string>
     <string name="failed_to_remove_resource">Error al eliminar el recurso. Por favor, inténtalo de nuevo</string>
@@ -1265,7 +1266,7 @@
     <string name="year_of_birth_cannot_be_empty">el año de nacimiento no puede estar vacío</string>
     <string name="please_enter_a_valid_year_of_birth">por favor ingrese un año de nacimiento válido</string>
     <string name="please_enter_a_valid_year_between_1900_and">por favor ingrese un año válido entre 1900 y %1$d</string>
-    <string name="redo_survey">volver a hacer la encuesta</string>
+    <string name="redo_survey">Volver a hacer la encuesta</string>
     <string name="resume_survey">¿Reanudar la encuesta?</string>
     <string name="resume_survey_message">Tienes progreso guardado en esta encuesta. ¿Te gustaría continuar desde donde lo dejaste?</string>
     <string name="start_over">Empezar de nuevo</string>
@@ -1567,6 +1568,10 @@
     <string name="course_not_finished_survey">El paso %1$d todavía tiene una encuesta pendiente. Complétala para terminar el curso.</string>
     <string name="course_not_finished_step">El paso %1$d aún no está terminado. Complétalo para terminar el curso.</string>
     <string name="go_to_step">Ir al paso</string>
+    <string name="examination_is_empty">Introduce al menos una medición o nota antes de guardar</string>
+    <string name="course_unanswered_test_confirm">El paso %1$d tiene una prueba que no has hecho. ¿Terminar el curso de todos modos?</string>
+    <string name="course_unanswered_survey_confirm">El paso %1$d tiene una encuesta que no has completado. ¿Terminar el curso de todos modos?</string>
+    <string name="finish_anyway">Terminar de todos modos</string>
     <string name="deadline_overdue">Fecha límite: %s · Vencida</string>
     <string name="resource_has_no_file">Este recurso no tiene ningún archivo adjunto, así que no hay nada que abrir ni descargar. Sus detalles están abajo.</string>
     <string name="deadline_time_in_past">La hora límite ya pasó. Elige una hora posterior.</string>
@@ -1574,5 +1579,16 @@
     <string name="leave_unfinished_message">Este intento no se enviará si sales ahora.</string>
     <string name="keep_going">Seguir</string>
     <string name="visits_syncing">Sincronizando visitas</string>
-    <string name="examination_is_empty">Introduce al menos una medición o nota antes de guardar</string>
+    <string name="markdown_bold">Negrita</string>
+    <string name="markdown_italic">Cursiva</string>
+    <string name="markdown_heading">Encabezado</string>
+    <string name="markdown_bullet_list">Lista con viñetas</string>
+    <string name="markdown_numbered_list">Lista numerada</string>
+    <string name="markdown_quote">Cita</string>
+    <string name="markdown_insert_link">Insertar enlace</string>
+    <string name="markdown_link_title">Título del enlace</string>
+    <string name="markdown_link_url">URL del enlace</string>
+    <string name="markdown_link_insert">Insertar</string>
+    <string name="markdown_link_required">Ingresa un título y una URL.</string>
+    <string name="markdown_placeholder">texto</string>
 </resources>

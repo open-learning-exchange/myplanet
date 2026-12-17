@@ -215,4 +215,50 @@ class ExamAnswerUtilsTest {
         assertTrue(ExamAnswerUtils.isOtherChoiceSelected(builtIn, "other", emptyMap()))
         assertFalse(ExamAnswerUtils.isOtherChoiceSelected(builtIn, "_y", emptyMap()))
     }
+
+    private val yesNoQuestion = ExamQuestion(
+        id = "q5",
+        type = "select",
+        body = "Are there any specific features that you found difficult to use?",
+        choices = """[{"text":"Yes","id":"_y"},{"text":"No","id":"_n"},{"text":"Not sure","id":"_ns"}]"""
+    )
+
+    @Test
+    fun isSkippableFollowUp_ifYesIsOptionalUnlessYesWasPicked() {
+        val ifYes = textQuestion("If yes, please specify")
+        assertTrue(ExamAnswerUtils.isSkippableFollowUp(ifYes, yesNoQuestion, "_n", emptyMap()))
+        assertTrue(ExamAnswerUtils.isSkippableFollowUp(ifYes, yesNoQuestion, "_ns", emptyMap()))
+        assertTrue(ExamAnswerUtils.isSkippableFollowUp(ifYes, yesNoQuestion, "", emptyMap()))
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(ifYes, yesNoQuestion, "_y", emptyMap()))
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(ifYes, yesNoQuestion, "Yes", emptyMap()))
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(textQuestion("**If so**, which ones?", "input"), yesNoQuestion, "_y", emptyMap()))
+    }
+
+    @Test
+    fun isSkippableFollowUp_ifNoIsOptionalUnlessNoWasPicked() {
+        val ifNot = textQuestion("If not, why not?")
+        assertTrue(ExamAnswerUtils.isSkippableFollowUp(ifNot, yesNoQuestion, "_y", emptyMap()))
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(ifNot, yesNoQuestion, "_n", emptyMap()))
+        // "Not sure" is not the No choice
+        assertTrue(ExamAnswerUtils.isSkippableFollowUp(textQuestion("If no, please explain"), yesNoQuestion, "_ns", emptyMap()))
+    }
+
+    @Test
+    fun isSkippableFollowUp_keepsTheOtherRuleAndCheckboxAnswers() {
+        val ifOther = textQuestion("If other, please specify")
+        assertTrue(ExamAnswerUtils.isSkippableFollowUp(ifOther, featuresQuestion, "", mapOf("Discussion forums" to "_forums")))
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(ifOther, featuresQuestion, "", mapOf("Others (please specify)" to "_others")))
+        val yesCheckbox = ExamQuestion(id = "q6", type = "selectMultiple", choices = yesNoQuestion.choices)
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(textQuestion("If yes, please specify"), yesCheckbox, "", mapOf("Yes" to "_y")))
+    }
+
+    @Test
+    fun isSkippableFollowUp_leavesOrdinaryQuestionsRequired() {
+        val noYesChoice = ExamQuestion(id = "q1", type = "select", choices = """[{"text":"Daily","id":"_d"},{"text":"Weekly","id":"_w"}]""")
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(textQuestion("If yes, please specify"), noYesChoice, "_d", emptyMap()))
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(textQuestion("If yes, please specify"), null, "", emptyMap()))
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(textQuestion("Yes or no, tell us more"), yesNoQuestion, "_n", emptyMap()))
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(textQuestion("If yes, pick one", "select"), yesNoQuestion, "_n", emptyMap()))
+        assertFalse(ExamAnswerUtils.isSkippableFollowUp(textQuestion("Ifyes please specify"), yesNoQuestion, "_n", emptyMap()))
+    }
 }
