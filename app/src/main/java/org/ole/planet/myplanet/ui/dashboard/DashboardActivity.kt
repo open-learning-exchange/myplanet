@@ -526,7 +526,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
                     }
                 }
                 NotificationUtils.TYPE_STORAGE -> {
-                    startActivity(Intent(this, SettingsActivity::class.java))
+                    startActivity(SettingsActivity.storageBreakdownIntent(this))
                 }
                 NotificationUtils.TYPE_JOIN_REQUEST -> {
                     val teamName = intent.getStringExtra("teamName")
