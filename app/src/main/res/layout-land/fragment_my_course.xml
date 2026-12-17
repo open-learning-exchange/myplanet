@@ -149,6 +149,7 @@
                         android:paddingEnd="@dimen/padding_normal"
                         android:paddingBottom="4dp" />
                 </HorizontalScrollView>
+
                 <androidx.cardview.widget.CardView
                     android:id="@+id/sort_filter_capsule"
                     android:layout_width="wrap_content"
