@@ -1452,4 +1452,51 @@ class SubmissionsRepositoryImplTest {
         assertEquals(listOf(r2), failed)
         coVerify(exactly = 1) { submissionDao.markUploadedBatch(daoItems) }
     }
+
+    private fun surveyDraft(remoteId: String? = null, status: String = "pending", type: String = "survey") = Submission().apply {
+        id = "draft"
+        _id = remoteId
+        parentId = "exam1@course1"
+        userId = "user1"
+        this.status = status
+        this.type = type
+    }
+
+    @Test
+    fun `discardAbandonedSurveyRedo removes a local draft of a survey already completed`() = runTest {
+        coEvery { submissionDao.getByIds(listOf("draft")) } returns listOf(surveyDraft())
+        coEvery { submissionDao.getByParentUserAndStatus("exam1@course1", "user1", "complete") } returns listOf(Submission())
+
+        assertTrue(repository.discardAbandonedSurveyRedo("draft"))
+
+        coVerify { answerDao.deleteBySubmissionIds(listOf("draft")) }
+        coVerify { submissionDao.deleteByIds(listOf("draft")) }
+    }
+
+    @Test
+    fun `discardAbandonedSurveyRedo keeps a first attempt so it can be resumed`() = runTest {
+        coEvery { submissionDao.getByIds(listOf("draft")) } returns listOf(surveyDraft())
+        coEvery { submissionDao.getByParentUserAndStatus("exam1@course1", "user1", "complete") } returns emptyList()
+
+        assertFalse(repository.discardAbandonedSurveyRedo("draft"))
+
+        coVerify(exactly = 0) { submissionDao.deleteByIds(any()) }
+    }
+
+    @Test
+    fun `discardAbandonedSurveyRedo keeps drafts that came from the server, exams and finished attempts`() = runTest {
+        coEvery { submissionDao.getByParentUserAndStatus(any(), any(), "complete") } returns listOf(Submission())
+        listOf(
+            surveyDraft(remoteId = "remote-assigned"),
+            surveyDraft(type = "exam"),
+            surveyDraft(status = "complete"),
+        ).forEach { submission ->
+            coEvery { submissionDao.getByIds(listOf("draft")) } returns listOf(submission)
+            assertFalse(repository.discardAbandonedSurveyRedo("draft"))
+        }
+        coEvery { submissionDao.getByIds(listOf("draft")) } returns emptyList()
+        assertFalse(repository.discardAbandonedSurveyRedo("draft"))
+
+        coVerify(exactly = 0) { submissionDao.deleteByIds(any()) }
+    }
 }

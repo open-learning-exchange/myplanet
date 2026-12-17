@@ -59,7 +59,12 @@ class SettingsActivity : AppCompatActivity() {
         }
         EdgeToEdgeUtils.setupEdgeToEdge(this, findViewById(android.R.id.content))
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        FragmentNavigator.replaceFragment(supportFragmentManager, android.R.id.content, SettingFragment())
+        val settingFragment = SettingFragment().apply {
+            if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_OPEN_STORAGE_BREAKDOWN, false)) {
+                arguments = Bundle().apply { putBoolean(EXTRA_OPEN_STORAGE_BREAKDOWN, true) }
+            }
+        }
+        FragmentNavigator.replaceFragment(supportFragmentManager, android.R.id.content, settingFragment)
         title = getString(R.string.action_settings)
     }
 
@@ -95,6 +100,10 @@ class SettingsActivity : AppCompatActivity() {
 
         override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
             super.onViewCreated(view, savedInstanceState)
+            if (savedInstanceState == null && arguments?.getBoolean(EXTRA_OPEN_STORAGE_BREAKDOWN) == true) {
+                arguments?.remove(EXTRA_OPEN_STORAGE_BREAKDOWN)
+                showStorageBreakdown()
+            }
             collectLatestWhenStarted(viewModel.clearDataEvent) {
                 restartApp()
             }
@@ -246,19 +255,23 @@ class SettingsActivity : AppCompatActivity() {
         private fun initStorageBreakdown() {
             refreshStorageBreakdownSummary()
             findPreference<Preference>("storage_breakdown")?.setOnPreferenceClickListener {
-                viewLifecycleOwner.lifecycleScope.launch {
-                    if (viewModel.isGuest()) {
-                        DialogUtils.guestDialog(requireActivity())
-                    } else {
-                        StorageBreakdownFragment().show(parentFragmentManager, "storage_breakdown")
-                    }
-                }
+                showStorageBreakdown()
                 true
             }
             parentFragmentManager.setFragmentResultListener(
                 StorageBreakdownFragment.RESULT_KEY,
                 this
             ) { _, _ -> refreshStorageBreakdownSummary() }
+        }
+
+        private fun showStorageBreakdown() {
+            viewLifecycleOwner.lifecycleScope.launch {
+                if (viewModel.isGuest()) {
+                    DialogUtils.guestDialog(requireActivity())
+                } else if (parentFragmentManager.findFragmentByTag("storage_breakdown") == null) {
+                    StorageBreakdownFragment().show(parentFragmentManager, "storage_breakdown")
+                }
+            }
         }
 
         private fun refreshStorageBreakdownSummary() {
@@ -423,6 +436,11 @@ class SettingsActivity : AppCompatActivity() {
 
     companion object {
         var openDashboard = true
+        const val EXTRA_OPEN_STORAGE_BREAKDOWN = "open_storage_breakdown"
+
+        fun storageBreakdownIntent(context: Context): Intent =
+            Intent(context, SettingsActivity::class.java).putExtra(EXTRA_OPEN_STORAGE_BREAKDOWN, true)
+
         private fun autoForceSync(autoForceA: SwitchPreference, autoForceB: SwitchPreference) {
             autoForceA.onPreferenceChangeListener = OnPreferenceChangeListener { _: Preference?, newValue: Any? ->
                 autoForceB.isChecked = newValue != true
