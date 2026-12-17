@@ -100,6 +100,17 @@ class LearnerRegistrationActivity : BaseActivity() {
         }
     }
 
+    private fun handleSubmitValidation(info: LearnerRegistrationInfo, usernameError: String?) {
+        when {
+            usernameError != null -> {
+                showFieldError(binding.etUsername, usernameError)
+                binding.btnSubmit.isEnabled = true
+            }
+            validateRegistrationInfo(info) -> viewModel.register(info)
+            else -> binding.btnSubmit.isEnabled = true
+        }
+    }
+
     private fun showFieldError(field: EditText, message: String) {
         field.error = message
         field.requestFocus()
@@ -246,14 +257,7 @@ class LearnerRegistrationActivity : BaseActivity() {
             lifecycleScope.launch {
                 val error = viewModel.validateUsername(info.username)
                 withContext(dispatcherProvider.main) {
-                    if (error != null) {
-                        showFieldError(binding.etUsername, error)
-                        binding.btnSubmit.isEnabled = true
-                    } else if (validateRegistrationInfo(info)) {
-                        viewModel.register(info)
-                    } else {
-                        binding.btnSubmit.isEnabled = true
-                    }
+                    handleSubmitValidation(info, error)
                 }
             }
         }
