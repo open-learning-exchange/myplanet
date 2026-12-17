@@ -20,7 +20,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
-import kotlin.math.roundToLong
 import org.ole.planet.myplanet.R
 
 object FileUtils {
@@ -311,17 +310,12 @@ object FileUtils {
         return Formatter.formatFileSize(context, size)
     }
 
-    fun totalAvailableMemoryRatio(context: Context): Long {
-        val (total, available) = getStorageStats(context)
-        return (available.toDouble() / total.toDouble() * 100).roundToLong()
-    }
-
     fun availableOverTotalMemoryFormattedString(context: Context): String {
         val (total, available) = getStorageStats(context)
         return formatSize(context, available) + "/" + formatSize(context, total)
     }
 
-    private fun getStorageStats(context: Context): Pair<Long, Long> {
+    fun getStorageStats(context: Context): Pair<Long, Long> {
         val storageStatsManager =
             context.getSystemService(Context.STORAGE_STATS_SERVICE) as StorageStatsManager
         val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as StorageManager
