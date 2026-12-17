@@ -12,6 +12,9 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkObject
 import io.mockk.verify
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -447,5 +450,26 @@ class SharedPrefManagerTest {
         assertEquals(3, keys.toSet().size)
         every { mockSharedPreferences.getString(keys[0], null) } returns "chat-a"
         assertEquals("chat-a", sharedPrefManager.getCourseStepChatId("shika", "step-1"))
+    }
+
+    @Test
+    fun `lastSyncFlow emits the stored time and each change to it`() = runTest {
+        val listener = slot<SharedPreferences.OnSharedPreferenceChangeListener>()
+        var stored = 100L
+        every { mockSharedPreferences.getLong("LastSync", 0L) } answers { stored }
+        every { mockSharedPreferences.registerOnSharedPreferenceChangeListener(capture(listener)) } just Runs
+        every { mockSharedPreferences.unregisterOnSharedPreferenceChangeListener(any()) } just Runs
+
+        val seen = mutableListOf<Long>()
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) {
+            sharedPrefManager.lastSyncFlow().collect { seen.add(it) }
+        }
+        listener.captured.onSharedPreferenceChanged(mockSharedPreferences, "SomeOtherKey")
+        stored = 200L
+        listener.captured.onSharedPreferenceChanged(mockSharedPreferences, "LastSync")
+        job.cancel()
+
+        assertEquals(listOf(100L, 200L), seen)
+        verify { mockSharedPreferences.unregisterOnSharedPreferenceChangeListener(listener.captured) }
     }
 }
