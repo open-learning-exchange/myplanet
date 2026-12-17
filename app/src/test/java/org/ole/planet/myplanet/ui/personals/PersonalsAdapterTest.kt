@@ -14,6 +14,8 @@ import io.mockk.unmockkObject
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,5 +101,26 @@ class PersonalsAdapterTest {
         val started = shadowOf(activity).nextStartedActivity
         assertEquals(ResourceViewerActivity::class.java.name, started.component?.className)
         assertEquals("Morning reflection", started.getStringExtra("RESOURCE_TITLE"))
+    }
+
+    @Test
+    fun `upload icon shows only until the item is uploaded and row icons are labelled`() {
+        every { TimeUtils.getFormattedDate(any()) } returns ""
+        val local = Personal().apply { id = "a"; title = "Local" }
+        val uploaded = Personal().apply { id = "b"; _id = "srv"; title = "Uploaded"; isUploaded = true }
+        adapter.submitList(listOf(local, uploaded))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val parent = LinearLayout(context)
+        val localHolder = adapter.onCreateViewHolder(parent, 0)
+        adapter.onBindViewHolder(localHolder, 0)
+        val uploadedHolder = adapter.onCreateViewHolder(parent, 0)
+        adapter.onBindViewHolder(uploadedHolder, 1)
+
+        assertTrue(localHolder.binding.imgUpload.isShown || localHolder.binding.imgUpload.visibility == android.view.View.VISIBLE)
+        assertFalse(uploadedHolder.binding.imgUpload.visibility == android.view.View.VISIBLE)
+        assertEquals(context.getString(org.ole.planet.myplanet.R.string.upload), localHolder.binding.imgUpload.contentDescription)
+        assertEquals(context.getString(org.ole.planet.myplanet.R.string.edit), localHolder.binding.imgEdit.contentDescription)
+        assertEquals(context.getString(org.ole.planet.myplanet.R.string.delete), localHolder.binding.imgDelete.contentDescription)
     }
 }
