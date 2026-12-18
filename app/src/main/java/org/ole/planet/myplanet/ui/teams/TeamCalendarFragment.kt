@@ -70,7 +70,6 @@ class TeamCalendarFragment : BaseTeamFragment() {
         return binding.root
     }
 
-
     private fun showMeetupAlert() {
         if (addMeetupDialog?.isShowing == true) return
         val addMeetupBinding = AddMeetupBinding.inflate(layoutInflater)
