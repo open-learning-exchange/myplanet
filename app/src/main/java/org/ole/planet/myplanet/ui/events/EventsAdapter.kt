@@ -60,7 +60,7 @@ class EventsAdapter(
                             "DESCRIPTION" -> binding.tvDescription.text = context.getString(R.string.message_placeholder, meetup.description)
                             "START_DATE" -> binding.tvDateFrom.text = dateCache.getOrPut(meetup.startDate) { formatDate(meetup.startDate) }
                             "END_DATE" -> binding.tvDateTo.text = dateCache.getOrPut(meetup.endDate) { formatDate(meetup.endDate) }
-                            "TIME" -> binding.tvTime.text = "${meetup.startTime} - ${meetup.endTime}"
+                            "TIME" -> bindOptionalRow(binding.ltTime, binding.tvTime, timeRange(meetup.startTime, meetup.endTime))
                             "MEETUP_LOCATION" -> bindOptionalRow(binding.ltLocation, binding.tvLocation, meetup.meetupLocation)
                             "MEETUP_LINK" -> bindOptionalRow(binding.ltLink, binding.tvLink, meetup.meetupLink)
                             "RECURRING" -> binding.tvRecurring.text = context.getString(R.string.message_placeholder, recurringLabel(context, meetup.recurring))
@@ -84,7 +84,7 @@ class EventsAdapter(
         binding.tvDescription.text = context.getString(R.string.message_placeholder, meetup.description)
         binding.tvDateFrom.text = dateCache.getOrPut(meetup.startDate) { formatDate(meetup.startDate) }
         binding.tvDateTo.text = dateCache.getOrPut(meetup.endDate) { formatDate(meetup.endDate) }
-        binding.tvTime.text = "${meetup.startTime} - ${meetup.endTime}"
+        bindOptionalRow(binding.ltTime, binding.tvTime, timeRange(meetup.startTime, meetup.endTime))
         bindOptionalRow(binding.ltLocation, binding.tvLocation, meetup.meetupLocation)
         bindOptionalRow(binding.ltLink, binding.tvLink, meetup.meetupLink)
         binding.tvRecurring.text = context.getString(R.string.message_placeholder, recurringLabel(context, meetup.recurring))
@@ -99,6 +99,9 @@ class EventsAdapter(
         row.isVisible = !text.isNullOrBlank()
         value.text = text?.trim().orEmpty()
     }
+
+    private fun timeRange(start: String?, end: String?): String =
+        listOfNotNull(start?.trim(), end?.trim()).filter { it.isNotEmpty() }.joinToString(" - ")
 
     private fun recurringLabel(context: Context, recurring: String?): String? =
         when (recurring?.lowercase(Locale.ROOT)) {

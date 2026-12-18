@@ -3,6 +3,7 @@ package org.ole.planet.myplanet.ui.events
 import android.app.Application
 import android.content.Context
 import android.widget.LinearLayout
+import androidx.core.view.isVisible
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -139,13 +140,36 @@ class EventsAdapterTest {
         val parent = LinearLayout(context)
         val emptyHolder = adapter.onCreateViewHolder(parent, 0)
         adapter.onBindViewHolder(emptyHolder, 0)
-        assertFalse(emptyHolder.binding.ltLocation.isShown)
-        assertFalse(emptyHolder.binding.ltLink.visibility == android.view.View.VISIBLE)
+        assertFalse(emptyHolder.binding.ltLocation.isVisible)
+        assertFalse(emptyHolder.binding.ltLink.isVisible)
 
         val filledHolder = adapter.onCreateViewHolder(parent, 0)
         adapter.onBindViewHolder(filledHolder, 1)
-        assertTrue(filledHolder.binding.ltLocation.visibility == android.view.View.VISIBLE)
+        assertTrue(filledHolder.binding.ltLocation.isVisible)
+        assertTrue(filledHolder.binding.ltLink.isVisible)
         assertEquals("Hall A", filledHolder.binding.tvLocation.text.toString())
         assertEquals("https://example.org", filledHolder.binding.tvLink.text.toString())
+    }
+
+    @Test
+    fun `time row joins only the times that are set and hides when none are`() {
+        val both = Meetup().apply { id = "1"; title = "Both"; startTime = "09:00"; endTime = "16:42" }
+        val startOnly = Meetup().apply { id = "2"; title = "Start"; startTime = "16:42"; endTime = "" }
+        val none = Meetup().apply { id = "3"; title = "None"; startTime = null; endTime = " " }
+
+        var committed = false
+        adapter.submitList(listOf(both, startOnly, none)) { committed = true }
+        while (!committed) {
+            ShadowLooper.idleMainLooper()
+        }
+
+        val parent = LinearLayout(context)
+        fun bound(position: Int) = adapter.onCreateViewHolder(parent, 0).also { adapter.onBindViewHolder(it, position) }.binding
+
+        assertEquals("09:00 - 16:42", bound(0).tvTime.text.toString())
+        assertTrue(bound(0).ltTime.isVisible)
+        assertEquals("16:42", bound(1).tvTime.text.toString())
+        assertTrue(bound(1).ltTime.isVisible)
+        assertFalse(bound(2).ltTime.isVisible)
     }
 }

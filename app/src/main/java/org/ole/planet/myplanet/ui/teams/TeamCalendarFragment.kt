@@ -53,6 +53,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
     private lateinit var list: List<Calendar>
     private lateinit var start: Calendar
     private lateinit var end: Calendar
+    private var endDatePicked = false
     private lateinit var clickedCalendar: Calendar
     private lateinit var calendarEventsMap: MutableMap<CalendarDay, Meetup>
     private val eventDates: MutableList<Calendar> = mutableListOf()
@@ -87,6 +88,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
     private fun showMeetupAlert() {
         if (addMeetupDialog?.isShowing == true) return
         val addMeetupBinding = AddMeetupBinding.inflate(layoutInflater)
+        endDatePicked = false
         setupMeetupDialogPickers(addMeetupBinding)
 
         if (!::clickedCalendar.isInitialized) {
@@ -103,12 +105,13 @@ class TeamCalendarFragment : BaseTeamFragment() {
     private fun setupMeetupDialogPickers(addMeetupBinding: AddMeetupBinding) {
         clearMeetupErrorsWhenFixed(addMeetupBinding)
         setDatePickerListener(addMeetupBinding.tvStartDate, start, showInitialDate = true) {
-            val endPicked = "${addMeetupBinding.tvEndDate.text}" != getString(R.string.click_here_to_pick_date)
-            if (endPicked && moveEndToStartIfEarlier(start, end)) {
+            if (endDatePicked && moveEndToStartIfEarlier(start, end)) {
                 addMeetupBinding.tvEndDate.text = TimeUtils.formatDate(end.timeInMillis)
             }
         }
-        setDatePickerListener(addMeetupBinding.tvEndDate, end, showInitialDate = false, minDate = { start })
+        setDatePickerListener(addMeetupBinding.tvEndDate, end, showInitialDate = false, minDate = { start }) {
+            endDatePicked = true
+        }
         setTimePicker(addMeetupBinding.tvStartTime)
         setTimePicker(addMeetupBinding.tvEndTime)
     }
@@ -146,7 +149,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
         } else if (pickedTimeOrEmpty(addMeetupBinding.tvStartTime.text).isEmpty()) {
             showStartTimeRequired(addMeetupBinding)
         } else {
-            if ("${addMeetupBinding.tvEndDate.text}" == getString(R.string.click_here_to_pick_date)) {
+            if (!endDatePicked) {
                 end = start.clone() as Calendar
             }
             if (endsBeforeStart(
