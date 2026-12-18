@@ -946,12 +946,12 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         if (idToSelect != null) result?.setSelection(idToSelect, false) else result?.deselect()
     }
 
-    private fun openedFromMyList(listTags: Pair<String, Set<String>>, myItem: Long, allItem: Long): Long {
-        val (myListTag, allListTags) = listTags
+    private fun openedFromMyList(listTags: Pair<Set<String>, Set<String>>, myItem: Long, allItem: Long): Long {
+        val (myListTags, allListTags) = listTags
         val fm = supportFragmentManager
         for (i in fm.backStackEntryCount - 1 downTo 0) {
             when (fm.getBackStackEntryAt(i).name) {
-                myListTag -> return myItem
+                in myListTags -> return myItem
                 in allListTags -> return allItem
             }
         }
@@ -1123,10 +1123,10 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
         return PrimaryDrawerItem().withName(iconText)
             .withIcon(drawable)
             .withTextColor(ContextCompat.getColor(this, R.color.textColorPrimary))
-            .withSelectedTextColor(ContextCompat.getColor(this, R.color.primary_dark))
+            .withSelectedTextColor(ContextCompat.getColor(this, R.color.textColorPrimary))
             .withIconColor(ContextCompat.getColor(this, R.color.textColorPrimary))
-            .withSelectedIconColor(ContextCompat.getColor(this, R.color.primary_dark))
-            .withSelectedColor(ContextCompat.getColor(this, R.color.textColorPrimary))
+            .withSelectedIconColor(ContextCompat.getColor(this, R.color.textColorPrimary))
+            .withSelectedColor(ContextCompat.getColor(this, R.color.drawer_item_selected_bg))
             .withIconTintingEnabled(true)
     }
 
@@ -1235,8 +1235,9 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
 
     companion object {
         private const val TAG = "DashboardActivity"
-        private val MY_LIBRARY_TAGS = "MyResourcesFragment" to setOf("ResourcesFragment", "library")
-        private val MY_COURSES_TAGS = "MyCoursesFragment" to setOf("CoursesFragment", "course")
+        private val DASHBOARD_TAGS = setOf("BellDashboardFragment", "dashboard")
+        private val MY_LIBRARY_TAGS = (DASHBOARD_TAGS + "MyResourcesFragment") to setOf("ResourcesFragment", "library")
+        private val MY_COURSES_TAGS = (DASHBOARD_TAGS + "MyCoursesFragment") to setOf("CoursesFragment", "course")
         private const val KEY_FEEDBACK_STATE = "feedback_state"
         const val MESSAGE_PROGRESS = "message_progress"
         var isFromNotificationAction = false
