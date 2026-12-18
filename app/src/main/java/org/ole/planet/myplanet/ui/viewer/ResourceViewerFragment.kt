@@ -303,7 +303,6 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
-        Log.d("PIP_DEBUG", "pipChanged pip=$isInPictureInPictureMode playing=${exoPlayer?.isPlaying}")
         super.onPictureInPictureModeChanged(isInPictureInPictureMode)
         updateVideoTopBar()
     }
@@ -824,7 +823,6 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
     }
 
     override fun onPause() {
-        Log.d("PIP_DEBUG", "onPause pip=${activity?.isInPictureInPictureMode} playing=${exoPlayer?.isPlaying}")
         super.onPause()
         saveCurrentPlaybackProgress()
         if (activity?.isInPictureInPictureMode != true) {
@@ -837,11 +835,9 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
     override fun onStop() {
         super.onStop()
         exoPlayer?.pause()
-        Log.d("PIP_DEBUG", "onStop pip=${activity?.isInPictureInPictureMode} playing=${exoPlayer?.isPlaying}")
     }
 
     override fun onDestroyView() {
-        Log.d("PIP_DEBUG", "onDestroyView playing=${exoPlayer?.isPlaying}")
         if (::audioRecorder.isInitialized && audioRecorder.isRecording()) {
             audioRecorder.stopRecording()
         }
