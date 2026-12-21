@@ -1283,6 +1283,8 @@
     <string name="app_theme">Mawduuca app-ka</string>
     <string name="team_surveys">Sahaminta kooxda</string>
     <string name="enterprise_created">Ganacsi La Sameeyay</string>
+    <string name="enterprise_updated">Ganacsiga waa la cusboonaysiiyay</string>
+    <string name="team_updated">Kooxda waa la cusboonaysiiyay</string>
     <string name="image_already_added">Sawirkan horay ayaa loo daray</string>
     <string name="voice_image_gif_too_large">GIF ka weyn 2 MB lama lifaaqi karo</string>
     <string name="voice_image_unreadable">Sawirkan lama akhrin karo</string>
