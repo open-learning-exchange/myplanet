@@ -77,7 +77,7 @@ class SubmissionsAdapter(
     inner class SubmissionsViewHolder(val binding: RowMysurveyBinding) : RecyclerView.ViewHolder(binding.root) {
         fun bind(submission: SubmissionUiModel) {
             binding.status.text = StringUtils.capitalizeFirst(submission.status)
-            binding.date.text = dateCache.getOrPut(submission.startTime) { getFormattedDate(submission.startTime) }
+            binding.date.text = dateCache.getOrPut(submission.lastUpdateTime) { getFormattedDate(submission.lastUpdateTime) }
             showSubmittedBy(submission)
             binding.title.text = submission.examTitle
             updateSubmissionCount(submission)
