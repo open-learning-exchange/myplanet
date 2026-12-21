@@ -175,13 +175,8 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             if (lastPositionBeforeExam > 0) {
                 binding.viewPager2.setCurrentItem(lastPositionBeforeExam, false)
             }
-            if (currentPosition >= steps.size) {
-                binding.nextStep.visibility = View.GONE
-                binding.finishStep.visibility = View.VISIBLE
-            } else {
-                binding.nextStep.visibility = View.VISIBLE
-                binding.finishStep.visibility = View.GONE
-            }
+            position = currentPosition
+            updateNavigationVisibility()
         }
     }
 
@@ -295,6 +290,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             binding.previousStep.visibility = if (position == 0) View.GONE else View.VISIBLE
         } else {
             binding.nextStep.visibility = View.GONE
+            binding.finishStep.visibility = View.GONE
             binding.previousStep.visibility = View.GONE
         }
 
