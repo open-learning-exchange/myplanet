@@ -503,6 +503,8 @@
     <string name="feedback">Comentarios</string>
     <string name="add_member">Agregar miembro</string>
     <string name="confirm_exit">¿Estás seguro/a de que quieres abandonar este equipo?</string>
+    <string name="confirm_remove_member">¿Estás seguro/a de que quieres eliminar a %1$s?</string>
+    <string name="member_removed">Miembro eliminado</string>
     <string name="update_profile_alert">Por favor, completa tu perfil para disfrutar de todas las funciones</string>
     <string name="other_notes">Otras notas</string>
     <string name="archive">Archivo</string>
