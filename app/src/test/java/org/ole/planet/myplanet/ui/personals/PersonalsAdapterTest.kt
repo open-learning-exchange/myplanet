@@ -123,4 +123,38 @@ class PersonalsAdapterTest {
         assertEquals(context.getString(org.ole.planet.myplanet.R.string.edit), localHolder.binding.imgEdit.contentDescription)
         assertEquals(context.getString(org.ole.planet.myplanet.R.string.delete), localHolder.binding.imgDelete.contentDescription)
     }
+
+    @Test
+    fun `upload icon hides when the same item is resubmitted as uploaded`() {
+        val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
+        activity.setTheme(com.google.android.material.R.style.Theme_MaterialComponents)
+        val activityAdapter = PersonalsAdapter(activity)
+        every { TimeUtils.getFormattedDate(any()) } returns ""
+        val recyclerView = RecyclerView(activity).apply {
+            layoutManager = LinearLayoutManager(activity)
+            adapter = activityAdapter
+            itemAnimator = null
+        }
+        activity.setContentView(recyclerView)
+        fun submitAndLayout(item: Personal) {
+            var committed = false
+            activityAdapter.submitList(listOf(item)) { committed = true }
+            val deadline = System.currentTimeMillis() + 5_000
+            while (!committed && System.currentTimeMillis() < deadline) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(10)
+            }
+            assertTrue("list diff never committed", committed)
+            recyclerView.measure(0, 0)
+            recyclerView.layout(0, 0, 1000, 1000)
+        }
+        fun uploadIcon() =
+            (recyclerView.findViewHolderForAdapterPosition(0) as PersonalsAdapter.PersonalsViewHolder).binding.imgUpload
+
+        submitAndLayout(Personal().apply { id = "a"; title = "Note"; isUploaded = false })
+        assertEquals(android.view.View.VISIBLE, uploadIcon().visibility)
+
+        submitAndLayout(Personal().apply { id = "a"; title = "Note"; isUploaded = true })
+        assertEquals(android.view.View.GONE, uploadIcon().visibility)
+    }
 }

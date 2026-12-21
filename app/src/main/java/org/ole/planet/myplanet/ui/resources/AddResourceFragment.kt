@@ -407,18 +407,18 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
                             stopPlayback()
                             return@setOnClickListener
                         }
-                        player = try {
-                            MediaPlayer().apply {
-                                setDataSource(path)
-                                setOnCompletionListener { stopPlayback() }
-                                prepare()
-                                start()
-                            }
+                        val mediaPlayer = MediaPlayer()
+                        player = mediaPlayer
+                        try {
+                            mediaPlayer.setDataSource(path)
+                            mediaPlayer.setOnCompletionListener { stopPlayback() }
+                            mediaPlayer.prepare()
+                            mediaPlayer.start()
+                            playButton.setText(R.string.stop_playback)
                         } catch (e: Exception) {
+                            stopPlayback()
                             Utilities.toast(context, context.getString(R.string.unable_to_play_audio))
-                            null
                         }
-                        if (player != null) playButton.setText(R.string.stop_playback)
                     }
                 }
 
