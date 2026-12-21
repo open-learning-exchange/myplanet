@@ -1,7 +1,6 @@
 package org.ole.planet.myplanet.ui.feedback
 
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.MenuItem
@@ -14,7 +13,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.databinding.ActivityFeedbackDetailBinding
 import org.ole.planet.myplanet.model.Feedback
-import org.ole.planet.myplanet.ui.dashboard.DashboardActivity
 import org.ole.planet.myplanet.utils.EdgeToEdgeUtils
 import org.ole.planet.myplanet.utils.LocaleUtils
 import org.ole.planet.myplanet.utils.TimeUtils.getFormattedDateWithTime
@@ -63,8 +61,7 @@ class FeedbackDetailActivity : AppCompatActivity() {
 
         collectLatestWhenStarted(viewModel.events) { event ->
             when (event) {
-                is FeedbackDetailViewModel.FeedbackDetailEvent.CloseFeedbackSuccess ->
-                    navigateToFeedbackListFragment()
+                is FeedbackDetailViewModel.FeedbackDetailEvent.CloseFeedbackSuccess -> finish()
             }
         }
 
@@ -99,13 +96,6 @@ class FeedbackDetailActivity : AppCompatActivity() {
             activityFeedbackDetailBinding.replyFeedback.isEnabled = false
             activityFeedbackDetailBinding.feedbackReplyEditText.visibility = View.INVISIBLE
         }
-    }
-
-    private fun navigateToFeedbackListFragment() {
-        val intent = Intent(this, DashboardActivity::class.java)
-        intent.putExtra("fragmentToOpen", "feedbackList")
-        startActivity(intent)
-        finish()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
