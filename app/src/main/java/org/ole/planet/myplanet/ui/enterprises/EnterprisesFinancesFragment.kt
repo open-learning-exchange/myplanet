@@ -284,7 +284,7 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
     }
 
     private fun addTransaction() {
-        val dialog = AlertDialog.Builder(requireActivity()).setView(setUpAlertUi()).setTitle(R.string.add_transaction)
+        val dialog = AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme).setView(setUpAlertUi()).setTitle(R.string.add_transaction)
             .setPositiveButton(R.string.submit, null)
             .setNegativeButton(R.string.cancel, null)
             .create()
