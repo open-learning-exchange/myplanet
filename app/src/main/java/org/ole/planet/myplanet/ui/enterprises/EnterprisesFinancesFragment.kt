@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.DatePicker
 import android.widget.ImageView
 import androidx.activity.result.ActivityResultLauncher
@@ -324,6 +325,9 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
 
     private fun setUpAlertUi(): View {
         addTransactionBinding = DialogAddTransactionBinding.inflate(LayoutInflater.from(activity))
+        addTransactionBinding.spnType.adapter = ArrayAdapter.createFromResource(
+            requireContext(), R.array.transaction_type, R.layout.spinner_text
+        ).also { it.setDropDownViewResource(R.layout.spinner_text) }
         selectedImageUri = null
         date = Calendar.getInstance().also { today ->
             addTransactionBinding.tvSelectDate.text = formatDate(today.timeInMillis)
