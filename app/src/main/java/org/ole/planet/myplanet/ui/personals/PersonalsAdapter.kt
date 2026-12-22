@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import org.ole.planet.myplanet.callback.OnPersonalSelectedListener
@@ -61,6 +62,7 @@ class PersonalsAdapter(private val context: Context) : ListAdapter<Personal, Per
         binding.title.text = item.title
         binding.description.text = item.description
         binding.date.text = dateCache.getOrPut(item.date) { getFormattedDate(item.date) }
+        binding.imgUpload.isVisible = !item.isUploaded
     }
 
     private fun openResource(path: String?, title: String?) {
@@ -93,12 +95,13 @@ class PersonalsAdapter(private val context: Context) : ListAdapter<Personal, Per
     companion object {
         private val DIFF_CALLBACK =
             DiffUtils.itemCallback<Personal>(
-                areItemsTheSame = { old, new -> old._id == new._id },
+                areItemsTheSame = { old, new -> old.id == new.id },
                 areContentsTheSame = { old, new ->
                     old.title == new.title &&
                             old.description == new.description &&
                             old.date == new.date &&
-                            old.path == new.path
+                            old.path == new.path &&
+                            old.isUploaded == new.isUploaded
                 }
             )
     }
