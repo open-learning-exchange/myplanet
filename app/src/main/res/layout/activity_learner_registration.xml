@@ -40,11 +40,14 @@
                 android:text="@string/use_phone_number_as_password"
                 android:visibility="gone" />
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_password"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColorHint="@color/hint_color"
                 android:padding="@dimen/padding_normal"
                 android:labelFor="@+id/et_password"
+                app:errorEnabled="true"
+                app:errorIconDrawable="@null"
                 app:passwordToggleEnabled="true"
                 app:passwordToggleContentDescription="@string/password_toggle_description"
                 app:passwordToggleTint="@color/daynight_textColor">
@@ -60,11 +63,14 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/til_re_password"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textColorHint="@color/hint_color"
                 android:padding="@dimen/padding_normal"
                 android:labelFor="@+id/et_re_password"
+                app:errorEnabled="true"
+                app:errorIconDrawable="@null"
                 app:passwordToggleEnabled="true"
                 app:passwordToggleContentDescription="@string/password_toggle_description"
                 app:passwordToggleTint="@color/daynight_textColor">
