@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.ole.planet.myplanet.model.CourseStep
 import org.ole.planet.myplanet.model.MyLibrary
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -27,14 +28,49 @@ class AppDatabaseMigrationTest {
     }
 
     private fun build() = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-        .addMigrations(AppDatabase.MIGRATION_20_21)
+        .addMigrations(AppDatabase.MIGRATION_20_21, AppDatabase.MIGRATION_21_22)
         .fallbackToDestructiveMigration(true)
         .allowMainThreadQueries()
         .build()
 
     @Test
-    fun `in-place migration ends at the current database version`() {
-        assertEquals(AppDatabase.VERSION, AppDatabase.MIGRATION_20_21.endVersion)
+    fun `in-place migrations chain up to the current database version`() {
+        assertEquals(AppDatabase.MIGRATION_21_22.startVersion, AppDatabase.MIGRATION_20_21.endVersion)
+        assertEquals(AppDatabase.VERSION, AppDatabase.MIGRATION_21_22.endVersion)
+    }
+
+    private fun revertCourseSteps(raw: SQLiteDatabase) {
+        val columns = "`id`, `courseId`, `stepTitle`, `description`, `noOfResources`, `passingRequired`"
+        raw.execSQL("ALTER TABLE `course_steps` RENAME TO `course_steps_new`")
+        raw.execSQL("DROP INDEX `index_course_steps_courseId`")
+        raw.execSQL(
+            "CREATE TABLE `course_steps` (`id` TEXT NOT NULL, `courseId` TEXT, `stepTitle` TEXT, `description` TEXT, " +
+                "`noOfResources` INTEGER, `passingRequired` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+        )
+        raw.execSQL("INSERT INTO `course_steps` ($columns) SELECT $columns FROM `course_steps_new` ORDER BY rowid")
+        raw.execSQL("DROP TABLE `course_steps_new`")
+        raw.execSQL("CREATE INDEX `index_course_steps_courseId` ON `course_steps` (`courseId`)")
+    }
+
+    @Test
+    fun `upgrading from 21 adds the step order and keeps unsynced rows`() = runBlocking {
+        build().apply {
+            myLibraryDao().upsertAll(listOf(MyLibrary().apply { id = "pending"; title = "Not uploaded yet" }))
+            courseStepDao().upsertAll(listOf(CourseStep(id = "z", courseId = "c1"), CourseStep(id = "a", courseId = "c1")))
+            close()
+        }
+        SQLiteDatabase.openDatabase(context.getDatabasePath(dbName).path, null, SQLiteDatabase.OPEN_READWRITE).use { raw ->
+            revertCourseSteps(raw)
+            raw.version = 21
+        }
+
+        val db = build()
+        val row = db.myLibraryDao().getById("pending")
+        val steps = db.courseStepDao().getByCourseId("c1").map { it.id }
+        db.close()
+
+        assertEquals("Not uploaded yet", row?.title)
+        assertEquals("steps keep their stored order until the next sync", listOf("z", "a"), steps)
     }
 
     @Test
@@ -47,6 +83,7 @@ class AppDatabaseMigrationTest {
             listOf("courseId", "stepId", "resourceLocalAddress").forEach {
                 raw.execSQL("DROP INDEX `index_my_library_$it`")
             }
+            revertCourseSteps(raw)
             raw.version = 20
         }
 
