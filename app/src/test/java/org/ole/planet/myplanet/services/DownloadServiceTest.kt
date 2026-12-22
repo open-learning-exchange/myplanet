@@ -205,6 +205,52 @@ class DownloadServiceTest {
             unmockkStatic(WorkManagerImpl::class)
         }
     }
+    
+    private fun handedOverWork(service: DownloadService, block: () -> Unit): List<OneTimeWorkRequest> {
+        mockkStatic(WorkManagerImpl::class)
+        try {
+            val workManager = mockk<WorkManagerImpl>(relaxed = true)
+            val requests = mutableListOf<WorkRequest>()
+            every { WorkManagerImpl.getInstance(any()) } returns workManager
+            every { workManager.enqueue(capture(requests)) } returns mockk()
+            ReflectionHelpers.setField(service, "preferencesProvider", Provider { mockPreferences })
+            every { mockPreferences.getStringSet(any(), any()) } returns emptySet()
+            every { mockPreferences.getStringSet(DownloadService.PRIORITY_DOWNLOADS_KEY, any()) } returns setOf("http://example.com/a.mp4")
+            every { service.stopSelf() } returns Unit
+            block()
+            return requests.map { it as OneTimeWorkRequest }
+        } finally {
+            unmockkStatic(WorkManagerImpl::class)
+        }
+    }
+
+    @Test
+    fun `onTimeout stops the service and hands the remaining queue to WorkManager`() {
+        val service = spyk(serviceWithContext())
+
+        val work = handedOverWork(service) { service.onTimeout(1, 1) }
+
+        verify { service.stopSelf() }
+        assertEquals(listOf(DownloadService.PRIORITY_DOWNLOADS_KEY), work.map { it.workSpec.input.getString("urls_key") })
+        assertTrue("the cancelled download needs time to let go of its file", work.single().workSpec.initialDelay > 0)
+        assertTrue(DownloadWorker.WORK_TAG in work.single().tags)
+    }
+
+    @Test
+    fun `onStartCommand falls back to WorkManager when the system refuses a foreground start`() {
+        val service = spyk(serviceWithContext())
+        every { service.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockk<NotificationManager>(relaxed = true)
+        every { DownloadUtils.createChannels(any()) } returns Unit
+        every { DownloadUtils.buildInitialNotification(any()) } returns mockk(relaxed = true)
+        every { service.startForeground(any(), any()) } throws IllegalStateException("Time limit already exhausted")
+
+        var result = -1
+        val work = handedOverWork(service) { result = service.onStartCommand(null, 0, 1) }
+
+        assertEquals(android.app.Service.START_NOT_STICKY, result)
+        verify { service.stopSelf() }
+        assertEquals(1, work.size)
+    }
 
     @Test
     fun `test queueRunning is reset when exception occurs`() = runBlocking {

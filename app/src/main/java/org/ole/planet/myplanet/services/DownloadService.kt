@@ -28,6 +28,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlin.math.roundToInt
@@ -131,7 +132,13 @@ class DownloadService : Service() {
         DownloadUtils.createChannels(this)
 
         val initialNotification = DownloadUtils.buildInitialNotification(this)
-        startForeground(ONGOING_NOTIFICATION_ID, initialNotification)
+        try {
+            startForeground(ONGOING_NOTIFICATION_ID, initialNotification)
+        } catch (e: IllegalStateException) {
+            Log.w(TAG, "Not allowed to run in the foreground", e)
+            continueInBackground()
+            return START_NOT_STICKY
+        }
 
         Log.d(TAG, "onStartCommand: fromSync=${intent?.getBooleanExtra("fromSync", false)} queueRunning=$isQueueRunning")
 
@@ -150,6 +157,20 @@ class DownloadService : Service() {
         }
 
         return START_STICKY
+    }
+
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.w(TAG, "Foreground time limit reached, continuing downloads in the background")
+        continueInBackground()
+    }
+
+    private fun continueInBackground() {
+        persistProcessedUrls()
+        listOf(PRIORITY_DOWNLOADS_KEY, PENDING_DOWNLOADS_KEY)
+            .filter { !preferences.getStringSet(it, emptySet()).isNullOrEmpty() }
+            .forEach { startDownloadWork(this, it, fromSync = false, delaySeconds = HANDOVER_DELAY_SECONDS) }
+        stopSelf()
     }
 
     private suspend fun processDownloadQueue() {
@@ -687,6 +708,7 @@ class DownloadService : Service() {
         private const val QUEUE_PERSIST_INTERVAL = 10
         private const val STORAGE_HEADROOM_BYTES = 100L * 1024 * 1024
         private const val BUFFER_SIZE = 1024 * 16
+        private const val HANDOVER_DELAY_SECONDS = 10L
         const val PREFS_NAME = "MyPrefsFile"
         const val MESSAGE_PROGRESS = "message_progress"
         const val RESOURCE_NOT_FOUND_ACTION = "resource_not_found_action"
@@ -780,12 +802,13 @@ class DownloadService : Service() {
             }
         }
 
-        private fun startDownloadWork(context: Context, urlsKey: String, fromSync: Boolean) {
+        private fun startDownloadWork(context: Context, urlsKey: String, fromSync: Boolean, delaySeconds: Long = 0) {
             val workRequest = OneTimeWorkRequestBuilder<DownloadWorker>()
                 .setInputData(workDataOf(
                     "urls_key" to urlsKey,
                     "fromSync" to fromSync
                 ))
+                .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
                 .addTag(DownloadWorker.WORK_TAG)
                 .build()
 
