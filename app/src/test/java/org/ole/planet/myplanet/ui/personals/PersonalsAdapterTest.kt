@@ -14,6 +14,8 @@ import io.mockk.unmockkObject
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,5 +101,60 @@ class PersonalsAdapterTest {
         val started = shadowOf(activity).nextStartedActivity
         assertEquals(ResourceViewerActivity::class.java.name, started.component?.className)
         assertEquals("Morning reflection", started.getStringExtra("RESOURCE_TITLE"))
+    }
+
+    @Test
+    fun `upload icon shows only until the item is uploaded and row icons are labelled`() {
+        every { TimeUtils.getFormattedDate(any()) } returns ""
+        val local = Personal().apply { id = "a"; title = "Local" }
+        val uploaded = Personal().apply { id = "b"; _id = "srv"; title = "Uploaded"; isUploaded = true }
+        adapter.submitList(listOf(local, uploaded))
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val parent = LinearLayout(context)
+        val localHolder = adapter.onCreateViewHolder(parent, 0)
+        adapter.onBindViewHolder(localHolder, 0)
+        val uploadedHolder = adapter.onCreateViewHolder(parent, 0)
+        adapter.onBindViewHolder(uploadedHolder, 1)
+
+        assertTrue(localHolder.binding.imgUpload.isShown || localHolder.binding.imgUpload.visibility == android.view.View.VISIBLE)
+        assertFalse(uploadedHolder.binding.imgUpload.visibility == android.view.View.VISIBLE)
+        assertEquals(context.getString(org.ole.planet.myplanet.R.string.upload), localHolder.binding.imgUpload.contentDescription)
+        assertEquals(context.getString(org.ole.planet.myplanet.R.string.edit), localHolder.binding.imgEdit.contentDescription)
+        assertEquals(context.getString(org.ole.planet.myplanet.R.string.delete), localHolder.binding.imgDelete.contentDescription)
+    }
+
+    @Test
+    fun `upload icon hides when the same item is resubmitted as uploaded`() {
+        val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
+        activity.setTheme(com.google.android.material.R.style.Theme_MaterialComponents)
+        val activityAdapter = PersonalsAdapter(activity)
+        every { TimeUtils.getFormattedDate(any()) } returns ""
+        val recyclerView = RecyclerView(activity).apply {
+            layoutManager = LinearLayoutManager(activity)
+            adapter = activityAdapter
+            itemAnimator = null
+        }
+        activity.setContentView(recyclerView)
+        fun submitAndLayout(item: Personal) {
+            var committed = false
+            activityAdapter.submitList(listOf(item)) { committed = true }
+            val deadline = System.currentTimeMillis() + 5_000
+            while (!committed && System.currentTimeMillis() < deadline) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(10)
+            }
+            assertTrue("list diff never committed", committed)
+            recyclerView.measure(0, 0)
+            recyclerView.layout(0, 0, 1000, 1000)
+        }
+        fun uploadIcon() =
+            (recyclerView.findViewHolderForAdapterPosition(0) as PersonalsAdapter.PersonalsViewHolder).binding.imgUpload
+
+        submitAndLayout(Personal().apply { id = "a"; title = "Note"; isUploaded = false })
+        assertEquals(android.view.View.VISIBLE, uploadIcon().visibility)
+
+        submitAndLayout(Personal().apply { id = "a"; title = "Note"; isUploaded = true })
+        assertEquals(android.view.View.GONE, uploadIcon().visibility)
     }
 }
