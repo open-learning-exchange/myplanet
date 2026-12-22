@@ -1594,4 +1594,8 @@
     <string name="markdown_link_insert">राख्नुहोस्</string>
     <string name="markdown_link_required">कृपया शीर्षक र URL प्रविष्ट गर्नुहोस्।</string>
     <string name="markdown_placeholder">पाठ</string>
+    <string name="upload">अपलोड गर्नुहोस्</string>
+    <string name="delete">मेटाउनुहोस्</string>
+    <string name="play_recording">रेकर्डिङ बजाउनुहोस्</string>
+    <string name="stop_playback">रोक्नुहोस्</string>
 </resources>
