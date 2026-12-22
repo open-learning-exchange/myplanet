@@ -374,7 +374,6 @@ class LearnerRegistrationActivity : BaseActivity() {
         } else {
             null
         }
-        // Re-setting the same text on every keystroke would re-announce it.
         if (binding.tilRePassword.error?.toString() != message) {
             binding.tilRePassword.error = message
         }
