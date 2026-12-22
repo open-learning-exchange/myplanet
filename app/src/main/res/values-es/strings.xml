@@ -1014,13 +1014,13 @@
     <string name="compulsory_phone_number">Número de teléfono requerido</string>
     <string name="compulsory_date_of_birth">fecha de nacimiento requerida</string>
     <string name="gender_not_picked">género no seleccionado</string>
-    <string name="title_colon">título:&#160;</string>
-    <string name="date_from_colon">fecha desde:&#160;</string>
-    <string name="date_to_colon">fecha hasta:&#160;</string>
-    <string name="location_colon">ubicación:&#160;</string>
-    <string name="recurring_colon">recurrente:&#160;</string>
-    <string name="created_by_colon">creado por:&#160;</string>
-    <string name="team_colon">equipo:&#160;</string>
+    <string name="title_colon">Título:&#160;</string>
+    <string name="date_from_colon">Fecha desde:&#160;</string>
+    <string name="date_to_colon">Fecha hasta:&#160;</string>
+    <string name="location_colon">Ubicación:&#160;</string>
+    <string name="recurring_colon">Recurrente:&#160;</string>
+    <string name="created_by_colon">Creado por:&#160;</string>
+    <string name="team_colon">Equipo:&#160;</string>
     <string name="you_want_to_connect_to_a_different_server">¿Estás seguro de que deseas cambiar la configuración? Esta acción borrará los datos de la aplicación</string>
     <string name="are_you_sure_you_want_to_clear_data">¿Estás seguro de que deseas borrar todos los datos?</string>
     <string name="feedback_list">lista de comentarios</string>
@@ -1229,7 +1229,7 @@
     <string name="confirm_share_community">¿Estás seguro de que quieres compartir este contenido con la comunidad?</string>
     <string name="camera_permission_required">Se requiere permiso para usar la cámara. Actívalo en la configuración de la aplicación.</string>
     <string name="clearing_data">Borrando datos…</string>
-    <string name="time_colon">tiempo:&#160;</string>
+    <string name="time_colon">Tiempo:&#160;</string>
     <string name="a_few_seconds_ago">hace unos segundos</string>
     <string name="no_teams_found">No se encontraron equipos</string>
     <string name="no_teams_found_for_search">No se encontraron equipos para "%1$s"</string>
@@ -1597,4 +1597,8 @@
     <string name="markdown_link_insert">Insertar</string>
     <string name="markdown_link_required">Ingresa un título y una URL.</string>
     <string name="markdown_placeholder">texto</string>
+    <string name="upload">Subir</string>
+    <string name="delete">Eliminar</string>
+    <string name="play_recording">Reproducir grabación</string>
+    <string name="stop_playback">Detener</string>
 </resources>

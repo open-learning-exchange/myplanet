@@ -25,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.model.MyLibrary
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.ResourcesPreviewLoader
@@ -222,6 +223,30 @@ class InlineResourceAdapterTest {
         // Advance IO dispatcher -> UrlUtils.getUrl / FileUtils.checkFileExist executes on IO
         ioTestDispatcher.scheduler.advanceUntilIdle()
         coVerify(exactly = 1) { UrlUtils.getUrl(resource) }
+    }
+
+    @Test
+    fun `resource that is not downloaded stops the spinner and shows the download icon`() = runTest {
+        val resource = MyLibrary().apply {
+            id = "res6"
+            resourceLocalAddress = "sample.pdf"
+            resourceOffline = false
+        }
+
+        adapter.submitList(listOf(resource))
+        mainTestDispatcher.scheduler.advanceUntilIdle()
+
+        val holder = adapter.onCreateViewHolder(LinearLayout(context), 0)
+        adapter.onBindViewHolder(holder, 0)
+        assertEquals(View.VISIBLE, holder.binding.pbDownload.visibility)
+
+        mainTestDispatcher.scheduler.advanceUntilIdle()
+        ioTestDispatcher.scheduler.advanceUntilIdle()
+        mainTestDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(View.GONE, holder.binding.pbDownload.visibility)
+        assertEquals(View.VISIBLE, holder.binding.ivStatus.visibility)
+        assertEquals(context.getString(R.string.download), holder.binding.ivStatus.contentDescription)
     }
 
     @Test
