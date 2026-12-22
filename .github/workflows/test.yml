@@ -37,7 +37,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6.5.0
         with:
           gradle-version: wrapper
-          # Branches restore master's Gradle home; saving their own evicts it from the 10 GB quota.
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: restore project build dir
