@@ -223,17 +223,12 @@ object DownloadUtils {
         if (!fromSync) {
             Utilities.toast(context, context.getString(R.string.download_in_background))
         }
-        startDownloadWork(context, urlsKey, fromSync)
+        startDownloadWork(context, urlsKey)
     }
 
-    private fun startDownloadWork(context: Context, urlsKey: String, fromSync: Boolean) {
+    private fun startDownloadWork(context: Context, urlsKey: String) {
         val workRequest = OneTimeWorkRequestBuilder<DownloadWorker>()
-            .setInputData(
-                workDataOf(
-                    "urls_key" to urlsKey,
-                    "fromSync" to fromSync
-                )
-            )
+            .setInputData(workDataOf("urls_key" to urlsKey))
             .addTag(DownloadWorker.WORK_TAG)
             .build()
 
