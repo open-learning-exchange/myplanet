@@ -66,6 +66,8 @@ class AudioRecorder {
             setAudioSource(MediaRecorder.AudioSource.MIC)
             setOutputFormat(MediaRecorder.OutputFormat.AAC_ADTS)
             setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            setAudioSamplingRate(SAMPLE_RATE)
+            setAudioEncodingBitRate(BIT_RATE)
             setOutputFile(outputFile)
             try {
                 prepare()
@@ -164,5 +166,10 @@ class AudioRecorder {
         } else {
             this.startRecording()
         }
+    }
+
+    companion object {
+        private const val SAMPLE_RATE = 44_100
+        private const val BIT_RATE = 128_000
     }
 }

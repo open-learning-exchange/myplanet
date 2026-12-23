@@ -123,6 +123,8 @@ class AddResourceActivity : AppCompatActivity() {
             val etYear = findViewById<EditText>(R.id.et_year)
             val currentYear = Calendar.getInstance().get(Calendar.YEAR)
             etYear.setText(currentYear.toString())
+            intent.getStringExtra(EXTRA_TITLE)?.let { binding.etTitle.setText(it) }
+            intent.getStringExtra(EXTRA_DESCRIPTION)?.let { binding.etDescription.setText(it) }
         }
 
         binding.fileUrl.text = getString(R.string.file, resourceUrl?.let { File(it).name })
@@ -347,12 +349,15 @@ class AddResourceActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isFinishing) {
+        if (isFinishing && !intent.getBooleanExtra(EXTRA_KEEP_FILE, false)) {
             stagedRootOf(this, resourceUrl)?.deleteRecursively()
         }
     }
 
     companion object {
+        const val EXTRA_TITLE = "add_resource_title"
+        const val EXTRA_DESCRIPTION = "add_resource_description"
+        const val EXTRA_KEEP_FILE = "add_resource_keep_file"
         private const val KEY_LEVELS = "add_resource_levels"
         private const val KEY_SUBJECTS = "add_resource_subjects"
         private const val KEY_RESOURCE_FOR = "add_resource_for"
@@ -377,6 +382,9 @@ class AddResourceActivity : AppCompatActivity() {
             in audioExtensions -> "Audio/Music/Book"
             else -> null
         }
+
+        internal fun isAudioOrVideo(path: String): Boolean =
+            path.substringAfterLast('.', "").lowercase(Locale.ROOT).let { it in videoExtensions || it in audioExtensions }
     }
 
     private fun showExitConfirmationDialog() {

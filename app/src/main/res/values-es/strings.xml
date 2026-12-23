@@ -1597,4 +1597,18 @@
     <string name="markdown_link_insert">Insertar</string>
     <string name="markdown_link_required">Ingresa un título y una URL.</string>
     <string name="markdown_placeholder">texto</string>
+    <string name="media_editor_edit_audio">Editar audio</string>
+    <string name="media_editor_edit_video">Editar video</string>
+    <string name="media_editor_trim">Parte del clip que se conserva</string>
+    <string name="media_editor_kept">Se conservan %1$s</string>
+    <string name="media_editor_play">Reproducir</string>
+    <string name="media_editor_pause">Pausar</string>
+    <string name="media_editor_quality">Calidad: %1$s</string>
+    <string name="media_editor_quality_slider">Calidad</string>
+    <string name="media_editor_audio_quality">%1$d kbps</string>
+    <string name="media_editor_video_quality">%1$dp</string>
+    <string name="media_editor_estimated_size">Unos %1$s para subir (original: %2$s)</string>
+    <string name="media_editor_preparing">Preparando el archivo… %1$d%%</string>
+    <string name="media_editor_no_space">No hay espacio suficiente para preparar este archivo.</string>
+    <string name="media_editor_failed">No se pudo preparar el archivo. Prueba con otra calidad o selección.</string>
 </resources>

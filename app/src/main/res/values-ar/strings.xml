@@ -1622,4 +1622,18 @@
     <string name="markdown_link_insert">إدراج</string>
     <string name="markdown_link_required">يرجى إدخال عنوان ورابط URL.</string>
     <string name="markdown_placeholder">نص</string>
+    <string name="media_editor_edit_audio">تعديل الصوت</string>
+    <string name="media_editor_edit_video">تعديل الفيديو</string>
+    <string name="media_editor_trim">الجزء المراد الاحتفاظ به من المقطع</string>
+    <string name="media_editor_kept">المدة المحتفظ بها: %1$s</string>
+    <string name="media_editor_play">تشغيل</string>
+    <string name="media_editor_pause">إيقاف مؤقت</string>
+    <string name="media_editor_quality">الجودة: %1$s</string>
+    <string name="media_editor_quality_slider">الجودة</string>
+    <string name="media_editor_audio_quality">%1$d كيلوبت/ث</string>
+    <string name="media_editor_video_quality">%1$dp</string>
+    <string name="media_editor_estimated_size">حوالي %1$s للرفع (الأصل %2$s)</string>
+    <string name="media_editor_preparing">جارٍ تجهيز الملف… %1$d%%</string>
+    <string name="media_editor_no_space">لا توجد مساحة كافية لتجهيز هذا الملف.</string>
+    <string name="media_editor_failed">تعذّر تجهيز الملف. جرّب جودة أخرى أو تحديدًا آخر.</string>
 </resources>

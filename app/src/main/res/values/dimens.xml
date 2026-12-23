@@ -122,4 +122,11 @@
 
     <dimen name="course_grid_cover_height">84dp</dimen>
     <dimen name="course_list_cover_size">44dp</dimen>
+    <dimen name="media_editor_padding">16dp</dimen>
+    <dimen name="media_editor_gap">8dp</dimen>
+    <dimen name="media_editor_preview_height">220dp</dimen>
+    <dimen name="media_timeline_audio_height">96dp</dimen>
+    <dimen name="media_timeline_video_height">32dp</dimen>
+    <dimen name="media_timeline_bar">2dp</dimen>
+    <dimen name="media_timeline_playhead">2dp</dimen>
 </resources>

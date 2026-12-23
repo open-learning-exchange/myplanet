@@ -1594,4 +1594,18 @@
     <string name="markdown_link_insert">राख्नुहोस्</string>
     <string name="markdown_link_required">कृपया शीर्षक र URL प्रविष्ट गर्नुहोस्।</string>
     <string name="markdown_placeholder">पाठ</string>
+    <string name="media_editor_edit_audio">अडियो सम्पादन गर्नुहोस्</string>
+    <string name="media_editor_edit_video">भिडियो सम्पादन गर्नुहोस्</string>
+    <string name="media_editor_trim">क्लिपको राख्ने भाग</string>
+    <string name="media_editor_kept">राखिने अवधि: %1$s</string>
+    <string name="media_editor_play">बजाउनुहोस्</string>
+    <string name="media_editor_pause">रोक्नुहोस्</string>
+    <string name="media_editor_quality">गुणस्तर: %1$s</string>
+    <string name="media_editor_quality_slider">गुणस्तर</string>
+    <string name="media_editor_audio_quality">%1$d kbps</string>
+    <string name="media_editor_video_quality">%1$dp</string>
+    <string name="media_editor_estimated_size">अपलोड गर्न लगभग %1$s (मूल %2$s)</string>
+    <string name="media_editor_preparing">फाइल तयार हुँदैछ… %1$d%%</string>
+    <string name="media_editor_no_space">यो फाइल तयार गर्न पर्याप्त खाली ठाउँ छैन।</string>
+    <string name="media_editor_failed">फाइल तयार गर्न सकिएन। अर्को गुणस्तर वा भाग छानेर प्रयास गर्नुहोस्।</string>
 </resources>

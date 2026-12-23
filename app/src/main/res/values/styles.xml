@@ -242,4 +242,10 @@
         <item name="android:textColor">@color/daynight_textColor</item>
         <item name="closeIconTint">@color/daynight_textColor</item>
     </style>
+
+    <style name="MediaEditorTheme" parent="Theme.MaterialComponents.Light.DarkActionBar.Bridge">
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
 </resources>

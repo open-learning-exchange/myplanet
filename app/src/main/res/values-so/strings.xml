@@ -1594,4 +1594,18 @@
     <string name="markdown_link_insert">Geli</string>
     <string name="markdown_link_required">Fadlan geli cinwaan iyo URL.</string>
     <string name="markdown_placeholder">qoraal</string>
+    <string name="media_editor_edit_audio">Wax ka beddel codka</string>
+    <string name="media_editor_edit_video">Wax ka beddel muuqaalka</string>
+    <string name="media_editor_trim">Qaybta la hayn doono</string>
+    <string name="media_editor_kept">La hayn doono: %1$s</string>
+    <string name="media_editor_play">Daar</string>
+    <string name="media_editor_pause">Hakad geli</string>
+    <string name="media_editor_quality">Tayada: %1$s</string>
+    <string name="media_editor_quality_slider">Tayada</string>
+    <string name="media_editor_audio_quality">%1$d kbps</string>
+    <string name="media_editor_video_quality">%1$dp</string>
+    <string name="media_editor_estimated_size">Qiyaastii %1$s ayaa la soo gelinayaa (asalka %2$s)</string>
+    <string name="media_editor_preparing">Faylka waa la diyaarinayaa… %1$d%%</string>
+    <string name="media_editor_no_space">Ma jiro meel bannaan oo ku filan diyaarinta faylkan.</string>
+    <string name="media_editor_failed">Faylka lama diyaarin karin. Isku day tayo kale ama qayb kale.</string>
 </resources>

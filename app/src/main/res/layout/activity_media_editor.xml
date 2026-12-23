@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/card_bg"
+    tools:context=".ui.resources.MediaEditorActivity">
+
+    <ProgressBar
+        android:id="@+id/progress_loading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center" />
+
+    <ScrollView
+        android:id="@+id/scroll_editor"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/media_editor_padding">
+
+            <androidx.media3.ui.PlayerView
+                android:id="@+id/player_view"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/media_editor_preview_height"
+                android:layout_marginBottom="@dimen/media_editor_gap"
+                app:use_controller="false" />
+
+            <!-- Time runs left to right in every language -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layoutDirection="ltr"
+                android:orientation="vertical">
+
+                <org.ole.planet.myplanet.ui.components.MediaTimelineView
+                    android:id="@+id/timeline"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/media_timeline_audio_height"
+                    android:importantForAccessibility="no" />
+
+                <com.google.android.material.slider.RangeSlider
+                    android:id="@+id/slider_trim"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/media_editor_trim"
+                    app:haloColor="@color/dashboard_accent_blue"
+                    app:thumbColor="@color/dashboard_accent_blue"
+                    app:tickVisible="false"
+                    app:trackColorActive="@color/dashboard_accent_blue"
+                    app:trackColorInactive="@color/hint_color" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_start"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/daynight_textColor"
+                        tools:text="00:00" />
+
+                    <TextView
+                        android:id="@+id/tv_kept"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:textColor="@color/daynight_textColor"
+                        tools:text="Keeping 00:42" />
+
+                    <TextView
+                        android:id="@+id/tv_end"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/daynight_textColor"
+                        tools:text="00:42" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_play"
+                    style="@style/Widget.MaterialComponents.Button.TextButton.Icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/media_editor_play"
+                    android:textColor="@color/dashboard_accent_blue"
+                    app:icon="@drawable/ic_play"
+                    app:iconTint="@color/dashboard_accent_blue" />
+
+                <TextView
+                    android:id="@+id/tv_position"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/daynight_textColor"
+                    tools:text="00:07" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_quality"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/media_editor_gap"
+                android:textColor="@color/daynight_textColor"
+                android:textSize="@dimen/text_size_mid"
+                tools:text="Quality: 720p" />
+
+            <com.google.android.material.slider.Slider
+                android:id="@+id/slider_quality"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/media_editor_quality_slider"
+                app:haloColor="@color/dashboard_accent_blue"
+                app:thumbColor="@color/dashboard_accent_blue"
+                app:tickColorActive="@color/card_bg"
+                app:tickColorInactive="@color/card_bg"
+                app:trackColorActive="@color/dashboard_accent_blue"
+                app:trackColorInactive="@color/hint_color" />
+
+            <TextView
+                android:id="@+id/tv_size"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/media_editor_gap"
+                android:textColor="@color/daynight_textColor"
+                android:textSize="@dimen/text_size_mid"
+                android:textStyle="bold"
+                tools:text="About 4.2 MB to upload (original 18 MB)" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tl_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/media_editor_gap"
+                android:textColorHint="@color/hint_color">
+
+                <EditText
+                    android:id="@+id/et_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:backgroundTint="@color/daynight_textColor"
+                    android:hint="@string/title_asterisk"
+                    android:inputType="textCapSentences"
+                    android:textColor="@color/daynight_textColor" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/media_editor_gap"
+                android:textColorHint="@color/hint_color">
+
+                <EditText
+                    android:id="@+id/et_description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:backgroundTint="@color/daynight_textColor"
+                    android:hint="@string/description"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:minLines="2"
+                    android:textColor="@color/daynight_textColor" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/media_editor_gap"
+                android:gravity="end"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_cancel"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/button_cancel"
+                    android:textColor="@color/daynight_textColor" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_next"
+                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/media_editor_gap"
+                    android:text="@string/next"
+                    android:textColor="@color/md_white_1000"
+                    app:backgroundTint="@color/md_blue_700" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/layout_export"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/card_bg"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/media_editor_padding"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tv_export"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/media_editor_padding"
+            android:textColor="@color/daynight_textColor"
+            android:textSize="@dimen/text_size_mid"
+            tools:text="Preparing file… 40%" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress_export"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:indicatorColor="@color/dashboard_accent_blue" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_cancel_export"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/media_editor_padding"
+            android:text="@string/button_cancel"
+            android:textColor="@color/daynight_textColor" />
+    </LinearLayout>
+</FrameLayout>

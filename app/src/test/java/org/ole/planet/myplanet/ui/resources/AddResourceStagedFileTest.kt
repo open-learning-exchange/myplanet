@@ -81,6 +81,23 @@ class AddResourceStagedFileTest {
     }
 
     @Test
+    fun `the form takes the editor's title and leaves its file alone`() {
+        val clip = File(AddResourceActivity.newStagingDir(context), "clip.mp4").apply { writeText("mp4") }
+        val intent = intentFor(clip.absolutePath)
+            .putExtra(AddResourceActivity.EXTRA_TITLE, "Water cycle")
+            .putExtra(AddResourceActivity.EXTRA_DESCRIPTION, "Field trip")
+            .putExtra(AddResourceActivity.EXTRA_KEEP_FILE, true)
+        val controller = Robolectric.buildActivity(AddResourceActivity::class.java, intent).setup()
+
+        assertEquals("Water cycle", controller.get().findViewById<TextView>(R.id.et_title).text.toString())
+        assertEquals("Field trip", controller.get().findViewById<TextView>(R.id.et_description).text.toString())
+        controller.get().finish()
+        controller.pause().stop().destroy()
+
+        assertTrue(clip.exists())
+    }
+
+    @Test
     fun `defaultMediaFor tells pictures, videos and audio apart and leaves the rest unset`() {
         assertEquals("Graphic/Pictures", AddResourceActivity.defaultMediaFor("/x/IMG_1.JPG"))
         assertEquals("Video", AddResourceActivity.defaultMediaFor("/x/clip.mp4"))

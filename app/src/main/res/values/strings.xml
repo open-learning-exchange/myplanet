@@ -1616,4 +1616,18 @@
     <string name="markdown_link_insert">Insert</string>
     <string name="markdown_link_required">Please enter a title and URL.</string>
     <string name="markdown_placeholder">text</string>
+    <string name="media_editor_edit_audio">Edit audio</string>
+    <string name="media_editor_edit_video">Edit video</string>
+    <string name="media_editor_trim">Part of the clip to keep</string>
+    <string name="media_editor_kept">Keeping %1$s</string>
+    <string name="media_editor_play">Play</string>
+    <string name="media_editor_pause">Pause</string>
+    <string name="media_editor_quality">Quality: %1$s</string>
+    <string name="media_editor_quality_slider">Quality</string>
+    <string name="media_editor_audio_quality">%1$d kbps</string>
+    <string name="media_editor_video_quality">%1$dp</string>
+    <string name="media_editor_estimated_size">About %1$s to upload (original %2$s)</string>
+    <string name="media_editor_preparing">Preparing file… %1$d%%</string>
+    <string name="media_editor_no_space">Not enough free space to prepare this file.</string>
+    <string name="media_editor_failed">The file could not be prepared. Try another quality or selection.</string>
 </resources>

@@ -1,6 +1,7 @@
 package org.ole.planet.myplanet.ui.resources
 
 import android.Manifest
+import android.app.Activity
 import android.app.Dialog
 import android.content.ContentValues
 import android.content.Context
@@ -66,6 +67,7 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
     private lateinit var captureImageLauncher: ActivityResultLauncher<Uri>
     private lateinit var captureVideoLauncher: ActivityResultLauncher<Uri>
     private lateinit var openFolderLauncher: ActivityResultLauncher<String>
+    private lateinit var personalEditorLauncher: ActivityResultLauncher<Intent>
     private lateinit var requestCameraForPhotoLauncher: ActivityResultLauncher<String>
     private lateinit var requestCameraForVideoLauncher: ActivityResultLauncher<String>
     private var type: Int = 0
@@ -101,6 +103,12 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
                 handleUri(uri, REQUEST_FILE_SELECTION)
             } else {
                 Utilities.toast(activity, getString(R.string.no_file_selected))
+            }
+        }
+        personalEditorLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            when (result.resultCode) {
+                Activity.RESULT_OK -> onPersonalSaved()
+                MediaEditorActivity.RESULT_NOT_EDITABLE -> showPersonalDialog(result.data?.getStringExtra(MediaEditorActivity.EXTRA_PATH))
             }
         }
         requestCameraForPhotoLauncher = registerCameraPermissionLauncher { capturePhoto() }
@@ -278,47 +286,61 @@ class AddResourceFragment : BaseBindingBottomSheetFragment<FragmentAddResourceBi
                         val destinationDir = if (type == 0) {
                             AddResourceActivity.newStagingDir(context)
                         } else {
-                            File(FileUtils.getOlePath(context), "personals/${UUID.randomUUID()}").apply { mkdirs() }
+                            File(MediaEditorViewModel.personalsDir(context), UUID.randomUUID().toString()).apply { mkdirs() }
                         }
                         FileUtils.resolveUriToPath(context, uri, destinationDir)
                     }
                 else -> null
             }
-            processResource(path)
+            val title = path?.takeIf { requestCode == REQUEST_FILE_SELECTION }?.let { File(it).nameWithoutExtension }
+            processResource(path, title)
         }
     }
 
-    private fun processResource(path: String?) {
+    private fun processResource(path: String?, title: String? = null) {
         if (!path.isNullOrEmpty()) {
-            addResource(path)
+            addResource(path, title)
         } else {
             Utilities.toast(activity, getString(R.string.invalid_resource_url))
         }
     }
 
-    private fun addResource(path: String?) {
+    private fun addResource(path: String, title: String?) {
         if (type == 0) {
-            val intent = Intent(activity, AddResourceActivity::class.java)
-                .putExtra("resource_local_url", path)
-                .putExtra("teamId", teamId)
+            val intent = if (AddResourceActivity.isAudioOrVideo(path)) {
+                MediaEditorActivity.intent(requireContext(), path, teamId, title)
+            } else {
+                Intent(activity, AddResourceActivity::class.java)
+                    .putExtra("resource_local_url", path)
+                    .putExtra("teamId", teamId)
+            }
             (parentFragment as? ResourcesFragment)?.addResourceLauncher?.launch(intent)
                 ?: startActivity(intent)
+        } else if (AddResourceActivity.isAudioOrVideo(path)) {
+            personalEditorLauncher.launch(MediaEditorActivity.intent(requireContext(), path, null, title, isPersonal = true))
         } else {
-            viewLifecycleOwner.lifecycleScope.launch {
-                val userModel = viewModel.currentUser() ?: return@launch
-                showAlert(
-                    requireContext(),
-                    path,
-                    userModel.id,
-                    userModel.name,
-                    viewModel,
-                    viewLifecycleOwner
-                ) {
-                    parentFragmentManager.setFragmentResult("resource_added", Bundle())
-                    dismiss()
-                }
-            }
+            showPersonalDialog(path)
         }
+    }
+
+    private fun showPersonalDialog(path: String?) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val userModel = viewModel.currentUser() ?: return@launch
+            showAlert(
+                requireContext(),
+                path,
+                userModel.id,
+                userModel.name,
+                viewModel,
+                viewLifecycleOwner,
+                ::onPersonalSaved
+            )
+        }
+    }
+
+    private fun onPersonalSaved() {
+        parentFragmentManager.setFragmentResult("resource_added", Bundle())
+        dismiss()
     }
 
     companion object {

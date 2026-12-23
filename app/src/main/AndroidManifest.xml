@@ -120,6 +120,9 @@
             android:name=".ui.resources.AddResourceActivity"
             android:theme="@style/AppTheme" />
         <activity
+            android:name=".ui.resources.MediaEditorActivity"
+            android:theme="@style/MediaEditorTheme" />
+        <activity
             android:name=".ui.feedback.FeedbackDetailActivity"
             android:theme="@style/AppTheme" />
         <activity
