@@ -160,7 +160,6 @@ class DownloadServiceTest {
 
             val req = slotRequest.captured as OneTimeWorkRequest
             assertEquals("test_urls_from_background", req.workSpec.input.getString("urls_key"))
-            assertEquals(false, req.workSpec.input.getBoolean("fromSync", true))
         } finally {
             unmockkStatic(WorkManagerImpl::class)
         }
@@ -200,13 +199,12 @@ class DownloadServiceTest {
 
             val req = slotRequest.captured as OneTimeWorkRequest
             assertEquals("test_urls_fallback", req.workSpec.input.getString("urls_key"))
-            assertEquals(true, req.workSpec.input.getBoolean("fromSync", false))
         } finally {
             unmockkStatic(WorkManagerImpl::class)
         }
     }
 
-    private fun handedOverWork(service: DownloadService, block: () -> Unit): List<OneTimeWorkRequest> {
+    private fun handedOverWork(service: DownloadService, pending: Set<String> = emptySet(), block: () -> Unit): List<OneTimeWorkRequest> {
         mockkStatic(WorkManagerImpl::class)
         try {
             val workManager = mockk<WorkManagerImpl>(relaxed = true)
@@ -216,6 +214,7 @@ class DownloadServiceTest {
             ReflectionHelpers.setField(service, "preferencesProvider", Provider { mockPreferences })
             every { mockPreferences.getStringSet(any(), any()) } returns emptySet()
             every { mockPreferences.getStringSet(DownloadService.PRIORITY_DOWNLOADS_KEY, any()) } returns setOf("http://example.com/a.mp4")
+            every { mockPreferences.getStringSet(DownloadService.PENDING_DOWNLOADS_KEY, any()) } returns pending
             every { service.stopSelf() } returns Unit
             block()
             return requests.map { it as OneTimeWorkRequest }
@@ -231,9 +230,20 @@ class DownloadServiceTest {
         val work = handedOverWork(service) { service.onTimeout(1, 1) }
 
         verify { service.stopSelf() }
-        assertEquals(listOf(DownloadService.PRIORITY_DOWNLOADS_KEY), work.map { it.workSpec.input.getString("urls_key") })
+        assertEquals("no single queue is named, so the worker covers both", null, work.single().workSpec.input.getString("urls_key"))
         assertTrue("the cancelled download needs time to let go of its file", work.single().workSpec.initialDelay > 0)
         assertTrue(DownloadWorker.WORK_TAG in work.single().tags)
+    }
+
+    @Test
+    fun `onTimeout hands both queues to a single worker`() {
+        val service = spyk(serviceWithContext())
+
+        val work = handedOverWork(service, pending = setOf("http://example.com/a.mp4", "http://example.com/b.mp4")) {
+            service.onTimeout(1, 1)
+        }
+
+        assertEquals(1, work.size)
     }
 
     @Test

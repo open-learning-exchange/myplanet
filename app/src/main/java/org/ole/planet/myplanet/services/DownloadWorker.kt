@@ -54,15 +54,16 @@ class DownloadWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result = withContext(dispatcherProvider.io) {
         try {
-            val urlsKey = inputData.getString("urls_key") ?: "url_list_key"
-            val fromSync = inputData.getBoolean("fromSync", false)
-            val urlSet = preferences.getStringSet(urlsKey, emptySet()) ?: emptySet()
+            val urlsKeys = inputData.getString("urls_key")?.let { listOf(it) }
+                ?: listOf(DownloadService.PRIORITY_DOWNLOADS_KEY, DownloadService.PENDING_DOWNLOADS_KEY)
+            val queues = urlsKeys.map { preferences.getStringSet(it, emptySet()) ?: emptySet() }
+            val urls = queues.flatten().distinct()
+            val firstQueueLastIndex = queues.first().size - 1
 
-            if (urlSet.isEmpty()) {
+            if (urls.isEmpty()) {
                 return@withContext Result.failure()
             }
 
-            val urls = urlSet.toTypedArray()
             DownloadUtils.createChannels(context)
 
             showProgressNotification(0, urls.size, context.getString(R.string.starting_downloads), -1)
@@ -73,6 +74,7 @@ class DownloadWorker @AssistedInject constructor(
             val authHeader = UrlUtils.header
 
             urls.forEachIndexed { index, url ->
+                val fromSync = DownloadService.isSyncOwned(preferences, url)
                 val success = try {
                     downloadFile(url, authHeader, index, urls.size)
                 } catch (e: CancellationException) {
@@ -92,7 +94,7 @@ class DownloadWorker @AssistedInject constructor(
                     Log.e(TAG, "Failed to update progress notification for ${getFileNameFromUrl(url)}", e)
                 }
                 try {
-                    sendDownloadUpdate(url, success, completedCount >= urls.size, fromSync)
+                    sendDownloadUpdate(url, success, index == urls.lastIndex || index == firstQueueLastIndex, fromSync)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -102,7 +104,7 @@ class DownloadWorker @AssistedInject constructor(
 
             showCompletionNotification(completedCount, urls.size, results.any { !it })
             if (results.any { it }) storageNotifier.checkCurrentUser()
-            removeCompletedUrls(urlsKey, urls.filterIndexed { i, _ -> results[i] }.toSet())
+            removeCompletedUrls(urlsKeys, urls.filterIndexed { i, _ -> results[i] }.toSet())
             resultFor(succeeded = results.count { it }, attempted = results.size, runAttemptCount = runAttemptCount)
         } catch (e: CancellationException) {
             notificationManager.cancel(WORKER_NOTIFICATION_ID)
@@ -113,11 +115,13 @@ class DownloadWorker @AssistedInject constructor(
         }
     }
 
-    private fun removeCompletedUrls(urlsKey: String, completed: Set<String>) {
+    private fun removeCompletedUrls(urlsKeys: List<String>, completed: Set<String>) {
         if (completed.isEmpty()) return
-        val remaining = preferences.getStringSet(urlsKey, emptySet())?.toMutableSet() ?: return
-        remaining.removeAll(completed)
-        preferences.edit { putStringSet(urlsKey, remaining) }
+        val keys = urlsKeys.toSet() + setOf(
+            DownloadService.PRIORITY_DOWNLOADS_KEY, DownloadService.PENDING_DOWNLOADS_KEY, DownloadService.SYNC_DOWNLOADS_KEY
+        )
+        val remaining = keys.associateWith { (preferences.getStringSet(it, emptySet()) ?: emptySet()) - completed }
+        preferences.edit { remaining.forEach { (key, urls) -> putStringSet(key, urls) } }
     }
 
     private suspend fun downloadFile(url: String, authHeader: String, index: Int, total: Int): Boolean {

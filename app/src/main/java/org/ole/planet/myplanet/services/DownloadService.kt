@@ -167,9 +167,9 @@ class DownloadService : Service() {
 
     private fun continueInBackground() {
         persistProcessedUrls()
-        listOf(PRIORITY_DOWNLOADS_KEY, PENDING_DOWNLOADS_KEY)
-            .filter { !preferences.getStringSet(it, emptySet()).isNullOrEmpty() }
-            .forEach { startDownloadWork(this, it, fromSync = false, delaySeconds = HANDOVER_DELAY_SECONDS) }
+        val hasQueuedUrls = listOf(PRIORITY_DOWNLOADS_KEY, PENDING_DOWNLOADS_KEY)
+            .any { !preferences.getStringSet(it, emptySet()).isNullOrEmpty() }
+        if (hasQueuedUrls) startDownloadWork(this, urlsKey = null, delaySeconds = HANDOVER_DELAY_SECONDS)
         stopSelf()
     }
 
@@ -779,7 +779,7 @@ class DownloadService : Service() {
                     handleForegroundServiceError(context, urlsKey, fromSync)
                 }
             } else {
-                startDownloadWork(context, urlsKey, fromSync)
+                startDownloadWork(context, urlsKey)
             }
         }
 
@@ -798,16 +798,13 @@ class DownloadService : Service() {
                 context.startService(intent)
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to start service", e)
-                startDownloadWork(context, urlsKey, fromSync)
+                startDownloadWork(context, urlsKey)
             }
         }
 
-        private fun startDownloadWork(context: Context, urlsKey: String, fromSync: Boolean, delaySeconds: Long = 0) {
+        private fun startDownloadWork(context: Context, urlsKey: String?, delaySeconds: Long = 0) {
             val workRequest = OneTimeWorkRequestBuilder<DownloadWorker>()
-                .setInputData(workDataOf(
-                    "urls_key" to urlsKey,
-                    "fromSync" to fromSync
-                ))
+                .setInputData(workDataOf("urls_key" to urlsKey))
                 .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
                 .addTag(DownloadWorker.WORK_TAG)
                 .build()

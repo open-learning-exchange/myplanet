@@ -3,13 +3,16 @@ package org.ole.planet.myplanet.services
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Parcelable
 import android.util.Log
 import androidx.work.WorkerParameters
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.spyk
@@ -40,6 +43,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.ole.planet.myplanet.model.Download
 import org.ole.planet.myplanet.model.DownloadResult
 import org.ole.planet.myplanet.repository.DownloadRepository
 import org.ole.planet.myplanet.repository.ResourcesRepository
@@ -137,7 +141,6 @@ class DownloadWorkerTest {
         val url = "http://example.com/resources/123/file.txt"
         every { preferences.getStringSet(any(), any()) } returns setOf(url)
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
 
         mockkObject(FileUtils)
         every { FileUtils.checkFileExist(context, url) } returns false
@@ -158,7 +161,6 @@ class DownloadWorkerTest {
         val url = "http://example.com/resources/123/file.txt"
         every { preferences.getStringSet(any(), any()) } returns setOf(url)
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
 
         mockkObject(FileUtils)
         every { FileUtils.checkFileExist(context, url) } returns false
@@ -179,7 +181,6 @@ class DownloadWorkerTest {
         val url = "http://example.com/resources/123/file.txt"
         every { preferences.getStringSet(any(), any()) } returns setOf(url)
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
 
         every { DownloadUtils.canStartForegroundService(any()) } returns true
 
@@ -211,7 +212,6 @@ class DownloadWorkerTest {
         val url = "http://example.com/resources/123/file.txt"
         every { preferences.getStringSet(any(), any()) } returns setOf(url)
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
 
         every { DownloadUtils.canStartForegroundService(any()) } returns true
         coEvery { worker.setForeground(any()) } throws RuntimeException("Foreground promotion failed")
@@ -245,7 +245,6 @@ class DownloadWorkerTest {
         val url3 = "http://example.com/file3.txt"
         every { preferences.getStringSet(any(), any()) } returns setOf(url1, url2, url3)
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
 
         mockkObject(FileUtils)
         every { FileUtils.checkFileExist(context, any()) } returns false
@@ -274,7 +273,6 @@ class DownloadWorkerTest {
     private fun stubSingleDownload(url: String): java.io.File {
         every { preferences.getStringSet(any(), any()) } returns setOf(url)
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
         mockkObject(FileUtils)
         every { FileUtils.checkFileExist(context, url) } returns false
         val dir = java.nio.file.Files.createTempDirectory("download_worker").toFile()
@@ -346,7 +344,6 @@ class DownloadWorkerTest {
         val second = "$primaryBase/resources/2/b.png"
         every { preferences.getStringSet(any(), any()) } returns linkedSetOf(first, second)
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
         every { fallbackUrlResolver.resolve(any()) } answers {
             val url = firstArg<String>()
             FallbackUrlResolver.Fallback(primaryBase, url.replace(primaryBase, altBase))
@@ -415,7 +412,6 @@ class DownloadWorkerTest {
         val url = "http://example.com/resources/123/file.txt"
         every { preferences.getStringSet(any(), any()) } returns setOf(url)
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
 
         mockkObject(FileUtils)
         every { FileUtils.checkFileExist(context, url) } returns false
@@ -440,7 +436,6 @@ class DownloadWorkerTest {
         val url = "http://example.com/resources/123/file.txt"
         every { preferences.getStringSet(any(), any()) } returns setOf(url)
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
 
         mockkObject(FileUtils)
         every { FileUtils.checkFileExist(context, url) } returns false
@@ -476,7 +471,6 @@ class DownloadWorkerTest {
         every { preferences.edit() } returns editor
         every { editor.putStringSet(any(), any()) } returns editor
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
 
         mockkObject(FileUtils)
         // An already-downloaded file counts as a success without hitting the network
@@ -494,12 +488,79 @@ class DownloadWorkerTest {
         unmockkObject(FileUtils)
     }
 
+    private fun stubQueues(priority: Set<String>, pending: Set<String>, syncOwned: Set<String>): SharedPreferences.Editor {
+        every { workerParams.inputData.getString("urls_key") } returns null
+        every { preferences.getStringSet(DownloadService.PRIORITY_DOWNLOADS_KEY, any()) } returns priority
+        every { preferences.getStringSet(DownloadService.PENDING_DOWNLOADS_KEY, any()) } returns pending
+        every { preferences.getStringSet(DownloadService.SYNC_DOWNLOADS_KEY, any()) } returns syncOwned
+        val editor = mockk<SharedPreferences.Editor>(relaxed = true)
+        every { preferences.edit() } returns editor
+        every { editor.putStringSet(any(), any()) } returns editor
+        mockkObject(FileUtils)
+        every { FileUtils.checkFileExist(context, any()) } returns false
+        val dir = temporaryFolder.newFolder()
+        every { FileUtils.getSDPathFromUrl(context, any()) } answers { File(dir, secondArg<String>().substringAfterLast('/')) }
+        coEvery { downloadRepository.downloadFileResponse(any(), any(), any(), any(), any()) } answers {
+            DownloadResult.Success("content".toByteArray().toResponseBody(null), 200)
+        }
+        return editor
+    }
+
+    @Test
+    fun `a url in both queues is downloaded once, priority first, and cleared everywhere`() = runTest(testDispatcher) {
+        val shared = "http://example.com/resources/1/shared.txt"
+        val pendingOnly = "http://example.com/resources/2/pending.txt"
+        val editor = stubQueues(setOf(shared), linkedSetOf(pendingOnly, shared), setOf(pendingOnly))
+        val fetched = mutableListOf<String>()
+        coEvery { downloadRepository.downloadFileResponse(capture(fetched), any(), any(), any(), any()) } answers {
+            DownloadResult.Success("content".toByteArray().toResponseBody(null), 200)
+        }
+
+        worker.doWork()
+
+        assertEquals(listOf(shared, pendingOnly), fetched)
+        verify { editor.putStringSet(DownloadService.PRIORITY_DOWNLOADS_KEY, emptySet()) }
+        verify { editor.putStringSet(DownloadService.PENDING_DOWNLOADS_KEY, emptySet()) }
+        verify { editor.putStringSet(DownloadService.SYNC_DOWNLOADS_KEY, emptySet()) }
+    }
+
+    @Test
+    fun `a failed url keeps its place in the queue and its sync ownership`() = runTest(testDispatcher) {
+        val done = "http://example.com/resources/1/done.txt"
+        val failed = "http://example.com/resources/2/failed.txt"
+        val editor = stubQueues(emptySet(), linkedSetOf(done, failed), setOf(done, failed))
+        coEvery { downloadRepository.downloadFileResponse(failed, any(), any(), any(), any()) } returns DownloadResult.Error("err", 500)
+
+        worker.doWork()
+
+        verify { editor.putStringSet(DownloadService.PENDING_DOWNLOADS_KEY, setOf(failed)) }
+        verify { editor.putStringSet(DownloadService.SYNC_DOWNLOADS_KEY, setOf(failed)) }
+    }
+
+    @Test
+    fun `each update carries its own url's sync ownership and the end of each queue is announced`() = runTest(testDispatcher) {
+        val priority = "http://example.com/resources/1/priority.txt"
+        val synced = "http://example.com/resources/2/synced.txt"
+        val user = "http://example.com/resources/3/user.txt"
+        stubQueues(setOf(priority), linkedSetOf(synced, user), setOf(synced))
+        val downloads = mutableListOf<Parcelable>()
+        val fromSync = mutableListOf<Boolean>()
+        mockkConstructor(Intent::class)
+        every { anyConstructed<Intent>().putExtra("download", capture(downloads)) } returns mockk()
+        every { anyConstructed<Intent>().putExtra("fromSync", capture(fromSync)) } returns mockk()
+
+        worker.doWork()
+
+        assertEquals(listOf(priority, synced, user), downloads.map { (it as Download).fileUrl })
+        assertEquals(listOf(false, true, false), fromSync)
+        assertEquals(listOf(true, false, true), downloads.map { (it as Download).completeAll })
+    }
+
     @Test
     fun `a stopped worker stops reading the file instead of streaming it to the end`() = runTest(testDispatcher) {
         val url = "http://example.com/resources/123/video.mp4"
         every { preferences.getStringSet(any(), any()) } returns setOf(url)
         every { workerParams.inputData.getString("urls_key") } returns "url_list_key"
-        every { workerParams.inputData.getBoolean("fromSync", false) } returns false
 
         val outputFile = File(temporaryFolder.newFolder("res"), "video.mp4")
         mockkObject(FileUtils)
