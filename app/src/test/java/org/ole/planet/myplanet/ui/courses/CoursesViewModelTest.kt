@@ -166,6 +166,40 @@ class CoursesViewModelTest {
         assertEquals("Apple", courses[2].courseTitle) // 2000L
     }
 
+    private fun joinedAndOpenCourses(): List<MyCourse> = listOf(
+        MyCourse().apply {
+            courseId = "joined"
+            courseTitle = "Joined"
+            userId = listOf("u1")
+        },
+        MyCourse().apply {
+            courseId = "open"
+            courseTitle = "Open"
+        }
+    )
+
+    @Test
+    fun `all courses list keeps courses the user joined`() = runTest {
+        coEvery { coursesRepository.getAllCourses() } returns joinedAndOpenCourses()
+
+        viewModel.loadCourses(false, "u1")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val courses = viewModel.coursesState.value.courses
+        assertEquals(listOf("open", "joined"), courses.map { it.courseId })
+        assertEquals(true, courses.single { it.courseId == "joined" }.isMyCourse)
+    }
+
+    @Test
+    fun `all progress filter keeps courses the user joined`() = runTest {
+        coEvery { coursesRepository.filterCourses(any(), any(), any(), any()) } returns joinedAndOpenCourses()
+
+        viewModel.filterCourses(false, "u1", "", "", "", emptyList(), progressFilter = "")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("open", "joined"), viewModel.coursesState.value.courses.map { it.courseId })
+    }
+
     @Test
     fun testFilterCourses_updatesCurrentFilterState() = runTest {
         val tags = listOf("Science", "Math")
