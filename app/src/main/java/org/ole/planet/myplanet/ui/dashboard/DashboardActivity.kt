@@ -625,6 +625,7 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
     private fun startLastSyncStatusTicker() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                launch { prefData.lastSyncFlow().collect { updateLastSyncStatus() } }
                 while (true) {
                     delay(LAST_SYNC_STATUS_REFRESH_INTERVAL_MS.milliseconds)
                     updateLastSyncStatus()

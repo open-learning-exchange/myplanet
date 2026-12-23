@@ -10,6 +10,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.ole.planet.myplanet.model.User
 import org.ole.planet.myplanet.utils.Constants.PREFS_NAME
 import org.ole.planet.myplanet.utils.ListViewMode
@@ -322,6 +326,15 @@ class SharedPrefManager @Inject constructor(
 
     fun getLastSync(): Long = pref.getLong(LAST_SYNC, 0L)
     fun setLastSync(time: Long) = pref.edit { putLong(LAST_SYNC, time) }
+    
+    fun lastSyncFlow(): Flow<Long> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == LAST_SYNC) trySend(getLastSync())
+        }
+        pref.registerOnSharedPreferenceChangeListener(listener)
+        trySend(getLastSync())
+        awaitClose { pref.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
 
     fun setLastWifiId(id: Int) = pref.edit { putInt(LAST_WIFI_ID, id) }
 

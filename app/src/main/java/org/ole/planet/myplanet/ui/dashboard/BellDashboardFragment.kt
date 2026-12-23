@@ -390,6 +390,7 @@ class BellDashboardFragment : BaseDashboardFragment() {
         lastSyncStatusJob?.cancel()
         lastSyncStatusJob = viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                launch { prefData.lastSyncFlow().collect { updateRailSyncStatus() } }
                 while (true) {
                     delay(LAST_SYNC_STATUS_REFRESH_INTERVAL_MS.milliseconds)
                     updateRailSyncStatus()
