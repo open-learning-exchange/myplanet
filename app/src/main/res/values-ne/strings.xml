@@ -502,6 +502,8 @@
     <string name="feedback">प्रतिक्रिया</string>
     <string name="add_member">सदस्य थप्नुहोस्</string>
     <string name="confirm_exit">के तपाईं यस टिमबाट बाहिर निस्कन चाहानुहुन्छ?</string>
+    <string name="confirm_remove_member">के तपाईं %1$s लाई हटाउन चाहनुहुन्छ?</string>
+    <string name="member_removed">सदस्य हटाइयो</string>
     <string name="update_profile_alert">कृपया पूर्ण फिचर प्रयोग गर्नका लागि तपाईंको प्रोफाइल पूरा गर्नुहोस्</string>
     <string name="other_notes">अन्य नोट</string>
     <string name="archive">आर्काइभ</string>
@@ -1283,6 +1285,8 @@
     <string name="app_theme">एप थिम</string>
     <string name="team_surveys">टोली सर्वेक्षणहरू</string>
     <string name="enterprise_created">उद्यम सिर्जना गरियो</string>
+    <string name="enterprise_updated">उद्यम अद्यावधिक गरियो</string>
+    <string name="team_updated">टोली अद्यावधिक गरियो</string>
     <string name="image_already_added">यो तस्बिर पहिले नै थपिएको छ</string>
     <string name="voice_image_gif_too_large">२ MB भन्दा ठूला GIF संलग्न गर्न सकिँदैन</string>
     <string name="voice_image_unreadable">यो तस्बिर पढ्न सकिएन</string>
@@ -1594,4 +1598,8 @@
     <string name="markdown_link_insert">राख्नुहोस्</string>
     <string name="markdown_link_required">कृपया शीर्षक र URL प्रविष्ट गर्नुहोस्।</string>
     <string name="markdown_placeholder">पाठ</string>
+    <string name="upload">अपलोड गर्नुहोस्</string>
+    <string name="delete">मेटाउनुहोस्</string>
+    <string name="play_recording">रेकर्डिङ बजाउनुहोस्</string>
+    <string name="stop_playback">रोक्नुहोस्</string>
 </resources>

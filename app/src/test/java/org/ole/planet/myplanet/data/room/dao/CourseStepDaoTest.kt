@@ -187,4 +187,28 @@ class CourseStepDaoTest {
 
         assertEquals(listOf(CourseStepTask("c1", 1, "survey"), CourseStepTask("c1", 3, "exam")), tasks)
     }
+
+    @Test
+    fun stepsFollowStepIndex_afterAnEditedStepIsReinserted() = runBlocking {
+        fun step(id: String, index: Int) = CourseStep(id = id, courseId = "c1", stepIndex = index)
+        courseStepDao.upsertAll(listOf(step("one", 0), step("two", 1), step("three", 2)))
+        courseStepDao.upsertAll(listOf(step("one", 0), step("two-edited", 1), step("three", 2)))
+        courseStepDao.deleteStaleSteps("c1", listOf("one", "two-edited", "three"))
+        database.examDao().upsertAll(listOf(StepExam(id = "exam", courseId = "c1", stepId = "two-edited", noOfQuestions = 1)))
+
+        val expected = listOf("one", "two-edited", "three")
+        assertEquals(expected, courseStepDao.getByCourseId("c1").map { it.id })
+        assertEquals(expected, courseStepDao.getByCourseIds(listOf("c1")).map { it.id })
+        assertEquals(listOf(CourseStepTask("c1", 2, "exam")), courseStepDao.getTasksByCourseIds(listOf("c1")))
+    }
+
+    @Test
+    fun stepsFollowStepIndex_afterStepsAreReordered() = runBlocking {
+        fun step(id: String, index: Int) = CourseStep(id = id, courseId = "c1", stepIndex = index)
+        courseStepDao.upsertAll(listOf(step("one", 0), step("two", 1)))
+
+        courseStepDao.upsertAll(listOf(step("two", 0), step("one", 1)))
+
+        assertEquals(listOf("two", "one"), courseStepDao.getByCourseId("c1").map { it.id })
+    }
 }

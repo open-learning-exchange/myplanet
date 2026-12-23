@@ -7,7 +7,6 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.util.Base64
 import java.util.Calendar
 import java.util.UUID
 import javax.inject.Inject
@@ -697,7 +696,7 @@ class CoursesRepositoryImpl @Inject constructor(
         val stepsJson = GsonUtils.getJsonArray("steps", doc)
         for (i in 0 until stepsJson.size()) {
             val stepElement = stepsJson[i]
-            val stepId = Base64.getEncoder().encodeToString(stepElement.toString().toByteArray())
+            val stepId = CourseStep.idFor(courseId, stepElement.toString())
             val stepJson = stepElement.asJsonObject
             val stepDescription = GsonUtils.getString("description", stepJson)
             extractLinks(stepDescription).forEach { link ->
@@ -713,6 +712,7 @@ class CoursesRepositoryImpl @Inject constructor(
                     description = stepDescription,
                     noOfResources = GsonUtils.getJsonArray("resources", stepJson).size(),
                     passingRequired = GsonUtils.getBoolean("passingRequired", stepJson),
+                    stepIndex = i,
                 )
             )
             collectRoomExam(stepJson, "exam", courseId, stepId, parsedExams, parsedQuestions)

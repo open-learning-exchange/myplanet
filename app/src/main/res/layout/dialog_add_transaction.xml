@@ -12,31 +12,38 @@
             android:id="@+id/spn_type"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:entries="@array/transaction_type"
-            android:padding="@dimen/padding_normal" />
+            android:padding="@dimen/padding_normal"
+            android:popupBackground="@color/secondary_bg"
+            android:backgroundTint="@color/daynight_textColor" />
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tl_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="@dimen/padding_normal">
+            android:padding="@dimen/padding_normal"
+            android:textColorHint="@color/hint_color">
 
             <EditText
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="@string/note" />
+                android:backgroundTint="@color/hint_color"
+                android:hint="@string/note"
+                android:textColor="@color/daynight_textColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tl_amount"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="@dimen/padding_normal">
+            android:padding="@dimen/padding_normal"
+            android:textColorHint="@color/hint_color">
 
             <EditText
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:backgroundTint="@color/hint_color"
                 android:hint="@string/amount"
-                android:inputType="numberDecimal" />
+                android:inputType="numberDecimal"
+                android:textColor="@color/daynight_textColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <TextView
@@ -45,14 +52,16 @@
             android:paddingLeft="@dimen/padding_normal"
             android:paddingTop="@dimen/padding_normal"
             android:paddingRight="@dimen/padding_normal"
-            android:text="@string/date" />
+            android:text="@string/date"
+            android:textColor="@color/daynight_textColor" />
         <TextView
             android:id="@+id/tv_select_date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/select_date"
             android:padding="@dimen/padding_normal"
-            android:textColor="@color/colorPrimaryDark"
+            android:textColor="@color/daynight_textColor"
+            android:textColorHint="@color/hint_color"
             android:textSize="18sp" />
         <Button
             android:id="@+id/btn_add_image"

@@ -175,13 +175,8 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             if (lastPositionBeforeExam > 0) {
                 binding.viewPager2.setCurrentItem(lastPositionBeforeExam, false)
             }
-            if (currentPosition >= steps.size) {
-                binding.nextStep.visibility = View.GONE
-                binding.finishStep.visibility = View.VISIBLE
-            } else {
-                binding.nextStep.visibility = View.VISIBLE
-                binding.finishStep.visibility = View.GONE
-            }
+            position = currentPosition
+            updateNavigationVisibility()
         }
     }
 
@@ -295,6 +290,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             binding.previousStep.visibility = if (position == 0) View.GONE else View.VISIBLE
         } else {
             binding.nextStep.visibility = View.GONE
+            binding.finishStep.visibility = View.GONE
             binding.previousStep.visibility = View.GONE
         }
 
@@ -431,13 +427,16 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         }
     }
 
-    private suspend fun showCourseRatingDialogAndFinish() {
+    private suspend fun showCourseRatingDialogAndFinish(completed: Boolean) {
         val cId = courseId ?: currentCourse?.courseId
         val title = currentCourse?.courseTitle ?: ""
         val userId = userModel?.id
         val decision = viewModel.getRatingPromptDecision(cId, userId)
 
         viewLifecycleOwner.lifecycle.withStarted {
+            if (completed) {
+                Toast.makeText(context, getString(R.string.course_completed, title.trim()), Toast.LENGTH_LONG).show()
+            }
             finishWithRatingPrompt(cId, title, decision)
         }
     }
@@ -453,6 +452,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
 
     private fun showLockedStepMessage() {
         val snackbar = Snackbar.make(binding.root, lockedStepMessage, Snackbar.LENGTH_LONG)
+        snackbar.setTextMaxLines(4)
         currentStepFragment()?.stepActivityButton(lockedStepIsExam)?.let { button ->
             snackbar.setAction(button.text) { button.performClick() }
         }
@@ -481,7 +481,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
                 null
             }
             when {
-                unfinished == null -> showCourseRatingDialogAndFinish()
+                unfinished == null -> showCourseRatingDialogAndFinish(completed = isJoined)
                 unfinished.requirement == StepRequirement.VISIT || courseId == MANDATORY_SURVEY_COURSE_ID ->
                     showUnfinishedStepMessage(unfinished)
                 else -> confirmFinishWithUnanswered(unfinished)
@@ -499,7 +499,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         AlertDialog.Builder(requireContext(), R.style.CustomAlertDialog)
             .setMessage(getString(messageRes, unfinished.stepNumber))
             .setPositiveButton(R.string.finish_anyway) { _, _ ->
-                viewLifecycleOwner.lifecycleScope.launch { showCourseRatingDialogAndFinish() }
+                viewLifecycleOwner.lifecycleScope.launch { showCourseRatingDialogAndFinish(completed = false) }
             }
             .setNegativeButton(R.string.go_to_step) { _, _ -> openUnfinishedStep(unfinished) }
             .show()
@@ -535,6 +535,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
             StepRequirement.VISIT -> R.string.course_not_finished_step
         }
         val snackbar = Snackbar.make(binding.root, getString(messageRes, unfinished.stepNumber), Snackbar.LENGTH_LONG)
+        snackbar.setTextMaxLines(4)
         val activityButton = if (binding.viewPager2.currentItem == unfinished.stepNumber) {
             currentStepFragment()?.stepActivityButton(unfinished.requirement == StepRequirement.TEST)
         } else {

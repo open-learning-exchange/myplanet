@@ -121,11 +121,15 @@ class EventsDetailFragment : BaseBindingFragment<FragmentEventsDetailBinding>(Fr
             else -> dialogBinding.rgRecuring.check(R.id.rb_none)
         }
 
-        dialogBinding.tvStartDate.setOnClickListener { pickDate { ts ->
+        dialogBinding.tvStartDate.setOnClickListener { pickDate(editStartDate) { ts ->
             editStartDate = ts
             dialogBinding.tvStartDate.text = TimeUtils.getFormattedDate(ts)
+            if (editEndDate > 0 && TimeUtils.startOfDay(editEndDate) < ts) {
+                editEndDate = ts
+                dialogBinding.tvEndDate.text = TimeUtils.getFormattedDate(ts)
+            }
         }}
-        dialogBinding.tvEndDate.setOnClickListener { pickDate { ts ->
+        dialogBinding.tvEndDate.setOnClickListener { pickDate(editEndDate, minDate = editStartDate) { ts ->
             editEndDate = ts
             dialogBinding.tvEndDate.text = TimeUtils.getFormattedDate(ts)
         }}
@@ -175,12 +179,16 @@ class EventsDetailFragment : BaseBindingFragment<FragmentEventsDetailBinding>(Fr
         dialog.show()
     }
 
-    private fun pickDate(onPicked: (Long) -> Unit) {
+    private fun pickDate(current: Long, minDate: Long = 0, onPicked: (Long) -> Unit) {
         val cal = Calendar.getInstance()
+        if (current > 0) cal.timeInMillis = current
         DatePickerDialog(requireContext(), { _, y, m, d ->
             cal.set(y, m, d, 0, 0, 0)
+            cal.set(Calendar.MILLISECOND, 0)
             onPicked(cal.timeInMillis)
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).apply {
+            if (minDate > 0) datePicker.minDate = TimeUtils.startOfDay(minDate)
+        }.show()
     }
 
     private fun pickTime(onPicked: (String) -> Unit) {

@@ -545,6 +545,18 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
     override suspend fun saveExamAnswer(answerData: ExamAnswerData): Boolean {
         val (submission, question, ans, listAns, otherText, otherVisible, type, index, total, isExplicitSubmission, userId) = answerData
 
+        val ansForCheck = ExamAnswerUtils.getChoiceTextById(question, ans)
+        val listAnsForCheck = listAns?.keys?.associateWith { it }
+        val writtenAnswer = if (otherVisible && !otherText.isNullOrEmpty()) otherText else ans
+        val awaitsGrading = type == "exam" && ExamAnswerUtils.needsManualGrading(question)
+        val isCorrect = when {
+            type != "exam" -> true
+            awaitsGrading -> writtenAnswer.isNotBlank()
+            ExamAnswerUtils.isTextQuestion(question) ->
+                ExamAnswerUtils.checkCorrectAnswer(writtenAnswer, listAnsForCheck, question)
+            else -> ExamAnswerUtils.checkCorrectAnswer(ansForCheck, listAnsForCheck, question)
+        }
+
         val submissionRow = submission?.id?.let { submissionDao.getByIdOrRemoteId(it) }
             ?: submission
             ?: run {
@@ -559,9 +571,6 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
             ?: submissionDao.getLatestPendingByUser(userId)
         val submissionId = submissionRow?.id
         val questionId = question.id
-        
-        val ansForCheck = ExamAnswerUtils.getChoiceTextById(question, ans)
-        val listAnsForCheck = listAns?.keys?.associateWith { it }
 
         if (submissionRow != null && questionId.isNotBlank()) {
             val existing = answerDao.getBySubmissionAndQuestion(submissionRow.id, questionId)
@@ -590,15 +599,10 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
                     }
                 }
             } else {
-                value = if (otherVisible && !otherText.isNullOrEmpty()) otherText else ans
+                value = writtenAnswer
                 valueChoices = null
             }
 
-            val isCorrect = if (type == "exam") {
-                ExamAnswerUtils.checkCorrectAnswer(ansForCheck, listAnsForCheck, question)
-            } else {
-                true
-            }
             val isFinal = index == total - 1
             val examQuestions = if (type == "exam" && isFinal && isExplicitSubmission && isCorrect) {
                 question.examId?.let { questionDao.getByExamId(it) }.orEmpty()
@@ -618,8 +622,8 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
                 id = existing?.id ?: UUID.randomUUID().toString(),
                 value = value,
                 valueChoices = valueChoices,
-                mistakes = if (type == "exam" && !isCorrect) (existing?.mistakes ?: 0) + 1 else existing?.mistakes ?: 0,
-                isPassed = if (type == "exam") isCorrect else existing?.isPassed ?: false,
+                mistakes = if (type == "exam" && !awaitsGrading && !isCorrect) (existing?.mistakes ?: 0) + 1 else existing?.mistakes ?: 0,
+                isPassed = if (type == "exam") isCorrect && !awaitsGrading else existing?.isPassed ?: false,
                 grade = when {
                     type != "exam" -> existing?.grade
                     question.type.equals("input", ignoreCase = true) || question.type.equals("textarea", ignoreCase = true) -> null
@@ -643,11 +647,7 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
             }
         }
 
-        return if (type == "exam") {
-            ExamAnswerUtils.checkCorrectAnswer(ansForCheck, listAnsForCheck, question)
-        } else {
-            true
-        }
+        return isCorrect
     }
 
     override suspend fun updateSubmissionStatus(submissionId: String?, status: String) {

@@ -162,6 +162,10 @@ object TimeUtils {
     fun formatTimeRange(start: String?, end: String?): String =
         listOf(formatTimeOfDay(start), formatTimeOfDay(end)).filter { it.isNotEmpty() }.joinToString(" - ")
 
+    fun startOfDay(millis: Long): Long =
+        Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+            .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
     fun formatDate(date: Long): String =
         formatInstant(Instant.ofEpochMilli(date), "") { displayFormatter() }
 

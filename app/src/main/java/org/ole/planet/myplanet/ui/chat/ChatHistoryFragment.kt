@@ -37,7 +37,7 @@ class ChatHistoryFragment : BaseBindingFragment<FragmentChatHistoryBinding>(Frag
     private val sharedViewModel: ChatViewModel by activityViewModels()
     var user: UserEntity? = null
     private var isFullSearch: Boolean = false
-    private var isQuestion: Boolean = false
+    private var isQuestion: Boolean = true
     @Inject
     lateinit var sharedPrefManager: SharedPrefManager
     private var shareTargets = ChatShareTargets(null, emptyList(), emptyList())
@@ -102,28 +102,24 @@ class ChatHistoryFragment : BaseBindingFragment<FragmentChatHistoryBinding>(Frag
         observeScreenData()
 
         binding.toggleGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if(isChecked){
-                when (checkedId) {
-                    R.id.btnQuestions -> {
-                        isQuestion = true
-                        binding.btnQuestions.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.mainColor))
-                        binding.btnResponses.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.hint_color))
-
-                        binding.btnQuestions.setTextColor(ContextCompat.getColor(requireContext(), R.color.mainColor))
-                        binding.btnResponses.setTextColor(ContextCompat.getColor(requireContext(), R.color.hint_color))
-                    }
-                    R.id.btnResponses -> {
-                        isQuestion = false
-                        binding.btnResponses.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.mainColor))
-                        binding.btnQuestions.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.hint_color))
-
-                        binding.btnResponses.setTextColor(ContextCompat.getColor(requireContext(), R.color.mainColor))
-                        binding.btnQuestions.setTextColor(ContextCompat.getColor(requireContext(), R.color.hint_color))
-                    }
-                }
+            if (isChecked) {
+                applySearchMode(checkedId)
                 sharedViewModel.searchChats(binding.searchBar.text.toString(), isFullSearch, isQuestion)
             }
         }
+        applySearchMode(binding.toggleGroup.checkedButtonId)
+    }
+
+    private fun applySearchMode(checkedId: Int) {
+        isQuestion = checkedId != R.id.btnResponses
+        val selected = ContextCompat.getColor(requireContext(), R.color.mainColor)
+        val unselected = ContextCompat.getColor(requireContext(), R.color.hint_color)
+        val questionColor = if (isQuestion) selected else unselected
+        val responseColor = if (isQuestion) unselected else selected
+        binding.btnQuestions.strokeColor = ColorStateList.valueOf(questionColor)
+        binding.btnQuestions.setTextColor(questionColor)
+        binding.btnResponses.strokeColor = ColorStateList.valueOf(responseColor)
+        binding.btnResponses.setTextColor(responseColor)
     }
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
