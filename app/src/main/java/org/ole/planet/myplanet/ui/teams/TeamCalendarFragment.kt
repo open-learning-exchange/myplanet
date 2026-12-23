@@ -23,8 +23,6 @@ import com.applandeo.materialcalendarview.CalendarView
 import com.applandeo.materialcalendarview.listeners.OnCalendarDayClickListener
 import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.AndroidEntryPoint
-import java.net.MalformedURLException
-import java.net.URL
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -43,6 +41,7 @@ import org.ole.planet.myplanet.ui.events.EventsAdapter
 import org.ole.planet.myplanet.utils.TimeUtils
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectWhenStarted
+import org.ole.planet.myplanet.utils.isValidWebLink
 
 @AndroidEntryPoint
 class TeamCalendarFragment : BaseTeamFragment() {
@@ -70,19 +69,6 @@ class TeamCalendarFragment : BaseTeamFragment() {
         start = Calendar.getInstance()
         end = Calendar.getInstance()
         return binding.root
-    }
-
-    fun String.isValidWebLink(): Boolean {
-        val toCheck = when {
-            startsWith("http://",  ignoreCase = true) || startsWith("https://", ignoreCase = true) -> this
-            else -> "http://$this"
-        }
-        return try {
-            val url = URL(toCheck)
-            url.host.contains(".")
-        } catch (_: MalformedURLException) {
-            false
-        }
     }
 
     private fun showMeetupAlert() {
