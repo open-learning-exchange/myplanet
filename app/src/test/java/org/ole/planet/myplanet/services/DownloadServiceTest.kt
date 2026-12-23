@@ -205,7 +205,7 @@ class DownloadServiceTest {
             unmockkStatic(WorkManagerImpl::class)
         }
     }
-    
+
     private fun handedOverWork(service: DownloadService, block: () -> Unit): List<OneTimeWorkRequest> {
         mockkStatic(WorkManagerImpl::class)
         try {
