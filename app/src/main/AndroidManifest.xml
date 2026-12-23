@@ -80,6 +80,7 @@
                 <data android:scheme="https" android:host="uriur.planet.gt" android:pathPrefix="/app/" />
                 <data android:scheme="https" android:host="embakasi.planet.gt" android:pathPrefix="/app/" />
                 <data android:pathPrefix="/survey" />
+                <data android:pathPrefix="/voices/" />
             </intent-filter>
 
             <intent-filter>
@@ -93,6 +94,7 @@
                 <data android:scheme="http" android:host="192.168.1.148" android:pathPrefix="/app/" />
                 <data android:scheme="http" android:host="192.168.68.126" android:pathPrefix="/app/" />
                 <data android:pathPrefix="/survey" />
+                <data android:pathPrefix="/voices/" />
             </intent-filter>
         </activity>
         <activity

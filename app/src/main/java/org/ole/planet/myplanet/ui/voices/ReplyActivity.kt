@@ -23,6 +23,7 @@ import com.google.gson.JsonObject
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.R
@@ -63,9 +64,12 @@ open class ReplyActivity : AppCompatActivity(), OnNewsItemClickListener {
     lateinit var voicesEditor: VoicesEditor
     @Inject
     lateinit var broadcastService: BroadcastService
+    @Inject
+    lateinit var voiceSharer: VoiceSharer
 
     private lateinit var imageList: MutableList<String>
     private var llImage: ViewGroup? = null
+    private var shareJob: Job? = null
     private lateinit var openFolderLauncher: ActivityResultLauncher<Intent>
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -193,6 +197,13 @@ open class ReplyActivity : AppCompatActivity(), OnNewsItemClickListener {
     }
 
     override fun onNewsItemClick(news: News?) {}
+
+    override fun onShareVoice(news: News, author: String?) {
+        if (shareJob?.isActive == true) return
+        shareJob = lifecycleScope.launch {
+            voiceSharer.share(this@ReplyActivity, news, author)
+        }
+    }
 
     override fun onMemberSelected(userModel: UserEntity?) {
         lifecycleScope.launch {

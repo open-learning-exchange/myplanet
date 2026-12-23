@@ -373,6 +373,7 @@ class VoicesAdapter(
                 updateReplyCount(holder, news, position)
                 val userModel = configureUser(holder, news)
                 showShareButton(holder, news)
+                setupShareVoiceButton(holder, news)
                 setMessageAndDate(holder, news, sharedTeamName)
                 configureEditDeleteButtons(holder, news)
                 loadImage(holder.binding, news)
@@ -470,14 +471,11 @@ class VoicesAdapter(
         val avatarSize = holder.binding.imgUser.context.resources.getDimensionPixelSize(R.dimen._40dp)
         if (userCache.containsKey(userId)) {
             val userModel = userCache[userId]
-            val userFullName = userModel?.getFullNameWithMiddleName()?.trim()
+            holder.binding.tvName.text = displayName(news)
             if (userModel != null && currentUser != null) {
-                holder.binding.tvName.text =
-                    if (userFullName.isNullOrEmpty()) news.userName else userFullName
                 ImageUtils.loadImage(userModel.userImage, holder.binding.imgUser, avatarSize)
                 showHideButtons(news, holder)
             } else {
-                holder.binding.tvName.text = news.userName
                 ImageUtils.loadImage(null, holder.binding.imgUser, avatarSize)
                 showHideButtons(news, holder)
             }
@@ -498,6 +496,11 @@ class VoicesAdapter(
             }
             return null
         }
+    }
+
+    private fun displayName(news: News): String? {
+        val fullName = userCache[news.userId]?.takeIf { currentUser != null }?.getFullNameWithMiddleName()
+        return if (fullName.isNullOrEmpty()) news.userName else fullName
     }
 
     private fun setMessageAndDate(holder: VoicesViewHolder, news: News, sharedTeamName: String) {
@@ -968,6 +971,13 @@ class VoicesAdapter(
                 },
                 negativeText = context.getString(R.string.cancel)
             )
+        }
+    }
+
+    private fun setupShareVoiceButton(holder: VoicesViewHolder, news: News) {
+        holder.binding.btnShareVoice.setOnClickListener {
+            val current = currentList.getOrNull(holder.bindingAdapterPosition) ?: news
+            listener?.onShareVoice(current, displayName(current))
         }
     }
 

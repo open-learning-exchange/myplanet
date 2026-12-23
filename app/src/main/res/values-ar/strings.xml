@@ -1622,4 +1622,10 @@
     <string name="markdown_link_insert">إدراج</string>
     <string name="markdown_link_required">يرجى إدخال عنوان ورابط URL.</string>
     <string name="markdown_placeholder">نص</string>
+    <string name="share">مشاركة</string>
+    <string name="share_voice">مشاركة الصوت</string>
+    <string name="share_voice_title">صوت - Planet - %1$s</string>
+    <string name="share_voice_link_label">عرض أو رد على Planet</string>
+    <string name="share_voice_images_missing">تعذر إرفاق بعض الصور</string>
+    <string name="shared_voice_not_found">هذا الصوت غير موجود على جهازك بعد. قم بالمزامنة ثم افتح الرابط مرة أخرى.</string>
 </resources>

@@ -1,5 +1,6 @@
 package org.ole.planet.myplanet.utils
 
+import android.net.Uri
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
@@ -186,6 +187,16 @@ object UrlUtils {
         val encodedTeamId = URLEncoder.encode(teamId, "UTF-8")
         val encodedImageName = URLEncoder.encode(imageName, "UTF-8").replace("+", "%20")
         return "${getUrl()}/teams/$encodedTeamId/$encodedImageName"
+    }
+
+    fun getVoiceUrl(spm: SharedPrefManager, voiceId: String?): String? {
+        if (voiceId.isNullOrBlank()) return null
+        val uri = spm.getCouchdbUrl().toUri()
+        val scheme = uri.scheme ?: return null
+        val host = uri.host?.takeIf { it.isNotEmpty() } ?: return null
+        val isDefaultPort = uri.port == -1 || (scheme == "http" && uri.port == 80) || (scheme == "https" && uri.port == 443)
+        val port = if (isDefaultPort) "" else ":${uri.port}"
+        return "$scheme://$host$port/voices/${Uri.encode(voiceId)}"
     }
 
     fun getUrl(): String {

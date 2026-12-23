@@ -27,6 +27,7 @@ import org.ole.planet.myplanet.model.DashboardProfile
 import org.ole.planet.myplanet.model.MyCourse
 import org.ole.planet.myplanet.model.MyLibrary
 import org.ole.planet.myplanet.model.MyTeam
+import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.repository.ActivitiesRepository
 import org.ole.planet.myplanet.repository.CoursesRepository
 import org.ole.planet.myplanet.repository.NotificationsRepository
@@ -304,5 +305,35 @@ class DashboardViewModelTest {
         assertEquals(false, GuestVisitState(offlineVisits = 3, isGuest = true).shouldAutoOpenDrawer)
         assertEquals(false, GuestVisitState(offlineVisits = 0, isGuest = false).shouldAutoOpenDrawer)
         assertEquals(false, GuestVisitState(offlineVisits = 10, isGuest = false).shouldAutoOpenDrawer)
+    }
+
+    @Test
+    fun `findLinkedVoice returns null when the voice is not on this device`() = runTest(testDispatcher) {
+        coEvery { voicesRepository.getNewsByRemoteId("remote") } returns null
+
+        assertEquals(null, viewModel.findLinkedVoice("remote", "user"))
+    }
+
+    @Test
+    fun `findLinkedVoice uses the local id and lets anyone take part in a community voice`() = runTest(testDispatcher) {
+        coEvery { voicesRepository.getNewsByRemoteId("remote") } returns News().apply {
+            id = "local"
+            viewIn = """[{"_id":"team","section":"teams"},{"_id":"a@b","section":"community"}]"""
+        }
+
+        assertEquals(LinkedVoice("local", nonTeamMember = false), viewModel.findLinkedVoice("remote", "user"))
+    }
+
+    @Test
+    fun `findLinkedVoice marks readers outside the team as non members`() = runTest(testDispatcher) {
+        coEvery { voicesRepository.getNewsByRemoteId("remote") } returns News().apply {
+            id = "local"
+            viewIn = """[{"_id":"team","section":"teams"}]"""
+        }
+        coEvery { teamsRepository.isMember("outsider", "team") } returns false
+        coEvery { teamsRepository.isMember("member", "team") } returns true
+
+        assertEquals(LinkedVoice("local", nonTeamMember = true), viewModel.findLinkedVoice("remote", "outsider"))
+        assertEquals(LinkedVoice("local", nonTeamMember = false), viewModel.findLinkedVoice("remote", "member"))
     }
 }

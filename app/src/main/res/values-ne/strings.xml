@@ -1594,4 +1594,10 @@
     <string name="markdown_link_insert">राख्नुहोस्</string>
     <string name="markdown_link_required">कृपया शीर्षक र URL प्रविष्ट गर्नुहोस्।</string>
     <string name="markdown_placeholder">पाठ</string>
+    <string name="share">साझा गर्नुहोस्</string>
+    <string name="share_voice">आवाज साझा गर्नुहोस्</string>
+    <string name="share_voice_title">आवाज - Planet - %1$s</string>
+    <string name="share_voice_link_label">Planet मा हेर्नुहोस् वा जवाफ दिनुहोस्</string>
+    <string name="share_voice_images_missing">केही तस्बिरहरू संलग्न गर्न सकिएन</string>
+    <string name="shared_voice_not_found">यो आवाज अझै तपाईंको उपकरणमा छैन। सिंक गरेर लिङ्क फेरि खोल्नुहोस्।</string>
 </resources>

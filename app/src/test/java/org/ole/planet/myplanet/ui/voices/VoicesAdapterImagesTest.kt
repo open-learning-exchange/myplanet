@@ -11,6 +11,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.ole.planet.myplanet.R
+import org.ole.planet.myplanet.callback.OnNewsItemClickListener
 import org.ole.planet.myplanet.model.MyLibrary
 import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.repository.VoicesEditor
@@ -152,5 +153,22 @@ class VoicesAdapterImagesTest {
         val binding = (holder as VoicesAdapter.VoicesViewHolder).binding
         assertEquals(4, pendingLibraryCallbacks.size)
         assertEquals(2, binding.llNewsImages.childCount)
+    }
+
+    @Test
+    fun `share button is shown on every voice and hands the voice to the listener`() {
+        val listener = io.mockk.mockk<OnNewsItemClickListener>(relaxed = true)
+        val news = News().apply { id = "n1"; userName = "ada"; message = "Hi" }
+        adapter.setListener(listener)
+        adapter.setFromLogin(true)
+        submitAndAwait(listOf(news))
+        val holder = adapter.onCreateViewHolder(LinearLayout(context), 0)
+        adapter.onBindViewHolder(holder, 0)
+
+        val button = (holder as VoicesAdapter.VoicesViewHolder).binding.btnShareVoice
+        assertEquals(View.VISIBLE, button.visibility)
+        button.performClick()
+
+        io.mockk.verify(exactly = 1) { listener.onShareVoice(news, "ada") }
     }
 }

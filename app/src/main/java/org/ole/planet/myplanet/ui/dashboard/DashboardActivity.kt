@@ -90,6 +90,7 @@ import org.ole.planet.myplanet.ui.teams.TeamFragment
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig.JoinRequestsPage
 import org.ole.planet.myplanet.ui.teams.TeamPageConfig.TasksPage
 import org.ole.planet.myplanet.ui.user.LearnerRegistrationActivity
+import org.ole.planet.myplanet.ui.voices.ReplyActivity
 import org.ole.planet.myplanet.utils.DialogUtils.guestDialog
 import org.ole.planet.myplanet.utils.EdgeToEdgeUtils
 import org.ole.planet.myplanet.utils.KeyboardUtils.setupUI
@@ -399,7 +400,24 @@ class DashboardActivity : DashboardElementActivity(), OnHomeItemClickListener, N
             else -> {
                 openCallFragment(BellDashboardFragment())
                 binding.appBarBell.bellToolbar.visibility = View.VISIBLE
+                if (fragmentToOpen == "voices") contentId?.let { openLinkedVoice(it) }
             }
+        }
+    }
+
+    private fun openLinkedVoice(remoteId: String) {
+        lifecycleScope.launch {
+            val userId = userSessionManager.getUserModel()?.id
+            val voice = dashboardViewModel.findLinkedVoice(remoteId, userId)
+            if (voice == null) {
+                toast(this@DashboardActivity, getString(R.string.shared_voice_not_found))
+                return@launch
+            }
+            startActivity(
+                Intent(this@DashboardActivity, ReplyActivity::class.java)
+                    .putExtra("id", voice.newsId)
+                    .putExtra("nonTeamMember", voice.nonTeamMember)
+            )
         }
     }
 

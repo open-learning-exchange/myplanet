@@ -273,10 +273,24 @@ open class News {
                         }
                     }
                 }
-            } catch (_: Exception) {
-                // malformed viewIn: keep the default (not community)
-            }
+            } catch (_: Exception) { }
             return false
+        }
+
+    @get:Ignore
+    val teamIds: Set<String>
+        get() {
+            val ids = mutableSetOf<String>()
+            if (viewableBy.equals("teams", ignoreCase = true)) viewableId?.let { ids.add(it) }
+            try {
+                val array = parsedViewIn ?: GsonUtils.gson.fromJson(viewIn.orEmpty(), JsonArray::class.java)
+                array?.map { it.asJsonObject }
+                    ?.filter { GsonUtils.getString("section", it).equals("teams", ignoreCase = true) }
+                    ?.mapTo(ids) { GsonUtils.getString("_id", it) }
+            } catch (_: Exception) {
+                // malformed viewIn: keep what viewableId gave us
+            }
+            return ids.filterTo(mutableSetOf()) { it.isNotEmpty() }
         }
 
     fun calculateSortDate(): Long {

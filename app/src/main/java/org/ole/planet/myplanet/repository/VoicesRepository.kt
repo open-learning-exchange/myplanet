@@ -32,6 +32,7 @@ interface VoicesRepository : VoicesEditor, VoicesShareRepository {
     suspend fun markNewsDeletionsUploaded(remoteIds: List<String>)
     suspend fun getCommunityNews(userIdentifier: String): Flow<List<News>>
     suspend fun getNewsWithReplies(newsId: String): Pair<News?, List<News>>
+    suspend fun getNewsByRemoteId(remoteId: String): News?
     suspend fun createTeamNews(newsData: HashMap<String?, String>, user: UserEntity, imageList: List<String>?): Boolean
     suspend fun getDiscussionsByTeamIdFlow(teamId: String): Flow<List<News>>
     suspend fun shareNewsToCommunity(newsId: String, userId: String, planetCode: String, parentCode: String, teamName: String): Result<Unit>

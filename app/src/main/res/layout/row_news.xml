@@ -178,6 +178,15 @@
                 android:textColor="@color/daynight_textColor"
                 android:theme="@style/PrimaryFlatButton" />
             <Button
+                android:id="@+id/btn_share_voice"
+                android:minWidth="0dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/share_voice"
+                android:text="@string/share"
+                android:textColor="@color/daynight_textColor"
+                android:theme="@style/PrimaryFlatButton" />
+            <Button
                 android:id="@+id/btn_show_reply"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

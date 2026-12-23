@@ -505,4 +505,23 @@ class UrlUtilsTest {
         assert(!result.contains("p%40ss%3Aword"))
         assert(!result.contains("@"))
     }
+
+    @Test
+    fun `getVoiceUrl drops credentials and default port`() {
+        every { sharedPrefManager.getCouchdbUrl() } returns "https://satellite:1234@planet.learning.ole.org:443"
+        assertEquals("https://planet.learning.ole.org/voices/abc", UrlUtils.getVoiceUrl(sharedPrefManager, "abc"))
+    }
+
+    @Test
+    fun `getVoiceUrl keeps a custom port`() {
+        every { sharedPrefManager.getCouchdbUrl() } returns "http://satellite:1234@192.168.1.73:3000"
+        assertEquals("http://192.168.1.73:3000/voices/abc", UrlUtils.getVoiceUrl(sharedPrefManager, "abc"))
+    }
+
+    @Test
+    fun `getVoiceUrl is null without a voice id or server`() {
+        assertEquals(null, UrlUtils.getVoiceUrl(sharedPrefManager, null))
+        every { sharedPrefManager.getCouchdbUrl() } returns ""
+        assertEquals(null, UrlUtils.getVoiceUrl(sharedPrefManager, "abc"))
+    }
 }

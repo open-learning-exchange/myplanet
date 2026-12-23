@@ -93,6 +93,10 @@ class VoicesRepositoryImpl @Inject constructor(
         return news to replies
     }
 
+    override suspend fun getNewsByRemoteId(remoteId: String): News? {
+        return newsDao.getByUnderscoreId(remoteId)
+    }
+
     override suspend fun isAlreadyShared(chatId: String, viewInId: String): Boolean {
         val escaped = viewInId
             .replace("\\", "\\\\")

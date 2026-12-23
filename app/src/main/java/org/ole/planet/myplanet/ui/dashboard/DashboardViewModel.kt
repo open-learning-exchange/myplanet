@@ -65,6 +65,8 @@ data class ChallengeDialogData(
     val hasValidSync: Boolean
 )
 
+data class LinkedVoice(val newsId: String, val nonTeamMember: Boolean)
+
 data class GuestVisitState(
     val offlineVisits: Int,
     val isGuest: Boolean
@@ -114,6 +116,14 @@ class DashboardViewModel @Inject constructor(
             }
             GuestVisitState(offlineVisits, isGuest)
         }.also { guestVisitStateDeferred = it }
+    }
+
+    suspend fun findLinkedVoice(remoteId: String, userId: String?): LinkedVoice? {
+        val news = voicesRepository.getNewsByRemoteId(remoteId) ?: return null
+        val teamIds = news.teamIds
+        val canTakePart = news.isCommunityNews || teamIds.isEmpty() ||
+            teamIds.any { teamsRepository.isMember(userId, it) }
+        return LinkedVoice(news.id, nonTeamMember = !canTakePart)
     }
 
     private val _surveyNavigationEvent = MutableSharedFlow<String>(extraBufferCapacity = 1)

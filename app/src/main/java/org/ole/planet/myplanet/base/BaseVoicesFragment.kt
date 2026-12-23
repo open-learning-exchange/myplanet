@@ -19,6 +19,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import java.io.File
+import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ole.planet.myplanet.R
@@ -29,6 +31,7 @@ import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.ui.voices.ReplyActivity
+import org.ole.planet.myplanet.ui.voices.VoiceSharer
 import org.ole.planet.myplanet.ui.voices.VoicesActions
 import org.ole.planet.myplanet.ui.voices.VoicesAdapter
 import org.ole.planet.myplanet.ui.voices.VoicesAdapterHelper
@@ -36,12 +39,15 @@ import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.VoiceImagePreparer
 
 abstract class BaseVoicesFragment : BaseContainerFragment(), OnNewsItemClickListener {
+    @Inject
+    lateinit var voiceSharer: VoiceSharer
     lateinit var imageList: MutableList<String>
 
     protected var llImage: ViewGroup? = null
     protected var adapterNews: VoicesAdapter? = null
     lateinit var openFolderLauncher: ActivityResultLauncher<Intent>
     private lateinit var replyActivityLauncher: ActivityResultLauncher<Intent>
+    private var shareJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -121,6 +127,13 @@ abstract class BaseVoicesFragment : BaseContainerFragment(), OnNewsItemClickList
                 .putExtra("fromLogin", fromLogin)
                 .putExtra("nonTeamMember", nonTeamMember)
             replyActivityLauncher.launch(intent)
+        }
+    }
+
+    override fun onShareVoice(news: News, author: String?) {
+        if (view == null || shareJob?.isActive == true) return
+        shareJob = viewLifecycleOwner.lifecycleScope.launch {
+            voiceSharer.share(requireActivity(), news, author)
         }
     }
 

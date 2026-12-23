@@ -11,6 +11,7 @@ interface OnNewsItemClickListener {
     fun clearImages()
     fun onDataChanged()
     fun onReplyPosted(newsId: String?) { onDataChanged() }
+    fun onShareVoice(news: News, author: String?)
     fun onMemberSelected(userModel: UserEntity?)
     fun getCurrentImageList(): List<String>?
     fun restoreImages(snapshot: List<String>) {}
