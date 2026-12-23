@@ -1647,4 +1647,16 @@
     <string name="currency_clear">مسح</string>
     <string name="edit_transaction">تعديل المعاملة</string>
     <string name="transaction_updated">تم تحديث المعاملة</string>
+    <string name="add_receipt">إضافة إيصال</string>
+    <string name="receipt_type_unsupported">يجب أن تكون الإيصالات صور JPEG أو PNG أو WebP</string>
+    <string name="receipt_limit">يمكنك إضافة ما يصل إلى %1$d من الإيصالات</string>
+    <string name="receipt_not_downloaded">لم يتم تنزيل هذا الإيصال بعد</string>
+    <plurals name="receipt_count">
+        <item quantity="zero">الإيصالات: %d</item>
+        <item quantity="one">الإيصالات: %d</item>
+        <item quantity="two">الإيصالات: %d</item>
+        <item quantity="few">الإيصالات: %d</item>
+        <item quantity="many">الإيصالات: %d</item>
+        <item quantity="other">الإيصالات: %d</item>
+    </plurals>
 </resources>

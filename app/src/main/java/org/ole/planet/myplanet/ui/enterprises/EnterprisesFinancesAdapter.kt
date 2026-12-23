@@ -10,7 +10,6 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
 import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.databinding.RowFinanceBinding
 import org.ole.planet.myplanet.model.MyTeam
@@ -18,15 +17,12 @@ import org.ole.planet.myplanet.model.Transaction
 import org.ole.planet.myplanet.utils.AmountUtils
 import org.ole.planet.myplanet.utils.CurrencyFormat
 import org.ole.planet.myplanet.utils.DiffUtils
-import org.ole.planet.myplanet.utils.FileExistenceCache
 import org.ole.planet.myplanet.utils.ImageViewerUtils
-import org.ole.planet.myplanet.utils.SystemTimeProvider
-import org.ole.planet.myplanet.utils.TimeProvider
 import org.ole.planet.myplanet.utils.TimeUtils.formatDate
+import org.ole.planet.myplanet.utils.Utilities
 
 class EnterprisesFinancesAdapter(
     private val context: Context,
-    private val timeProvider: TimeProvider = SystemTimeProvider(),
     private val currencyFormat: CurrencyFormat? = null,
     private val onEdit: (Transaction) -> Unit = {},
 ) : ListAdapter<Transaction, EnterprisesFinancesAdapter.FinanceViewHolder>(
@@ -35,16 +31,7 @@ class EnterprisesFinancesAdapter(
         areContentsTheSame = { oldItem, newItem -> oldItem == newItem }
     )
 ) {
-    private val attachmentPresenceCache = FileExistenceCache()
     private var canEdit = false
-
-    override fun onCurrentListChanged(
-        previousList: MutableList<Transaction>,
-        currentList: MutableList<Transaction>
-    ) {
-        super.onCurrentListChanged(previousList, currentList)
-        attachmentPresenceCache.clear()
-    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): FinanceViewHolder {
         val binding = RowFinanceBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -66,7 +53,7 @@ class EnterprisesFinancesAdapter(
         binding.balance.text = AmountUtils.format(item.balance, currencyFormat)
         binding.editTransaction.visibility = if (canEdit) View.VISIBLE else View.GONE
         binding.editTransaction.setOnClickListener { onEdit(item) }
-        bindFinanceImage(binding, item)
+        bindReceipts(binding, item)
         updateBackgroundColor(holder, position)
     }
 
@@ -78,28 +65,23 @@ class EnterprisesFinancesAdapter(
 
     override fun onViewRecycled(holder: FinanceViewHolder) {
         super.onViewRecycled(holder)
-        Glide.with(context).clear(holder.binding.financeImage)
-        holder.binding.financeImage.setOnClickListener(null)
+        holder.binding.receiptCount.setOnClickListener(null)
         holder.binding.editTransaction.setOnClickListener(null)
     }
 
-    private fun bindFinanceImage(binding: RowFinanceBinding, item: Transaction) {
-        val imageFile = MyTeam.getAttachmentFile(context, item.id, item.imageNames.firstOrNull())
-        val exists = attachmentPresenceCache.exists(imageFile, timeProvider.now())
+    private fun bindReceipts(binding: RowFinanceBinding, item: Transaction) {
+        val count = item.imageNames.size
+        binding.receiptCount.visibility = if (count > 0) View.VISIBLE else View.GONE
+        binding.receiptCount.text = context.resources.getQuantityString(R.plurals.receipt_count, count, count)
+        binding.receiptCount.setOnClickListener { showReceipts(item) }
+    }
 
-        if (imageFile != null && exists) {
-            binding.financeImage.visibility = View.VISIBLE
-            Glide.with(context)
-                .load(imageFile)
-                .placeholder(R.drawable.ic_loading)
-                .error(R.drawable.ic_loading)
-                .into(binding.financeImage)
-            binding.financeImage.setOnClickListener {
-                ImageViewerUtils.showZoomableImage(context, imageFile.absolutePath)
-            }
+    private fun showReceipts(item: Transaction) {
+        val files = item.imageNames.mapNotNull { MyTeam.getAttachmentFile(context, item.id, it) }.filter { it.exists() }
+        if (files.isEmpty()) {
+            Utilities.toast(context, context.getString(R.string.receipt_not_downloaded))
         } else {
-            binding.financeImage.visibility = View.GONE
-            binding.financeImage.setOnClickListener(null)
+            ImageViewerUtils.showImages(context, files.map { it.absolutePath })
         }
     }
 

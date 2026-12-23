@@ -1622,4 +1622,12 @@
     <string name="currency_clear">Borrar</string>
     <string name="edit_transaction">Editar transacción</string>
     <string name="transaction_updated">Transacción actualizada</string>
+    <string name="add_receipt">Agregar recibo</string>
+    <string name="receipt_type_unsupported">Los recibos deben ser imágenes JPEG, PNG o WebP</string>
+    <string name="receipt_limit">Puedes agregar hasta %1$d recibos</string>
+    <string name="receipt_not_downloaded">Este recibo aún no se ha descargado</string>
+    <plurals name="receipt_count">
+        <item quantity="one">%d recibo</item>
+        <item quantity="other">%d recibos</item>
+    </plurals>
 </resources>

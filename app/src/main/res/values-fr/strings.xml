@@ -1626,4 +1626,13 @@
     <string name="currency_clear">Effacer</string>
     <string name="edit_transaction">Modifier la transaction</string>
     <string name="transaction_updated">Transaction mise à jour</string>
+    <string name="add_receipt">Ajouter un reçu</string>
+    <string name="receipt_type_unsupported">Les reçus doivent être des images JPEG, PNG ou WebP</string>
+    <string name="receipt_limit">Vous pouvez ajouter jusqu\'à %1$d reçus</string>
+    <string name="receipt_not_downloaded">Ce reçu n\'a pas encore été téléchargé</string>
+    <plurals name="receipt_count">
+        <item quantity="one">%d reçu</item>
+        <item quantity="many">%d reçus</item>
+        <item quantity="other">%d reçus</item>
+    </plurals>
 </resources>

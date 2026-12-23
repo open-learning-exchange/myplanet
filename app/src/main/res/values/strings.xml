@@ -1641,4 +1641,12 @@
     <string name="currency_clear">Clear</string>
     <string name="edit_transaction">Edit Transaction</string>
     <string name="transaction_updated">Transaction updated</string>
+    <string name="add_receipt">Add receipt</string>
+    <string name="receipt_type_unsupported">Receipts must be JPEG, PNG or WebP images</string>
+    <string name="receipt_limit">You can add up to %1$d receipts</string>
+    <string name="receipt_not_downloaded">This receipt has not been downloaded yet</string>
+    <plurals name="receipt_count">
+        <item quantity="one">%d receipt</item>
+        <item quantity="other">%d receipts</item>
+    </plurals>
 </resources>

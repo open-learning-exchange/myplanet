@@ -4,6 +4,9 @@ import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.view.LayoutInflater
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.appcompat.app.AlertDialog
 import androidx.core.graphics.drawable.toDrawable
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -60,5 +63,32 @@ object ImageViewerUtils {
         }
 
         dialog.show()
+    }
+
+    fun showImages(context: Context, imagePaths: List<String>) {
+        if (imagePaths.size == 1) {
+            showZoomableImage(context, imagePaths.first())
+            return
+        }
+        val size = (120 * context.resources.displayMetrics.density).toInt()
+        val container = LinearLayout(context).apply { setPadding(size / 10, size / 10, size / 10, size / 10) }
+        imagePaths.forEach { path ->
+            container.addView(createThumbnail(context, path, size) { showZoomableImage(context, path) })
+        }
+        AlertDialog.Builder(context, R.style.AlertDialogTheme)
+            .setTitle(context.resources.getQuantityString(R.plurals.receipt_count, imagePaths.size, imagePaths.size))
+            .setView(container)
+            .setPositiveButton(R.string.close, null)
+            .show()
+    }
+
+    fun createThumbnail(context: Context, imagePath: String, size: Int, onClick: () -> Unit): ImageView {
+        return ImageView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(size, size).apply { marginEnd = size / 10 }
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = context.getString(R.string.finance_image)
+            setOnClickListener { onClick() }
+            Glide.with(context).load(imagePath).placeholder(R.drawable.ic_loading).error(R.drawable.ic_loading).into(this)
+        }
     }
 }

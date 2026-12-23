@@ -1619,4 +1619,12 @@
     <string name="currency_clear">Nadiifi</string>
     <string name="edit_transaction">Wax ka beddel hawlaha</string>
     <string name="transaction_updated">Hawlaha waa la cusbooneysiiyay</string>
+    <string name="add_receipt">Ku dar rasiidh</string>
+    <string name="receipt_type_unsupported">Rasiidhadu waa inay ahaadaan sawirro JPEG, PNG ama WebP</string>
+    <string name="receipt_limit">Waxaad ku dari kartaa ilaa %1$d rasiidh</string>
+    <string name="receipt_not_downloaded">Rasiidhkan weli lama soo dejin</string>
+    <plurals name="receipt_count">
+        <item quantity="one">%d rasiidh</item>
+        <item quantity="other">%d rasiidhyo</item>
+    </plurals>
 </resources>

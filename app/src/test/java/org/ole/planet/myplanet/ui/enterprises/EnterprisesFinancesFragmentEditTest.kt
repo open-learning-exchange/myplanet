@@ -1,9 +1,11 @@
 package org.ole.planet.myplanet.ui.enterprises
 
+import android.net.Uri
 import android.os.Looper
 import android.view.View
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.Spinner
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
@@ -65,7 +67,7 @@ class EnterprisesFinancesFragmentEditTest {
         runBlocking {
             teamDao.upsert(MyTeam().apply {
                 _id = "tx1"; _rev = "1-a"; teamId = "team"; docType = "transaction"; status = "active"
-                type = "debit"; description = "rent"; amount = 1250.75; date = 1000L
+                type = "debit"; description = "rent"; amount = 1250.75; date = 1000L; imageNames = listOf("a.jpg", "b.jpg")
             })
         }
         val controller = Robolectric.buildActivity(TestDashboardElementActivity::class.java).setup()
@@ -86,6 +88,15 @@ class EnterprisesFinancesFragmentEditTest {
         assertEquals("1250.75", dialog.findViewById<TextInputLayout>(R.id.tl_amount)!!.editText!!.text.toString())
         assertEquals(1, dialog.findViewById<Spinner>(R.id.spn_type)!!.selectedItemPosition)
 
+        val receipts = dialog.findViewById<LinearLayout>(R.id.receipts)!!
+        assertEquals(2, receipts.childCount)
+        assertEquals(View.GONE, dialog.findViewById<View>(R.id.btn_add_image)!!.visibility)
+        receipts.getChildAt(0).performClick()
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, receipts.childCount)
+        assertEquals(View.VISIBLE, dialog.findViewById<View>(R.id.btn_add_image)!!.visibility)
+
         note.setText("rent for May")
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         waitFor { runBlocking { teamDao.getById("tx1")!!.updated } }
@@ -93,8 +104,20 @@ class EnterprisesFinancesFragmentEditTest {
         val saved = runBlocking { teamDao.getById("tx1")!! }
         assertEquals("rent for May", saved.description)
         assertEquals("debit", saved.type)
+        assertEquals(listOf("b.jpg"), saved.receiptNames())
+        assertEquals(listOf("a.jpg"), saved.removedImageNames)
         assertEquals(1000L, saved.date)
         assertEquals(1250.75, saved.amount, 0.0)
         controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun `only jpeg png and webp are accepted as receipts`() {
+        val types = listOf("image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf", null)
+            .withIndex().associate { (index, type) -> Uri.parse("content://receipts/$index") to type }
+
+        val accepted = EnterprisesFinancesFragment.supportedReceipts(types.keys.toList()) { types[it] }
+
+        assertEquals(types.keys.take(3), accepted)
     }
 }

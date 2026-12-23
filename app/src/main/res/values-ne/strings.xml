@@ -1619,4 +1619,12 @@
     <string name="currency_clear">हटाउनुहोस्</string>
     <string name="edit_transaction">लेखा सम्पादन गर्नुहोस्</string>
     <string name="transaction_updated">लेखा अद्यावधिक गरियो</string>
+    <string name="add_receipt">रसिद थप्नुहोस्</string>
+    <string name="receipt_type_unsupported">रसिदहरू JPEG, PNG वा WebP तस्वीर हुनुपर्छ</string>
+    <string name="receipt_limit">तपाईं %1$d वटासम्म रसिद थप्न सक्नुहुन्छ</string>
+    <string name="receipt_not_downloaded">यो रसिद अझै डाउनलोड भएको छैन</string>
+    <plurals name="receipt_count">
+        <item quantity="one">%d रसिद</item>
+        <item quantity="other">%d रसिदहरू</item>
+    </plurals>
 </resources>

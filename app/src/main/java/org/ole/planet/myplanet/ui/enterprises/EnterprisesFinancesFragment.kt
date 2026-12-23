@@ -9,7 +9,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.DatePicker
-import android.widget.ImageView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -20,7 +19,6 @@ import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
-import com.bumptech.glide.Glide
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.LocalDate
 import java.time.ZoneId
@@ -38,6 +36,7 @@ import org.ole.planet.myplanet.model.MyTeam
 import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.model.Transaction
 import org.ole.planet.myplanet.utils.AmountUtils
+import org.ole.planet.myplanet.utils.ImageViewerUtils
 import org.ole.planet.myplanet.utils.TimeUtils.formatDate
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectLatestWhenStarted
@@ -59,9 +58,9 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
     private var transactions: List<Transaction> = emptyList()
     private var currentStartDate: Long? = null
     private var currentEndDate: Long? = null
-    private lateinit var pickImageLauncher: ActivityResultLauncher<String>
-    private var selectedImageUri: Uri? = null
-    private var dialogImagePreview: ImageView? = null
+    private lateinit var pickReceiptsLauncher: ActivityResultLauncher<Array<String>>
+    private val receipts = mutableListOf<Receipt>()
+    private var receiptDialogBinding: DialogAddTransactionBinding? = null
     private val fromCommunity: Boolean
         get() = arguments?.getBoolean("fromCommunity", false) == true
 
@@ -78,15 +77,7 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentFinanceBinding.inflate(inflater, container, false)
-        pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            if (uri != null) {
-                selectedImageUri = uri
-                dialogImagePreview?.let { preview ->
-                    preview.visibility = View.VISIBLE
-                    Glide.with(this).load(uri).into(preview)
-                }
-            }
-        }
+        pickReceiptsLauncher = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { addReceipts(it) }
         return binding.root
     }
 
@@ -314,7 +305,7 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
                 val capturedTeamId = teamId
                 val parentCode = user?.parentCode
                 val planetCode = user?.planetCode
-                val imageUri = selectedImageUri
+                val imageUris = receipts.mapNotNull { it.uri }
 
                 if (existing == null) {
                     viewModel.createTransaction(
@@ -325,7 +316,7 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
                         date = dateInMillis,
                         parentCode = parentCode,
                         planetCode = planetCode,
-                        imageUris = listOfNotNull(imageUri),
+                        imageUris = imageUris,
                     )
                 } else {
                     viewModel.updateTransaction(
@@ -334,8 +325,8 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
                         note = note,
                         amount = amountValue,
                         date = dateInMillis,
-                        keptImageNames = if (imageUri == null) existing.imageNames else existing.imageNames.drop(1),
-                        imageUris = listOfNotNull(imageUri),
+                        keptImageNames = receipts.mapNotNull { it.savedName },
+                        imageUris = imageUris,
                     )
                 }
                 dialog.dismiss()
@@ -348,15 +339,16 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
         addTransactionBinding.spnType.adapter = ArrayAdapter.createFromResource(
             requireContext(), R.array.transaction_type, R.layout.spinner_text
         ).also { it.setDropDownViewResource(R.layout.spinner_text) }
-        selectedImageUri = null
+        receipts.clear()
         date = Calendar.getInstance().also { initial ->
             existing?.date?.let { initial.timeInMillis = it }
             addTransactionBinding.tvSelectDate.text = formatDate(initial.timeInMillis)
         }
-        dialogImagePreview = addTransactionBinding.imagePreview
+        receiptDialogBinding = addTransactionBinding
         existing?.let { prefillTransaction(it) }
+        showReceipts()
         addTransactionBinding.btnAddImage.setOnClickListener {
-            pickImageLauncher.launch("image/*")
+            pickReceiptsLauncher.launch(RECEIPT_MIME_TYPES)
         }
         addTransactionBinding.tvSelectDate.setOnClickListener {
             val d = date ?: Calendar.getInstance()
@@ -369,12 +361,45 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
         addTransactionBinding.spnType.setSelection(if (transaction.type.equals("debit", ignoreCase = true)) 1 else 0)
         addTransactionBinding.tlNote.editText?.setText(transaction.description.orEmpty())
         addTransactionBinding.tlAmount.editText?.setText(AmountUtils.toPlainString(transaction.amount))
-        val existingImage = MyTeam.getAttachmentFile(requireContext(), transaction.id, transaction.imageNames.firstOrNull())
-        if (existingImage?.exists() == true) {
-            addTransactionBinding.imagePreview.visibility = View.VISIBLE
-            Glide.with(this).load(existingImage).into(addTransactionBinding.imagePreview)
-            addTransactionBinding.btnAddImage.setText(R.string.change_image)
+        transaction.imageNames.forEach { name ->
+            val path = MyTeam.getAttachmentFile(requireContext(), transaction.id, name)?.absolutePath.orEmpty()
+            receipts.add(Receipt(path, savedName = name))
         }
+    }
+
+    private fun addReceipts(picked: List<Uri>) {
+        if (receiptDialogBinding == null || picked.isEmpty()) return
+        val supported = supportedReceipts(picked) { requireContext().contentResolver.getType(it) }
+        val accepted = supported.take((MyTeam.MAX_RECEIPTS - receipts.size).coerceAtLeast(0))
+        if (supported.size < picked.size) {
+            Utilities.toast(activity, getString(R.string.receipt_type_unsupported))
+        } else if (accepted.size < supported.size) {
+            Utilities.toast(activity, getString(R.string.receipt_limit, MyTeam.MAX_RECEIPTS))
+        }
+        accepted.forEach { receipts.add(Receipt("$it", uri = it)) }
+        showReceipts()
+    }
+
+    private fun showReceipts() {
+        val dialogBinding = receiptDialogBinding ?: return
+        val size = (96 * resources.displayMetrics.density).toInt()
+        dialogBinding.receipts.removeAllViews()
+        receipts.forEach { receipt ->
+            dialogBinding.receipts.addView(ImageViewerUtils.createThumbnail(requireActivity(), receipt.path, size) { showReceiptOptions(receipt) })
+        }
+        dialogBinding.btnAddImage.visibility = if (receipts.size < MyTeam.MAX_RECEIPTS) View.VISIBLE else View.GONE
+    }
+
+    private fun showReceiptOptions(receipt: Receipt) {
+        AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme)
+            .setTitle(R.string.finance_image)
+            .setPositiveButton(R.string.view) { _, _ -> ImageViewerUtils.showZoomableImage(requireActivity(), receipt.path) }
+            .setNegativeButton(R.string.remove) { _, _ ->
+                receipts.remove(receipt)
+                showReceipts()
+            }
+            .setNeutralButton(R.string.cancel, null)
+            .show()
     }
 
     private fun updatedFinanceList(results: List<Transaction>) {
@@ -411,6 +436,7 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
     override fun onDestroyView() {
         resetFilterAndSort()
         transactions = emptyList()
+        receiptDialogBinding = null
         _binding = null
         super.onDestroyView()
     }
@@ -427,6 +453,8 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
             endDate = endDate
         )
     }
+
+    private data class Receipt(val path: String, val savedName: String? = null, val uri: Uri? = null)
 
     private data class HeaderState(
         var fromDate: String = "",
@@ -459,6 +487,11 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
     }
 
     companion object {
+        internal val RECEIPT_MIME_TYPES = arrayOf("image/jpeg", "image/png", "image/webp")
+
+        @VisibleForTesting
+        internal fun supportedReceipts(picked: List<Uri>, typeOf: (Uri) -> String?): List<Uri> = picked.filter { typeOf(it) in RECEIPT_MIME_TYPES }
+
         private const val TAG = "EnterprisesFinancesFragment"
 
         @VisibleForTesting
