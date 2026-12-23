@@ -435,16 +435,16 @@ class ResourcesRepositoryImplTest {
     }
 
     @Test
-    fun `getResourceListModels fetches public-not-user items when not my course lib`() = runTest {
-        val lib1 = MyLibrary().apply { id = "1"; resourceId = "r1"; title = "Match" }
-        coEvery { myLibraryDao.getPublicNotUserPattern(any()) } returns listOf(lib1)
+    fun `getResourceListModels includes the user's own items when not my course lib`() = runTest {
+        val lib1 = MyLibrary().apply { id = "1"; resourceId = "r1"; title = "Match"; userId = listOf("model123") }
+        coEvery { myLibraryDao.getPublic() } returns listOf(lib1)
         coEvery { tagsRepository.getTagsForResources(any()) } returns emptyMap()
 
         val result = repository.getResourceListModels(false, "model123")
 
         assertEquals(1, result.size)
         assertEquals("Match", result[0].library.title)
-        coVerify { myLibraryDao.getPublicNotUserPattern(any()) }
+        coVerify { myLibraryDao.getPublic() }
     }
 
     @Test
@@ -472,6 +472,28 @@ class ResourcesRepositoryImplTest {
 
         val capturedQuery = querySlot.captured
         assertTrue(capturedQuery.sql.contains("titleNormal LIKE ? ESCAPE '\\'"))
+    }
+
+    @Test
+    fun `search in the public library keeps the user's own items`() = runTest {
+        val ownLib = MyLibrary().apply { title = "Apple"; titleNormal = "apple"; userId = listOf("u1") }
+        val querySlot = slot<androidx.sqlite.db.SupportSQLiteQuery>()
+        coEvery { myLibraryDao.filterByTitleNormal(capture(querySlot)) } returns listOf(ownLib)
+
+        val result = repository.search("Apple", false, "u1")
+
+        assertEquals(listOf(ownLib), result)
+        assertTrue(!querySlot.captured.sql.contains("userId"))
+    }
+
+    @Test
+    fun `search with empty query in the public library keeps the user's own items`() = runTest {
+        val ownLib = MyLibrary().apply { title = "Mine"; userId = listOf("u1") }
+        coEvery { myLibraryDao.getPublic() } returns listOf(ownLib)
+
+        val result = repository.search("", false, "u1")
+
+        assertEquals(listOf(ownLib), result)
     }
 
     @Test

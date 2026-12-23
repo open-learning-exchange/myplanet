@@ -303,7 +303,12 @@ class TeamFragment : BaseBindingFragment<FragmentTeamBinding>(FragmentTeamBindin
             is TeamActionResult.Success -> {
                 binding.etSearch.visibility = View.VISIBLE
                 binding.tableTitle.visibility = View.VISIBLE
-                Utilities.toast(activity, getString(R.string.team_created))
+                val successMessage = if (type == "enterprise") {
+                    getString(R.string.enterprise_updated)
+                } else {
+                    getString(R.string.team_updated)
+                }
+                Utilities.toast(activity, successMessage)
                 viewModel.loadTeams(fromDashboard, type, user?.id)
                 dialog.dismiss()
             }
