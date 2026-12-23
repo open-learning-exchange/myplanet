@@ -1307,6 +1307,8 @@
     <string name="app_theme">App Theme</string>
     <string name="team_surveys">Team surveys</string>
     <string name="enterprise_created">Enterprise created</string>
+    <string name="enterprise_updated">Enterprise updated</string>
+    <string name="team_updated">Team updated</string>
     <string name="image_already_added">This image has already been added</string>
     <string name="voice_image_gif_too_large">GIFs larger than 2 MB can\'t be attached</string>
     <string name="voice_image_unreadable">This image couldn\'t be read</string>

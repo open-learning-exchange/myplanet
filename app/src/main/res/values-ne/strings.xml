@@ -1283,6 +1283,8 @@
     <string name="app_theme">एप थिम</string>
     <string name="team_surveys">टोली सर्वेक्षणहरू</string>
     <string name="enterprise_created">उद्यम सिर्जना गरियो</string>
+    <string name="enterprise_updated">उद्यम अद्यावधिक गरियो</string>
+    <string name="team_updated">टोली अद्यावधिक गरियो</string>
     <string name="image_already_added">यो तस्बिर पहिले नै थपिएको छ</string>
     <string name="voice_image_gif_too_large">२ MB भन्दा ठूला GIF संलग्न गर्न सकिँदैन</string>
     <string name="voice_image_unreadable">यो तस्बिर पढ्न सकिएन</string>
