@@ -5,6 +5,7 @@ import android.os.Looper
 import android.view.View
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.fragment.app.Fragment
 import androidx.viewpager2.widget.ViewPager2
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -17,6 +18,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -129,6 +131,24 @@ class TakeCourseFragmentStepLockTest {
     }
 
     @Test
+    fun rotation_whileInExam_returnsToTheStepThatOpenedIt() {
+        val fragment = launchFragment(blockingStepIndex = -1, savedProgress = 1)
+        clickNext(fragment)
+        assertEquals(2, viewPager(fragment).currentItem)
+
+        val activity = fragment.requireActivity() as TestDashboardElementActivity
+        activity.openCallFragment(Fragment(), "exam")
+        activity.supportFragmentManager.executePendingTransactions()
+        idle()
+        assertNull(fragment.view)
+        val savedState = activity.supportFragmentManager.saveFragmentInstanceState(fragment)
+
+        val restored = launchFragment(blockingStepIndex = -1, savedProgress = 1, savedState = savedState)
+
+        assertEquals(2, viewPager(restored).currentItem)
+    }
+
+    @Test
     fun rotation_stillStopsAtTheStepThatMustBePassed() {
         val fragment = launchFragment(blockingStepIndex = -1, savedProgress = 3)
         assertEquals(3, viewPager(fragment).currentItem)
@@ -203,7 +223,7 @@ class TakeCourseFragmentStepLockTest {
     private fun launchFragment(
         blockingStepIndex: Int,
         savedProgress: Int,
-        savedState: androidx.fragment.app.Fragment.SavedState? = null,
+        savedState: Fragment.SavedState? = null,
         courseId: String = COURSE_ID,
         courseSteps: List<CourseStep> = steps
     ): TakeCourseFragment {

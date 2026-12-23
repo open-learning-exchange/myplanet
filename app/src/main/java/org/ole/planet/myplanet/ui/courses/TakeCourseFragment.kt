@@ -73,7 +73,7 @@ class TakeCourseFragment : BaseBindingFragment<FragmentTakeCourseBinding>(Fragme
         val current = when {
             restoredPosition >= 0 -> restoredPosition
             _binding != null && this::steps.isInitialized -> binding.viewPager2.currentItem
-            else -> -1
+            else -> lastPositionBeforeExam
         }
         if (current >= 0) outState.putInt(KEY_POSITION, current)
     }
