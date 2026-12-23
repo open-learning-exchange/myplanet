@@ -461,7 +461,7 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
             val firstName = binding.firstName.text.toString()
             val lastName = binding.lastName.text.toString()
             val middleName = binding.middleName.text.toString()
-            val email = binding.email.text.toString()
+            val email = binding.email.text.toString().trim()
             val phoneNumber = binding.phoneNumber.text.toString()
             val dob = date ?: model?.dob
 
@@ -491,6 +491,10 @@ class UserProfileFragment : BaseBindingFragment<FragmentUserProfileBinding>(Frag
             }
             TextUtils.isEmpty(binding.email.text.toString().trim()) -> {
                 binding.email.error = getString(R.string.compulsory_email)
+                false
+            }
+            !Utilities.isValidEmail(binding.email.text.toString().trim()) -> {
+                binding.email.error = getString(R.string.invalid_email)
                 false
             }
             TextUtils.isEmpty(binding.phoneNumber.text.toString().trim()) -> {
