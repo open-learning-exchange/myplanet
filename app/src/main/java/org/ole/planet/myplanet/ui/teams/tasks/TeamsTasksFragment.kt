@@ -35,7 +35,7 @@ import org.ole.planet.myplanet.model.UserEntity
 import org.ole.planet.myplanet.model.effectiveStatus
 import org.ole.planet.myplanet.ui.teams.TeamViewModel
 import org.ole.planet.myplanet.ui.user.UserArrayAdapter
-import org.ole.planet.myplanet.utils.TimeUtils.formatDate
+import org.ole.planet.myplanet.utils.TimeUtils
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectLatestWhenStarted
 import org.ole.planet.myplanet.utils.collectWhenStarted
@@ -105,7 +105,7 @@ class TeamsTasksFragment : BaseTeamFragment(), OnTaskCompletedListener {
             alertTaskBinding.etTask.setText(t.title)
             alertTaskBinding.etDescription.setText(t.description)
             teamsTasksViewModel.setDeadline(t.deadline)
-            datePicker?.text = formatDate(t.deadline)
+            datePicker?.text = TimeUtils.getFormattedDateWithTime(t.deadline)
 
             if (!t.assignee.isNullOrBlank()) {
                 val assignee = t.assignee.orEmpty()

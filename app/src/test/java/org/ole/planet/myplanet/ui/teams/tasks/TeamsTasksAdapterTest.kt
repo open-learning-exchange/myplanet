@@ -12,6 +12,7 @@ import org.ole.planet.myplanet.R
 import org.ole.planet.myplanet.model.TeamTask
 import org.ole.planet.myplanet.utils.TestTimeProvider
 import org.ole.planet.myplanet.utils.TimeUtils.formatDate
+import org.ole.planet.myplanet.utils.TimeUtils.getFormattedDateWithTime
 
 @RunWith(AndroidJUnit4::class)
 class TeamsTasksAdapterTest {
@@ -45,7 +46,7 @@ class TeamsTasksAdapterTest {
             completed = true
         }
 
-        val expected = context.getString(R.string.deadline_colon, formatDate(deadline)) +
+        val expected = context.getString(R.string.deadline_colon, getFormattedDateWithTime(deadline)) +
             context.getString(R.string.completed_colon, formatDate(completedTime))
         assertEquals(expected, bindDeadlineText(task))
     }
@@ -63,7 +64,7 @@ class TeamsTasksAdapterTest {
         }
 
         assertEquals(
-            "Deadline: ${formatDate(deadline)}\nCompleted: ${formatDate(completedTime)}",
+            "Deadline: ${getFormattedDateWithTime(deadline)}\nCompleted: ${formatDate(completedTime)}",
             bindDeadlineText(task)
         )
     }
@@ -79,7 +80,7 @@ class TeamsTasksAdapterTest {
             completed = true
         }
 
-        assertEquals(context.getString(R.string.deadline_colon, formatDate(deadline)), bindDeadlineText(task))
+        assertEquals(context.getString(R.string.deadline_colon, getFormattedDateWithTime(deadline)), bindDeadlineText(task))
     }
 
     @Test
@@ -87,7 +88,7 @@ class TeamsTasksAdapterTest {
         val deadline = timeProvider.currentTime - 60_000L
         val task = TeamTask().apply { id = "t1"; title = "Task"; this.deadline = deadline }
 
-        assertEquals(context.getString(R.string.deadline_overdue, formatDate(deadline)), bindDeadlineText(task))
+        assertEquals(context.getString(R.string.deadline_overdue, getFormattedDateWithTime(deadline)), bindDeadlineText(task))
     }
 
     @Test
@@ -95,7 +96,7 @@ class TeamsTasksAdapterTest {
         val deadline = timeProvider.currentTime + 60_000L
         val task = TeamTask().apply { id = "t1"; title = "Task"; this.deadline = deadline }
 
-        assertEquals(context.getString(R.string.deadline_colon, formatDate(deadline)), bindDeadlineText(task))
+        assertEquals(context.getString(R.string.deadline_colon, getFormattedDateWithTime(deadline)), bindDeadlineText(task))
     }
 
     @Test
@@ -106,7 +107,7 @@ class TeamsTasksAdapterTest {
             completed = true; completedTime = 0
         }
 
-        assertEquals(context.getString(R.string.deadline_colon, formatDate(deadline)), bindDeadlineText(task))
+        assertEquals(context.getString(R.string.deadline_colon, getFormattedDateWithTime(deadline)), bindDeadlineText(task))
     }
 
     @Test

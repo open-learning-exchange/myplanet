@@ -12,6 +12,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.ole.planet.myplanet.model.Meetup
+import org.ole.planet.myplanet.utils.TimeUtils
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
@@ -166,9 +167,9 @@ class EventsAdapterTest {
         val parent = LinearLayout(context)
         fun bound(position: Int) = adapter.onCreateViewHolder(parent, 0).also { adapter.onBindViewHolder(it, position) }.binding
 
-        assertEquals("09:00 - 16:42", bound(0).tvTime.text.toString())
+        assertEquals(TimeUtils.formatTimeRange("09:00", "16:42"), bound(0).tvTime.text.toString())
         assertTrue(bound(0).ltTime.isVisible)
-        assertEquals("16:42", bound(1).tvTime.text.toString())
+        assertEquals(TimeUtils.formatTimeRange("16:42", null), bound(1).tvTime.text.toString())
         assertTrue(bound(1).ltTime.isVisible)
         assertFalse(bound(2).ltTime.isVisible)
     }

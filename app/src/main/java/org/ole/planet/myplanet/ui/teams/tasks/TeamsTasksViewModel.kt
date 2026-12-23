@@ -141,7 +141,9 @@ class TeamsTasksViewModel @Inject constructor(
     }
 
     suspend fun fetchAssigneeNames(assigneesToFetch: Collection<String>): Map<String, String> {
-        return userRepository.getUsersByIds(assigneesToFetch.toList()).mapNotNull { user -> user.name?.let { user.id to it } }.toMap()
+        return userRepository.getUsersByIds(assigneesToFetch.toList()).mapNotNull { user ->
+            user.getFullName().ifBlank { user.name.orEmpty() }.takeIf { it.isNotBlank() }?.let { user.id to it }
+        }.toMap()
     }
 
     companion object {

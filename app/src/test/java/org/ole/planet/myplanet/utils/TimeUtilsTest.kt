@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.Period
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -366,5 +367,30 @@ class TimeUtilsTest {
 
         assertEquals(expected, TimeUtils.parseDate(TimeUtils.formatDate(expected)))
         assertEquals(expected, TimeUtils.parseDate("Wed 25, November 2026"))
+    }
+
+    private fun shortTime(hour: Int, minute: Int, locale: Locale = Locale.US): String =
+        LocalTime.of(hour, minute).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+
+    @Test
+    fun formatTimeOfDay_usesLocaleShortTimeStyle() {
+        assertEquals(shortTime(16, 42), TimeUtils.formatTimeOfDay("16:42"))
+        Locale.setDefault(Locale.GERMANY)
+        assertEquals("16:42", TimeUtils.formatTimeOfDay("16:42"))
+    }
+
+    @Test
+    fun formatTimeOfDay_passesThroughBlankAndUnparsableValues() {
+        assertEquals("", TimeUtils.formatTimeOfDay(null))
+        assertEquals("", TimeUtils.formatTimeOfDay("  "))
+        assertEquals("soon", TimeUtils.formatTimeOfDay("soon"))
+    }
+
+    @Test
+    fun formatTimeRange_dropsMissingEnds() {
+        assertEquals("${shortTime(9, 0)} - ${shortTime(16, 42)}", TimeUtils.formatTimeRange("09:00", "16:42"))
+        assertEquals(shortTime(16, 42), TimeUtils.formatTimeRange("16:42", ""))
+        assertEquals(shortTime(16, 42), TimeUtils.formatTimeRange(null, "16:42"))
+        assertEquals("", TimeUtils.formatTimeRange(null, null))
     }
 }
