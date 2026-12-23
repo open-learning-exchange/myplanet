@@ -712,6 +712,7 @@ class CoursesRepositoryImpl @Inject constructor(
                     description = stepDescription,
                     noOfResources = GsonUtils.getJsonArray("resources", stepJson).size(),
                     passingRequired = GsonUtils.getBoolean("passingRequired", stepJson),
+                    stepIndex = i,
                 )
             )
             collectRoomExam(stepJson, "exam", courseId, stepId, parsedExams, parsedQuestions)
