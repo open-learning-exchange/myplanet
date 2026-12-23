@@ -424,12 +424,12 @@ class TransactionSyncManager @Inject constructor(
             val jsonDoc = getJsonObject("doc", j.asJsonObject)
             val docId = getString("_id", jsonDoc)
             if (docId.startsWith("_design")) continue
-            val attachmentName = MyTeam
-                .getFirstAttachmentName(jsonDoc) ?: continue
-            val destFile = MyTeam
-                .getAttachmentFile(context, docId, attachmentName) ?: continue
-            if (!destFile.exists()) {
-                launch { semaphore.withPermit { downloadTeamAttachment(docId, attachmentName, destFile) } }
+            val limit = if (getString("docType", jsonDoc) == "transaction") MyTeam.MAX_RECEIPTS else 1
+            for (attachmentName in MyTeam.getAttachmentNames(jsonDoc).take(limit)) {
+                val destFile = MyTeam.getAttachmentFile(context, docId, attachmentName) ?: continue
+                if (!destFile.exists()) {
+                    launch { semaphore.withPermit { downloadTeamAttachment(docId, attachmentName, destFile) } }
+                }
             }
         }
     }

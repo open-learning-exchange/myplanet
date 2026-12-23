@@ -22,7 +22,6 @@ import org.ole.planet.myplanet.di.ApplicationScope
 import org.ole.planet.myplanet.model.Transaction
 import org.ole.planet.myplanet.repository.TeamsFinancesRepository
 import org.ole.planet.myplanet.utils.AttachmentReader
-import org.ole.planet.myplanet.utils.UriAttachment
 
 data class FinanceSummaryUiState(
     val debit: Double = 0.0,
@@ -118,17 +117,10 @@ class EnterprisesFinancesViewModel @Inject constructor(
         date: Long,
         parentCode: String?,
         planetCode: String?,
-        imageUri: Uri? = null,
-        imageName: String? = null,
-        imageData: ByteArray? = null
+        imageUris: List<Uri> = emptyList()
     ) {
         appScope.launch {
             try {
-                val (resolvedName, resolvedData) = if (imageUri != null) {
-                    attachmentReader.read(imageUri)
-                } else {
-                    UriAttachment(imageName, imageData)
-                }
                 val result = teamsRepository.createTransaction(
                     teamId = teamId,
                     type = type,
@@ -137,8 +129,7 @@ class EnterprisesFinancesViewModel @Inject constructor(
                     date = date,
                     parentCode = parentCode,
                     planetCode = planetCode,
-                    imageName = resolvedName,
-                    imageData = resolvedData
+                    images = imageUris.map { attachmentReader.read(it) }
                 )
                 _transactionCreated.emit(result)
             } catch (e: Exception) {
@@ -147,18 +138,17 @@ class EnterprisesFinancesViewModel @Inject constructor(
         }
     }
 
-    fun updateTransaction(transactionId: String, type: String, note: String, amount: Double, date: Long, imageUri: Uri? = null) {
+    fun updateTransaction(transactionId: String, type: String, note: String, amount: Double, date: Long, keptImageNames: List<String>, imageUris: List<Uri> = emptyList()) {
         appScope.launch {
             try {
-                val image = attachmentReader.read(imageUri)
                 val result = teamsRepository.updateTransaction(
                     transactionId = transactionId,
                     type = type,
                     note = note,
                     amount = amount,
                     date = date,
-                    imageName = image.name,
-                    imageData = image.bytes
+                    keptImageNames = keptImageNames,
+                    newImages = imageUris.map { attachmentReader.read(it) }
                 )
                 _transactionUpdated.emit(result)
             } catch (e: Exception) {

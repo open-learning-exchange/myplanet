@@ -42,6 +42,7 @@ class TeamsUploader @Inject constructor(
             teamsToUpload.processInBatches { teams ->
                 val deletedIds = mutableListOf<String>()
                 val uploadedTeams = mutableMapOf<String, String>()
+                val incompleteTeams = mutableMapOf<String, String>()
 
                 val payloads = teams.mapNotNull { team -> buildPayload(team)?.let { team to it } }.toMap()
                 val batch = payloads.keys.toList()
@@ -54,10 +55,18 @@ class TeamsUploader @Inject constructor(
                             if (teamData.isDeletePending) {
                                 deletedIds.add(id)
                             } else {
-                                if (!teamData.imageName.isNullOrEmpty() && rev.isNotEmpty()) {
+                                var isComplete = true
+                                if (isTransaction(teamData)) {
+                                    for (name in pendingReceipts(teamData, payloads.getValue(teamData))) {
+                                        val newRev = uploadTeamImageAttachment(id, rev, name)
+                                        if (newRev == rev) isComplete = false
+                                        rev = newRev
+                                    }
+                                } else if (!teamData.imageName.isNullOrEmpty() && rev.isNotEmpty()) {
                                     rev = uploadTeamImageAttachment(id, rev, teamData.imageName)
                                 }
-                                uploadedTeams[teamData.teamId ?: id] = rev
+                                val target = if (isComplete) uploadedTeams else incompleteTeams
+                                target[teamData.teamId ?: id] = rev
                             }
                         }
                         is BulkDocsUploader.Outcome.Rejected -> {
@@ -75,6 +84,9 @@ class TeamsUploader @Inject constructor(
                 }
                 if (uploadedTeams.isNotEmpty()) {
                     teamsSyncRepository.get().markTeamsUploaded(uploadedTeams)
+                }
+                if (incompleteTeams.isNotEmpty()) {
+                    teamsSyncRepository.get().saveTeamRevisions(incompleteTeams)
                 }
             }
         }
@@ -106,18 +118,24 @@ class TeamsUploader @Inject constructor(
         )
     }
 
+    private fun isTransaction(teamData: TeamUploadData) = getString("docType", teamData.serialized) == "transaction"
+
+    private fun pendingReceipts(teamData: TeamUploadData, payload: JsonObject): List<String> {
+        val onServer = MyTeam.getAttachmentNames(payload)
+        return teamData.imageNames.filter { it !in onServer && MyTeam.getAttachmentFile(context, teamData.teamId, it)?.exists() == true }
+    }
+
     private suspend fun buildPayload(teamData: TeamUploadData): JsonObject? {
+        if (!isTransaction(teamData)) return withAttachmentStub(teamData)
         val serialized = teamData.serialized
-        val isEditedTransaction = getString("docType", serialized) == "transaction" && serialized.has("_rev")
-        if (teamData.isDeletePending || teamData.imageName.isNullOrEmpty() || !isEditedTransaction) return withAttachmentStub(teamData)
+        val hasReceipts = teamData.imageNames.isNotEmpty() || teamData.removedImageNames.isNotEmpty()
+        if (teamData.isDeletePending || !serialized.has("_rev") || !hasReceipts) return serialized
         val serverDoc = fetchServerDoc(getString("_id", serialized)) ?: return null
-        val attachments = serverDoc.getAsJsonObject("_attachments")
-        if (attachments == null || getString("_rev", serverDoc) != getString("_rev", serialized)) return serialized
-        val replacedName = MyTeam.getFirstAttachmentName(serverDoc).takeUnless { attachments.has(teamData.imageName) }
+        if (getString("_rev", serverDoc) != getString("_rev", serialized)) return null
+        val kept = MyTeam.getAttachmentNames(serverDoc) - teamData.removedImageNames.toSet()
+        if (kept.isEmpty()) return serialized
         val stubs = JsonObject()
-        attachments.keySet().filter { it != replacedName }.forEach { name ->
-            stubs.add(name, JsonObject().apply { addProperty("stub", true) })
-        }
+        kept.forEach { name -> stubs.add(name, JsonObject().apply { addProperty("stub", true) }) }
         return serialized.deepCopy().apply { add("_attachments", stubs) }
     }
 

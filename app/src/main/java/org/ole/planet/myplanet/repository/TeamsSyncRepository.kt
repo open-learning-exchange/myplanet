@@ -8,6 +8,7 @@ interface TeamsSyncRepository {
     suspend fun getTeamsForUpload(): List<TeamUploadData>
     suspend fun markTeamUploaded(teamId: String?, rev: String)
     suspend fun markTeamsUploaded(uploadedTeams: Map<String, String>)
+    suspend fun saveTeamRevisions(revisions: Map<String, String>)
     suspend fun deleteLocalTeamRecord(teamId: String?)
     suspend fun deleteLocalTeamRecords(teamIds: List<String>)
     suspend fun syncTeamActivities()

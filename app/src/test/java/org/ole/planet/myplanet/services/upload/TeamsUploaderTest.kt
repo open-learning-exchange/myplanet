@@ -282,54 +282,121 @@ class TeamsUploaderTest {
         coVerify(exactly = 1) { mockRepo.markTeamsUploaded(mapOf("team1" to "3-c")) }
     }
 
-    private fun transaction(imageName: String) = TeamUploadData(
+    private fun transaction(names: List<String>, removed: List<String> = emptyList(), rev: String? = "1-a") = TeamUploadData(
         "tx1",
-        JsonObject().apply { addProperty("_id", "tx1"); addProperty("_rev", "1-a"); addProperty("docType", "transaction") },
+        JsonObject().apply { addProperty("_id", "tx1"); rev?.let { addProperty("_rev", it) }; addProperty("docType", "transaction") },
         false,
-        imageName
+        names.firstOrNull(),
+        names,
+        removed
     )
 
-    private fun stubServerReceipts(vararg names: String) {
+    private fun stubServerReceipts(vararg names: String, rev: String = "1-a") {
         val attachments = JsonObject().apply { names.forEach { add(it, JsonObject().apply { addProperty("stub", true) }) } }
         coEvery { uploadRepository.fetchExistingDoc("http://mock.url/teams/tx1") } returns Response.success(
-            JsonObject().apply { addProperty("_id", "tx1"); addProperty("_rev", "1-a"); add("_attachments", attachments) }
+            JsonObject().apply { addProperty("_id", "tx1"); addProperty("_rev", rev); add("_attachments", attachments) }
         )
     }
 
-    private suspend fun uploadedAttachmentNames(team: TeamUploadData): Set<String> {
+    private fun stubLocalReceipts() {
+        mockkObject(MyTeam)
+        val file = File.createTempFile("receipt", ".jpg").apply { deleteOnExit() }
+        every { MyTeam.getAttachmentFile(context, "tx1", any()) } returns file
+    }
+
+    private suspend fun upload(team: TeamUploadData): Pair<TeamsSyncRepository, JsonObject?> {
         val mockRepo = mockk<TeamsSyncRepository>(relaxed = true)
         every { teamsSyncRepository.get() } returns mockRepo
         coEvery { mockRepo.getTeamsForUpload() } returns listOf(team)
         val body = slot<JsonObject>()
-        coEvery { uploadRepository.postUploadArray(any(), capture(body)) } returns Response.success(JsonArray())
+        coEvery { uploadRepository.postUploadArray(any(), capture(body)) } returns Response.success(JsonArray().apply {
+            add(JsonObject().apply { addProperty("id", "tx1"); addProperty("rev", "2-b") })
+        })
         teamsUploader.uploadTeams()
-        return body.captured.getAsJsonArray("docs")[0].asJsonObject.getAsJsonObject("_attachments").keySet()
+        val doc = if (body.isCaptured) body.captured.getAsJsonArray("docs")[0].asJsonObject else null
+        return mockRepo to doc
     }
 
+    private fun revision(rev: String) = Response.success(JsonObject().apply { addProperty("rev", rev) })
+
     @Test
-    fun `editing a transaction keeps every receipt on the server`() = runTest(testDispatcher) {
+    fun `editing a transaction keeps its receipts without uploading them again`() = runTest(testDispatcher) {
+        stubLocalReceipts()
         stubServerReceipts("a.jpg", "b.jpg")
 
-        assertEquals(setOf("a.jpg", "b.jpg"), uploadedAttachmentNames(transaction("a.jpg")))
+        val (repo, doc) = upload(transaction(listOf("a.jpg", "b.jpg")))
+
+        assertEquals(listOf("a.jpg", "b.jpg"), MyTeam.getAttachmentNames(doc!!))
+        coVerify(exactly = 0) { uploadRepository.uploadResource(any(), any(), any()) }
+        coVerify { repo.markTeamsUploaded(mapOf("tx1" to "2-b")) }
     }
 
     @Test
-    fun `replacing a receipt drops only the one it replaces`() = runTest(testDispatcher) {
+    fun `a receipt the app never knew about survives an edit`() = runTest(testDispatcher) {
+        stubLocalReceipts()
         stubServerReceipts("a.jpg", "b.jpg")
 
-        assertEquals(setOf("b.jpg"), uploadedAttachmentNames(transaction("new.jpg")))
+        val (_, doc) = upload(transaction(listOf("a.jpg")))
+
+        assertEquals(listOf("a.jpg", "b.jpg"), MyTeam.getAttachmentNames(doc!!))
     }
 
     @Test
-    fun `an edited transaction waits when its receipts cannot be read`() = runTest(testDispatcher) {
-        val mockRepo = mockk<TeamsSyncRepository>(relaxed = true)
-        every { teamsSyncRepository.get() } returns mockRepo
-        coEvery { mockRepo.getTeamsForUpload() } returns listOf(transaction("a.jpg"))
+    fun `only the removed receipt is dropped and the new one is uploaded`() = runTest(testDispatcher) {
+        stubLocalReceipts()
+        stubServerReceipts("a.jpg", "b.jpg")
+        coEvery { uploadRepository.uploadResource(any(), any(), any()) } returns revision("3-c")
+
+        val (repo, doc) = upload(transaction(listOf("b.jpg", "new.jpg"), removed = listOf("a.jpg")))
+
+        assertEquals(listOf("b.jpg"), MyTeam.getAttachmentNames(doc!!))
+        coVerify(exactly = 1) { uploadRepository.uploadResource(any(), any(), any()) }
+        coVerify { uploadRepository.uploadResource(any(), "http://mock.url/teams/tx1/new.jpg", any()) }
+        coVerify { repo.markTeamsUploaded(mapOf("tx1" to "3-c")) }
+    }
+
+    @Test
+    fun `removing the last receipt sends no attachments`() = runTest(testDispatcher) {
+        stubLocalReceipts()
+        stubServerReceipts("a.jpg")
+
+        val (_, doc) = upload(transaction(emptyList(), removed = listOf("a.jpg")))
+
+        assertFalse(doc!!.has("_attachments"))
+    }
+
+    @Test
+    fun `a new transaction uploads both receipts on successive revisions`() = runTest(testDispatcher) {
+        stubLocalReceipts()
+        coEvery { uploadRepository.uploadResource(any(), "http://mock.url/teams/tx1/a.jpg", any()) } returns revision("3-c")
+        coEvery { uploadRepository.uploadResource(any(), "http://mock.url/teams/tx1/b.jpg", any()) } returns revision("4-d")
+
+        val (repo, _) = upload(transaction(listOf("a.jpg", "b.jpg"), rev = null))
+
+        coVerify { repo.markTeamsUploaded(mapOf("tx1" to "4-d")) }
+        coVerify(exactly = 0) { uploadRepository.fetchExistingDoc(any()) }
+    }
+
+    @Test
+    fun `a failed receipt upload stays pending with the new revision`() = runTest(testDispatcher) {
+        stubLocalReceipts()
+        coEvery { uploadRepository.uploadResource(any(), any(), any()) } throws IOException("offline")
+
+        val (repo, _) = upload(transaction(listOf("a.jpg"), rev = null))
+
+        coVerify(exactly = 0) { repo.markTeamsUploaded(any()) }
+        coVerify { repo.saveTeamRevisions(mapOf("tx1" to "2-b")) }
+    }
+
+    @Test
+    fun `an edit waits when receipts cannot be read or the server moved on`() = runTest(testDispatcher) {
         coEvery { uploadRepository.fetchExistingDoc(any()) } throws IOException("offline")
+        assertEquals(null, upload(transaction(listOf("a.jpg"))).second)
 
-        teamsUploader.uploadTeams()
+        stubServerReceipts("a.jpg", rev = "9-z")
+        val (repo, doc) = upload(transaction(listOf("a.jpg")))
 
-        coVerify(exactly = 0) { uploadRepository.postUploadArray(any(), any()) }
-        coVerify(exactly = 0) { mockRepo.markTeamsUploaded(any()) }
+        assertEquals(null, doc)
+        coVerify(exactly = 0) { repo.markTeamsUploaded(any()) }
     }
 }

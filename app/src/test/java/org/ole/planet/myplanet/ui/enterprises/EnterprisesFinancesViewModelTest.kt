@@ -68,8 +68,6 @@ class EnterprisesFinancesViewModelTest {
         val date = 123456789L
         val parentCode = "parent"
         val planetCode = "planet"
-        val imageName = "image.png"
-        val imageData = byteArrayOf(1, 2, 3)
 
         coEvery {
             teamsRepository.createTransaction(
@@ -79,9 +77,7 @@ class EnterprisesFinancesViewModelTest {
                 amount = amount,
                 date = date,
                 parentCode = parentCode,
-                planetCode = planetCode,
-                imageName = imageName,
-                imageData = imageData
+                planetCode = planetCode
             )
         } returns Result.success(Unit)
 
@@ -97,9 +93,7 @@ class EnterprisesFinancesViewModelTest {
             amount = amount,
             date = date,
             parentCode = parentCode,
-            planetCode = planetCode,
-            imageName = imageName,
-            imageData = imageData
+            planetCode = planetCode
         )
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -135,7 +129,7 @@ class EnterprisesFinancesViewModelTest {
                 date = date,
                 parentCode = null,
                 planetCode = null,
-                imageUri = mockUri
+                imageUris = listOf(mockUri)
             )
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -165,9 +159,7 @@ class EnterprisesFinancesViewModelTest {
                 amount = amount,
                 date = date,
                 parentCode = null,
-                planetCode = null,
-                imageName = null,
-                imageData = null
+                planetCode = null
             )
         } returns Result.failure(error)
 
@@ -183,9 +175,7 @@ class EnterprisesFinancesViewModelTest {
             amount = amount,
             date = date,
             parentCode = null,
-            planetCode = null,
-            imageName = null,
-            imageData = null
+            planetCode = null
         )
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -355,13 +345,13 @@ class EnterprisesFinancesViewModelTest {
 
     @Test
     fun `updateTransaction passes the edit on and emits its result`() = runTest {
-        coEvery { teamsRepository.updateTransaction("tx1", "Debit", "rent", 30.0, 5L, null, null) } returns Result.success(Unit)
+        coEvery { teamsRepository.updateTransaction("tx1", "Debit", "rent", 30.0, 5L, listOf("a.jpg"), emptyList()) } returns Result.success(Unit)
         val results = mutableListOf<Result<Unit>>()
         val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.transactionUpdated.collect { results.add(it) }
         }
 
-        viewModel.updateTransaction("tx1", "Debit", "rent", 30.0, 5L)
+        viewModel.updateTransaction("tx1", "Debit", "rent", 30.0, 5L, listOf("a.jpg"))
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(listOf(Result.success(Unit)), results)

@@ -2,6 +2,7 @@ package org.ole.planet.myplanet.repository
 
 import kotlinx.coroutines.flow.Flow
 import org.ole.planet.myplanet.model.Transaction
+import org.ole.planet.myplanet.utils.UriAttachment
 
 interface TeamsFinancesRepository {
     suspend fun getTeamTransactionsWithBalance(
@@ -10,11 +11,10 @@ interface TeamsFinancesRepository {
     ): Flow<List<Transaction>>
     suspend fun createTransaction(
         teamId: String, type: String, note: String, amount: Double, date: Long,
-        parentCode: String?, planetCode: String?,
-        imageName: String? = null, imageData: ByteArray? = null
+        parentCode: String?, planetCode: String?, images: List<UriAttachment> = emptyList()
     ): Result<Unit>
     suspend fun updateTransaction(
         transactionId: String, type: String, note: String, amount: Double, date: Long,
-        imageName: String? = null, imageData: ByteArray? = null
+        keptImageNames: List<String>, newImages: List<UriAttachment> = emptyList()
     ): Result<Unit>
 }

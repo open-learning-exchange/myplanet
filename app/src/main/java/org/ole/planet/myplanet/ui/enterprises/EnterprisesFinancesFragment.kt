@@ -325,7 +325,7 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
                         date = dateInMillis,
                         parentCode = parentCode,
                         planetCode = planetCode,
-                        imageUri = imageUri,
+                        imageUris = listOfNotNull(imageUri),
                     )
                 } else {
                     viewModel.updateTransaction(
@@ -334,7 +334,8 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
                         note = note,
                         amount = amountValue,
                         date = dateInMillis,
-                        imageUri = imageUri,
+                        keptImageNames = if (imageUri == null) existing.imageNames else existing.imageNames.drop(1),
+                        imageUris = listOfNotNull(imageUri),
                     )
                 }
                 dialog.dismiss()
@@ -368,7 +369,7 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
         addTransactionBinding.spnType.setSelection(if (transaction.type.equals("debit", ignoreCase = true)) 1 else 0)
         addTransactionBinding.tlNote.editText?.setText(transaction.description.orEmpty())
         addTransactionBinding.tlAmount.editText?.setText(AmountUtils.toPlainString(transaction.amount))
-        val existingImage = MyTeam.getAttachmentFile(requireContext(), transaction.id, transaction.imageName)
+        val existingImage = MyTeam.getAttachmentFile(requireContext(), transaction.id, transaction.imageNames.firstOrNull())
         if (existingImage?.exists() == true) {
             addTransactionBinding.imagePreview.visibility = View.VISIBLE
             Glide.with(this).load(existingImage).into(addTransactionBinding.imagePreview)

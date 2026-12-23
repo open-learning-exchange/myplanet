@@ -7,5 +7,5 @@ data class Transaction(
     val type: String?,
     val amount: Double,
     val balance: Double,
-    val imageName: String? = null
+    val imageNames: List<String> = emptyList()
 )

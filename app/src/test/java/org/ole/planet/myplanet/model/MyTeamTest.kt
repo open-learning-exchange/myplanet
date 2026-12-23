@@ -93,4 +93,18 @@ class MyTeamTest {
 
         assertEquals("picked.jpg", team.imageName)
     }
+
+    @Test
+    fun populate_readsEveryReceiptAndClearsThoseGoneFromTheServer() {
+        val transaction = MyTeam().apply { _id = "x1"; docType = "transaction" }
+
+        MyTeam.populateTeamFields(
+            JsonParser.parseString("""{"_id":"x1","docType":"transaction","_attachments":{"a.png":{"stub":true},"b.webp":{"stub":true}}}""").asJsonObject,
+            transaction
+        )
+        assertEquals(listOf("a.png", "b.webp"), transaction.receiptNames())
+
+        MyTeam.populateTeamFields(JsonParser.parseString("""{"_id":"x1","docType":"transaction"}""").asJsonObject, transaction)
+        assertEquals(emptyList<String>(), transaction.receiptNames())
+    }
 }

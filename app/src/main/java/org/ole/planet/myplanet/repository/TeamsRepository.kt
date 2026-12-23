@@ -37,7 +37,9 @@ data class TeamUploadData(
     val teamId: String?,
     val serialized: JsonObject,
     val isDeletePending: Boolean = false,
-    val imageName: String? = null
+    val imageName: String? = null,
+    val imageNames: List<String> = emptyList(),
+    val removedImageNames: List<String> = emptyList()
 )
 
 interface TeamsRepository : TeamsFinancesRepository, TeamsMembersRepository, TeamsNotificationsRepository, TeamsShareRepository {

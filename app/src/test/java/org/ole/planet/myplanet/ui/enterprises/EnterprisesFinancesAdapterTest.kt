@@ -54,7 +54,7 @@ class EnterprisesFinancesAdapterTest {
             type = "debit",
             amount = 100.0,
             balance = 500.0,
-            imageName = "missing.jpg"
+            imageNames = listOf("missing.jpg")
         )
 
         adapter.submitList(listOf(transaction)) {
@@ -80,7 +80,7 @@ class EnterprisesFinancesAdapterTest {
             type = "debit",
             amount = 100.0,
             balance = 500.0,
-            imageName = "receipt.jpg"
+            imageNames = listOf("receipt.jpg")
         )
 
         adapter.submitList(listOf(transaction)) {
@@ -119,7 +119,7 @@ class EnterprisesFinancesAdapterTest {
             type = "debit",
             amount = 100.0,
             balance = 500.0,
-            imageName = "receipt.jpg"
+            imageNames = listOf("receipt.jpg")
         )
 
         adapter.submitList(listOf(transaction)) {

@@ -11,6 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.ole.planet.myplanet.model.CourseStep
 import org.ole.planet.myplanet.model.MyLibrary
+import org.ole.planet.myplanet.model.MyTeam
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -28,7 +29,7 @@ class AppDatabaseMigrationTest {
     }
 
     private fun build() = Room.databaseBuilder(context, AppDatabase::class.java, dbName)
-        .addMigrations(AppDatabase.MIGRATION_20_21, AppDatabase.MIGRATION_21_22)
+        .addMigrations(AppDatabase.MIGRATION_20_21, AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23)
         .fallbackToDestructiveMigration(true)
         .allowMainThreadQueries()
         .build()
@@ -36,7 +37,13 @@ class AppDatabaseMigrationTest {
     @Test
     fun `in-place migrations chain up to the current database version`() {
         assertEquals(AppDatabase.MIGRATION_21_22.startVersion, AppDatabase.MIGRATION_20_21.endVersion)
-        assertEquals(AppDatabase.VERSION, AppDatabase.MIGRATION_21_22.endVersion)
+        assertEquals(AppDatabase.MIGRATION_22_23.startVersion, AppDatabase.MIGRATION_21_22.endVersion)
+        assertEquals(AppDatabase.VERSION, AppDatabase.MIGRATION_22_23.endVersion)
+    }
+
+    private fun revertReceipts(raw: SQLiteDatabase) {
+        raw.execSQL("ALTER TABLE `teams` DROP COLUMN `imageNames`")
+        raw.execSQL("ALTER TABLE `teams` DROP COLUMN `removedImageNames`")
     }
 
     private fun revertCourseSteps(raw: SQLiteDatabase) {
@@ -61,6 +68,7 @@ class AppDatabaseMigrationTest {
         }
         SQLiteDatabase.openDatabase(context.getDatabasePath(dbName).path, null, SQLiteDatabase.OPEN_READWRITE).use { raw ->
             revertCourseSteps(raw)
+            revertReceipts(raw)
             raw.version = 21
         }
 
@@ -84,6 +92,7 @@ class AppDatabaseMigrationTest {
                 raw.execSQL("DROP INDEX `index_my_library_$it`")
             }
             revertCourseSteps(raw)
+            revertReceipts(raw)
             raw.version = 20
         }
 
@@ -100,5 +109,25 @@ class AppDatabaseMigrationTest {
             "index_my_library_stepId",
             "index_my_library_resourceLocalAddress"
         )))
+    }
+
+    @Test
+    fun `upgrading from 22 keeps unsynced transactions and their receipt`() = runBlocking {
+        build().apply {
+            teamDao().upsert(MyTeam().apply { _id = "tx"; docType = "transaction"; amount = 12.5; imageName = "a.jpg"; updated = true })
+            close()
+        }
+        SQLiteDatabase.openDatabase(context.getDatabasePath(dbName).path, null, SQLiteDatabase.OPEN_READWRITE).use { raw ->
+            revertReceipts(raw)
+            raw.version = 22
+        }
+
+        val db = build()
+        val row = db.teamDao().getById("tx")
+        db.close()
+
+        assertEquals(12.5, row!!.amount, 0.0)
+        assertTrue(row.updated)
+        assertEquals(listOf("a.jpg"), row.receiptNames())
     }
 }

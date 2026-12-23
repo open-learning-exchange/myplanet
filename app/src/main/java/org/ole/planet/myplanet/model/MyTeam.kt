@@ -60,22 +60,27 @@ open class MyTeam(
     var updatedDate: Long = 0,
     var imageName: String? = null,
     var customVoiceLabels: List<TeamVoiceLabel>? = null,
-    var icon: String? = null
+    var icon: String? = null,
+    var imageNames: List<String>? = null,
+    var removedImageNames: List<String>? = null
 ) {
     @get:androidx.room.Ignore
     var id: String
         get() = _id
         set(value) { _id = value }
 
+    fun receiptNames(): List<String> = imageNames ?: listOfNotNull(imageName?.takeIf { it.isNotBlank() })
+
     companion object {
+        const val MAX_RECEIPTS = 2
         const val DEFAULT_MEMBER_LIMIT = 12
         fun isCoverBearing(team: MyTeam): Boolean =
             team.docType.isNullOrEmpty() && (team.type == "team" || team.type == "enterprise")
 
-        fun getFirstAttachmentName(doc: JsonObject): String? {
-            val attachments = doc.getAsJsonObject("_attachments") ?: return null
-            return attachments.keySet().firstOrNull()
-        }
+        fun getAttachmentNames(doc: JsonObject): List<String> =
+            doc.getAsJsonObject("_attachments")?.keySet()?.toList().orEmpty()
+
+        fun getFirstAttachmentName(doc: JsonObject): String? = getAttachmentNames(doc).firstOrNull()
 
         fun getAttachmentFile(context: Context, teamId: String?, imageName: String?): File? {
             if (teamId.isNullOrBlank() || imageName.isNullOrBlank()) return null
@@ -128,6 +133,12 @@ open class MyTeam(
                 ?: getFirstAttachmentName(doc)
             if (serverImageName != null && !(hadLocalChanges && !team.imageName.isNullOrEmpty())) {
                 team.imageName = serverImageName
+            }
+            if (team.docType == "transaction" && !hadLocalChanges) {
+                val receipts = getAttachmentNames(doc)
+                team.imageNames = receipts
+                team.imageName = receipts.firstOrNull()
+                team.removedImageNames = null
             }
             team.customVoiceLabels = (kDoc["customVoiceLabels"] as? KJsonArray)
                 ?.let(TeamVoiceLabel::parse)

@@ -84,7 +84,7 @@ class EnterprisesFinancesAdapter(
     }
 
     private fun bindFinanceImage(binding: RowFinanceBinding, item: Transaction) {
-        val imageFile = MyTeam.getAttachmentFile(context, item.id, item.imageName)
+        val imageFile = MyTeam.getAttachmentFile(context, item.id, item.imageNames.firstOrNull())
         val exists = attachmentPresenceCache.exists(imageFile, timeProvider.now())
 
         if (imageFile != null && exists) {

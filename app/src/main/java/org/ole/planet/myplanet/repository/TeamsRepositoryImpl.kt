@@ -102,7 +102,9 @@ class TeamsRepositoryImpl @Inject constructor(
                 teamId = team._id,
                 serialized = MyTeam.serialize(team, courses, coursesResourcesMap),
                 isDeletePending = team.isDeletePending,
-                imageName = team.imageName
+                imageName = team.imageName,
+                imageNames = if (team.docType == "transaction") team.receiptNames() else emptyList(),
+                removedImageNames = team.removedImageNames.orEmpty()
             )
         }
     }
@@ -154,11 +156,16 @@ class TeamsRepositoryImpl @Inject constructor(
                 entity.apply {
                     _rev = uploadedTeams[_id]
                     updated = false
+                    removedImageNames = null
                 }
             }.toList()
         if (teamsToUpdate.isNotEmpty()) {
             teamDao.upsertAll(teamsToUpdate)
         }
+    }
+
+    override suspend fun saveTeamRevisions(revisions: Map<String, String>) {
+        revisions.forEach { (id, rev) -> updateTeamEntityById(id) { it._rev = rev } }
     }
 
     override suspend fun createTeamAndAddMember(request: CreateTeamRequest, user: UserEntity): Result<String> {
@@ -479,7 +486,7 @@ class TeamsRepositoryImpl @Inject constructor(
                     type = team.type,
                     amount = team.amount,
                     balance = balance,
-                    imageName = team.imageName
+                    imageNames = team.receiptNames()
                 )
             )
         }
@@ -494,14 +501,14 @@ class TeamsRepositoryImpl @Inject constructor(
         date: Long,
         parentCode: String?,
         planetCode: String?,
-        imageName: String?,
-        imageData: ByteArray?,
+        images: List<UriAttachment>,
     ): Result<Unit> {
         if (teamId.isBlank()) {
             return Result.failure(IllegalArgumentException("teamId cannot be blank"))
         }
         return runCatching {
             val transactionId = UUID.randomUUID().toString()
+            val receipts = writeReceipts(transactionId, images, emptyList())
             val transaction = MyTeam().apply {
                 _id = transactionId
                 status = "active"
@@ -515,11 +522,10 @@ class TeamsRepositoryImpl @Inject constructor(
                 teamType = "sync"
                 docType = "transaction"
                 updated = true
+                imageNames = receipts
+                imageName = receipts.firstOrNull()
             }
             teamDao.upsert(transaction)
-            if (imageName != null && imageData != null) {
-                attachTeamImage(transactionId, imageName, imageData)
-            }
         }
     }
 
@@ -529,17 +535,51 @@ class TeamsRepositoryImpl @Inject constructor(
         note: String,
         amount: Double,
         date: Long,
-        imageName: String?,
-        imageData: ByteArray?,
+        keptImageNames: List<String>,
+        newImages: List<UriAttachment>,
     ): Result<Unit> {
         if (transactionId.isBlank()) {
             return Result.failure(IllegalArgumentException("transactionId cannot be blank"))
         }
         return runCatching {
-            val savedImageName = writeCover(transactionId, UriAttachment(imageName, imageData))
-            val updatedRows = teamDao.updateTransactionFields(transactionId, type, note, amount, date, savedImageName)
-            check(updatedRows > 0) { "Transaction not found" }
+            val current = teamDao.getById(transactionId)?.takeIf { it.docType == "transaction" }
+            checkNotNull(current) { "Transaction not found" }
+            val added = writeReceipts(transactionId, newImages, current.receiptNames() + current.removedImageNames.orEmpty())
+            val saved = appDatabase.withTransaction {
+                updateTeamEntityById(transactionId) { transaction ->
+                    val (kept, removed) = transaction.receiptNames().partition { it in keptImageNames }
+                    transaction.type = type
+                    transaction.description = note
+                    transaction.amount = amount
+                    transaction.date = date
+                    transaction.imageNames = kept + added
+                    transaction.imageName = transaction.imageNames?.firstOrNull()
+                    transaction.removedImageNames = (transaction.removedImageNames.orEmpty() + removed).distinct()
+                    transaction.updated = true
+                }
+            }
+            check(saved) { "Transaction not found" }
         }
+    }
+
+    private suspend fun writeReceipts(transactionId: String, images: List<UriAttachment>, takenNames: List<String>): List<String> {
+        val saved = mutableListOf<String>()
+        for (image in images) {
+            val bytes = checkNotNull(image.bytes) { "Image could not be read" }
+            val name = uniqueReceiptName(image.name, takenNames + saved)
+            check(writeTeamAttachment(transactionId, name, bytes)) { "Image could not be saved" }
+            saved += name
+        }
+        return saved
+    }
+
+    private fun uniqueReceiptName(original: String?, takenNames: List<String>): String {
+        val name = original.orEmpty().substringAfterLast('/').trimStart('_').ifBlank { "receipt.jpg" }
+        val stem = name.substringBeforeLast('.')
+        val extension = name.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
+        return generateSequence(0) { it + 1 }
+            .map { if (it == 0) name else "${stem}_$it$extension" }
+            .first { candidate -> takenNames.none { it.equals(candidate, ignoreCase = true) } }
     }
 
     private suspend fun writeCover(teamId: String, cover: UriAttachment?): String? {

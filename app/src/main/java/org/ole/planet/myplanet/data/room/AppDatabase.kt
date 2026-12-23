@@ -169,7 +169,7 @@ abstract class AppDatabase : RoomDatabase() {
         // Bump this on any schema change. Without a matching in-place Migration ending here,
         // RoomModule falls back to drop-and-resync. When adding one, end it at VERSION and
         // update the guard in AppDatabaseMigrationTest.
-        const val VERSION = 22
+        const val VERSION = 23
 
         val MIGRATION_20_21 = object : Migration(20, 21) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -182,6 +182,13 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_21_22 = object : Migration(21, 22) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `course_steps` ADD COLUMN `stepIndex` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `teams` ADD COLUMN `imageNames` TEXT")
+                db.execSQL("ALTER TABLE `teams` ADD COLUMN `removedImageNames` TEXT")
             }
         }
     }
