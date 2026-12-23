@@ -144,12 +144,6 @@ interface MyLibraryDao {
     suspend fun countPublicNeedingUpdateForUserPattern(userPattern: String): Int
 
     @Query(
-        "SELECT * FROM my_library WHERE isPrivate = 0 " +
-            "AND (userId IS NULL OR userId NOT LIKE :userPattern ESCAPE '\\')"
-    )
-    suspend fun getPublicNotUserPattern(userPattern: String): List<MyLibrary>
-
-    @Query(
         "SELECT * FROM my_library WHERE userId LIKE :userPattern ESCAPE '\\' " +
             "ORDER BY createdDate DESC LIMIT 10"
     )
