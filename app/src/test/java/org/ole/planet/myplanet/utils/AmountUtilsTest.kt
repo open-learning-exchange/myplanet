@@ -42,4 +42,23 @@ class AmountUtilsTest {
         assertEquals("12.50", AmountUtils.format(12.5))
         assertEquals("-0.75", AmountUtils.format(-0.75))
     }
+
+    @Test
+    fun `format applies the currency symbol and separators`() {
+        val quetzal = CurrencyFormat("GTQ", "Q")
+        assertEquals("Q1,250.75", AmountUtils.format(1250.75, quetzal))
+        assertEquals("Q1,250", AmountUtils.format(1250.0, quetzal))
+        assertEquals("Q999", AmountUtils.format(999.0, quetzal))
+        assertEquals("Q1,234,567.50", AmountUtils.format(1234567.5, quetzal))
+        assertEquals("-Q1,250.75", AmountUtils.format(-1250.75, quetzal))
+        assertEquals("Q0", AmountUtils.format(-0.001, quetzal))
+        assertEquals("€1.250,75", AmountUtils.format(1250.75, CurrencyFormat("EUR", "€", ".", ",")))
+        assertEquals("Q1250.75", AmountUtils.format(1250.75, CurrencyFormat("GTQ", "Q", "", ".")))
+    }
+
+    @Test
+    fun `currency format ignores the device locale digits`() {
+        Locale.setDefault(Locale.forLanguageTag("ar-EG"))
+        assertEquals("Q1,250.75", AmountUtils.format(1250.75, CurrencyFormat("GTQ", "Q")))
+    }
 }

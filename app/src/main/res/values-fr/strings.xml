@@ -1609,4 +1609,19 @@
     <string name="delete">Supprimer</string>
     <string name="play_recording">Écouter l\'enregistrement</string>
     <string name="stop_playback">Arrêter</string>
+    <string name="currency_format">Format de devise</string>
+    <string name="currency_not_set">Non défini</string>
+    <string name="currency">Devise</string>
+    <string name="currency_search">Rechercher par code ou nom</string>
+    <string name="currency_symbol">Symbole de la devise</string>
+    <string name="thousands_separator">Séparateur de milliers</string>
+    <string name="decimal_separator">Séparateur décimal</string>
+    <string name="separator_comma">Virgule (,)</string>
+    <string name="separator_period">Point (.)</string>
+    <string name="separator_space">Espace</string>
+    <string name="separator_apostrophe">Apostrophe (\')</string>
+    <string name="separators_must_differ">Les séparateurs de milliers et de décimales doivent être différents</string>
+    <string name="currency_required">Choisissez une devise dans la liste</string>
+    <string name="currency_preview">Aperçu : %1$s</string>
+    <string name="currency_clear">Effacer</string>
 </resources>

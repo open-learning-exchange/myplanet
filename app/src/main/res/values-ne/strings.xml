@@ -1602,4 +1602,19 @@
     <string name="delete">मेटाउनुहोस्</string>
     <string name="play_recording">रेकर्डिङ बजाउनुहोस्</string>
     <string name="stop_playback">रोक्नुहोस्</string>
+    <string name="currency_format">मुद्रा ढाँचा</string>
+    <string name="currency_not_set">सेट गरिएको छैन</string>
+    <string name="currency">मुद्रा</string>
+    <string name="currency_search">कोड वा नामबाट खोज्नुहोस्</string>
+    <string name="currency_symbol">मुद्रा चिन्ह</string>
+    <string name="thousands_separator">हजार विभाजक</string>
+    <string name="decimal_separator">दशमलव विभाजक</string>
+    <string name="separator_comma">अल्पविराम (,)</string>
+    <string name="separator_period">थोप्लो (.)</string>
+    <string name="separator_space">खाली ठाउँ</string>
+    <string name="separator_apostrophe">एपोस्ट्रोफी (\')</string>
+    <string name="separators_must_differ">हजार र दशमलव विभाजक फरक हुनुपर्छ</string>
+    <string name="currency_required">सूचीबाट मुद्रा छान्नुहोस्</string>
+    <string name="currency_preview">पूर्वावलोकन: %1$s</string>
+    <string name="currency_clear">हटाउनुहोस्</string>
 </resources>

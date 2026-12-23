@@ -1605,4 +1605,19 @@
     <string name="delete">Eliminar</string>
     <string name="play_recording">Reproducir grabación</string>
     <string name="stop_playback">Detener</string>
+    <string name="currency_format">Formato de moneda</string>
+    <string name="currency_not_set">Sin configurar</string>
+    <string name="currency">Moneda</string>
+    <string name="currency_search">Buscar por código o nombre</string>
+    <string name="currency_symbol">Símbolo de moneda</string>
+    <string name="thousands_separator">Separador de miles</string>
+    <string name="decimal_separator">Separador decimal</string>
+    <string name="separator_comma">Coma (,)</string>
+    <string name="separator_period">Punto (.)</string>
+    <string name="separator_space">Espacio</string>
+    <string name="separator_apostrophe">Apóstrofo (\')</string>
+    <string name="separators_must_differ">Los separadores de miles y decimales deben ser diferentes</string>
+    <string name="currency_required">Elige una moneda de la lista</string>
+    <string name="currency_preview">Vista previa: %1$s</string>
+    <string name="currency_clear">Borrar</string>
 </resources>

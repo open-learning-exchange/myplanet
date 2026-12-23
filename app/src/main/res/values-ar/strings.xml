@@ -1630,4 +1630,19 @@
     <string name="delete">حذف</string>
     <string name="play_recording">تشغيل التسجيل</string>
     <string name="stop_playback">إيقاف</string>
+    <string name="currency_format">تنسيق العملة</string>
+    <string name="currency_not_set">غير محدد</string>
+    <string name="currency">العملة</string>
+    <string name="currency_search">ابحث بالرمز أو الاسم</string>
+    <string name="currency_symbol">رمز العملة</string>
+    <string name="thousands_separator">فاصل الآلاف</string>
+    <string name="decimal_separator">الفاصل العشري</string>
+    <string name="separator_comma">فاصلة (,)</string>
+    <string name="separator_period">نقطة (.)</string>
+    <string name="separator_space">مسافة</string>
+    <string name="separator_apostrophe">فاصلة عليا (\')</string>
+    <string name="separators_must_differ">يجب أن يختلف فاصل الآلاف عن الفاصل العشري</string>
+    <string name="currency_required">اختر عملة من القائمة</string>
+    <string name="currency_preview">معاينة: %1$s</string>
+    <string name="currency_clear">مسح</string>
 </resources>

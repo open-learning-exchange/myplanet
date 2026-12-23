@@ -116,7 +116,8 @@ class EnterprisesReportsFragment : BaseTeamFragment() {
             requireContext(),
             getEffectiveTeamName(),
             onEdit = { report -> showEditReportDialog(report) },
-            onDelete = { report -> showDeleteReportDialog(report) }
+            onDelete = { report -> showDeleteReportDialog(report) },
+            currencyFormat = sharedPrefManager.getCurrencyFormat()
         )
         binding.rvReports.adapter = reportsAdapter
         binding.rvReports.layoutManager = LinearLayoutManager(activity)

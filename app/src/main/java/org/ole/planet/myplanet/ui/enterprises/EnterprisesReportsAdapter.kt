@@ -12,6 +12,7 @@ import org.ole.planet.myplanet.databinding.ReportListItemBinding
 import org.ole.planet.myplanet.model.FinanceReport
 import org.ole.planet.myplanet.model.MyTeam
 import org.ole.planet.myplanet.utils.AmountUtils
+import org.ole.planet.myplanet.utils.CurrencyFormat
 import org.ole.planet.myplanet.utils.DiffUtils
 import org.ole.planet.myplanet.utils.FileExistenceCache
 import org.ole.planet.myplanet.utils.ImageViewerUtils
@@ -25,6 +26,7 @@ class EnterprisesReportsAdapter(
     private val onEdit: (FinanceReport) -> Unit,
     private val onDelete: (FinanceReport) -> Unit,
     private val timeProvider: TimeProvider = SystemTimeProvider(),
+    private val currencyFormat: CurrencyFormat? = null,
 ) : ListAdapter<FinanceReport, EnterprisesReportsAdapter.ReportsViewHolder>(diffCallback) {
     private var nonTeamMember = false
     private val attachmentPresenceCache = FileExistenceCache()
@@ -70,15 +72,15 @@ class EnterprisesReportsAdapter(
             val totals = reportTotals(it)
             with(binding) {
                 date.text = context.getString(R.string.string_range, TimeUtils.formatDate(it.startDate), TimeUtils.formatDate(it.endDate))
-                beginningBalanceValue.text = AmountUtils.format(it.beginningBalance)
-                salesValue.text = AmountUtils.format(it.sales)
-                otherValue.text = AmountUtils.format(it.otherIncome)
-                totalIncomeValue.text = AmountUtils.format(totals.totalIncome)
-                personnelValue.text = AmountUtils.format(it.wages)
-                nonPersonnelValue.text = AmountUtils.format(it.otherExpenses)
-                totalExpensesValue.text = AmountUtils.format(totals.totalExpenses)
-                profitLossValue.text = AmountUtils.format(totals.profitLoss)
-                endingBalanceValue.text = AmountUtils.format(totals.endingBalance)
+                beginningBalanceValue.text = AmountUtils.format(it.beginningBalance, currencyFormat)
+                salesValue.text = AmountUtils.format(it.sales, currencyFormat)
+                otherValue.text = AmountUtils.format(it.otherIncome, currencyFormat)
+                totalIncomeValue.text = AmountUtils.format(totals.totalIncome, currencyFormat)
+                personnelValue.text = AmountUtils.format(it.wages, currencyFormat)
+                nonPersonnelValue.text = AmountUtils.format(it.otherExpenses, currencyFormat)
+                totalExpensesValue.text = AmountUtils.format(totals.totalExpenses, currencyFormat)
+                profitLossValue.text = AmountUtils.format(totals.profitLoss, currencyFormat)
+                endingBalanceValue.text = AmountUtils.format(totals.endingBalance, currencyFormat)
                 tvReportDetails.text = context.getString(R.string.message_placeholder, it.description)
                 createUpdate.text = context.getString(R.string.report_date_details, TimeUtils.formatDate(it.createdDate), TimeUtils.formatDate(it.updatedDate))
             }

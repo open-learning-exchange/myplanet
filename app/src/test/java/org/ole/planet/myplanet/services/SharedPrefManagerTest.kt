@@ -19,6 +19,7 @@ import org.junit.Test
 import org.ole.planet.myplanet.di.NetworkModule
 import org.ole.planet.myplanet.model.User
 import org.ole.planet.myplanet.utils.Constants.PREFS_NAME
+import org.ole.planet.myplanet.utils.CurrencyFormat
 
 class SharedPrefManagerTest {
 
@@ -447,5 +448,20 @@ class SharedPrefManagerTest {
         assertEquals(3, keys.toSet().size)
         every { mockSharedPreferences.getString(keys[0], null) } returns "chat-a"
         assertEquals("chat-a", sharedPrefManager.getCourseStepChatId("shika", "step-1"))
+    }
+
+    @Test
+    fun `currency format is null until one is saved`() {
+        every { mockSharedPreferences.getString("currencyCode", null) } returns null
+        assertEquals(null, sharedPrefManager.getCurrencyFormat())
+    }
+
+    @Test
+    fun `currency format keeps an empty thousands separator`() {
+        every { mockSharedPreferences.getString("currencyCode", null) } returns "GTQ"
+        every { mockSharedPreferences.getString("currencySymbol", null) } returns "Q"
+        every { mockSharedPreferences.getString("currencyThousandsSeparator", null) } returns ""
+        every { mockSharedPreferences.getString("currencyDecimalSeparator", null) } returns ","
+        assertEquals(CurrencyFormat("GTQ", "Q", "", ","), sharedPrefManager.getCurrencyFormat())
     }
 }

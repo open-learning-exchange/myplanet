@@ -1602,4 +1602,19 @@
     <string name="delete">Tirtir</string>
     <string name="play_recording">Dhageyso duubista</string>
     <string name="stop_playback">Jooji</string>
+    <string name="currency_format">Qaabka lacagta</string>
+    <string name="currency_not_set">Lama dejin</string>
+    <string name="currency">Lacagta</string>
+    <string name="currency_search">Ku raadi koodh ama magac</string>
+    <string name="currency_symbol">Astaanta lacagta</string>
+    <string name="thousands_separator">Kala-soocaha kumanka</string>
+    <string name="decimal_separator">Kala-soocaha jajabka</string>
+    <string name="separator_comma">Hakad (,)</string>
+    <string name="separator_period">Dhibic (.)</string>
+    <string name="separator_space">Meel bannaan</string>
+    <string name="separator_apostrophe">Hamsa (\')</string>
+    <string name="separators_must_differ">Kala-soocayaasha kumanka iyo jajabka waa inay kala duwanaadaan</string>
+    <string name="currency_required">Ka dooro lacag liiska</string>
+    <string name="currency_preview">Horu-eegis: %1$s</string>
+    <string name="currency_clear">Nadiifi</string>
 </resources>

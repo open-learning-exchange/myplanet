@@ -1624,4 +1624,19 @@
     <string name="delete">Delete</string>
     <string name="play_recording">Play recording</string>
     <string name="stop_playback">Stop</string>
+    <string name="currency_format">Currency format</string>
+    <string name="currency_not_set">Not set</string>
+    <string name="currency">Currency</string>
+    <string name="currency_search">Search by code or name</string>
+    <string name="currency_symbol">Currency symbol</string>
+    <string name="thousands_separator">Thousands separator</string>
+    <string name="decimal_separator">Decimal separator</string>
+    <string name="separator_comma">Comma (,)</string>
+    <string name="separator_period">Period (.)</string>
+    <string name="separator_space">Space</string>
+    <string name="separator_apostrophe">Apostrophe (\')</string>
+    <string name="separators_must_differ">Thousands and decimal separators must be different</string>
+    <string name="currency_required">Choose a currency from the list</string>
+    <string name="currency_preview">Preview: %1$s</string>
+    <string name="currency_clear">Clear</string>
 </resources>

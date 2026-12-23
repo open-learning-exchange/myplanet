@@ -4,6 +4,9 @@
         android:key="text_size"
         android:title="@string/text_size" />
     <Preference
+        android:key="currency_format"
+        android:title="@string/currency_format" />
+    <Preference
         android:key="reset_app"
         android:title="@string/reset_app" />
     <Preference

@@ -33,6 +33,7 @@ import org.ole.planet.myplanet.services.retry.RetryQueueWorker
 import org.ole.planet.myplanet.ui.components.FragmentNavigator
 import org.ole.planet.myplanet.ui.dashboard.DashboardActivity
 import org.ole.planet.myplanet.ui.sync.SyncActivity.Companion.restartApp
+import org.ole.planet.myplanet.utils.AmountUtils
 import org.ole.planet.myplanet.utils.DialogUtils
 import org.ole.planet.myplanet.utils.DispatcherProvider
 import org.ole.planet.myplanet.utils.EdgeToEdgeUtils
@@ -225,6 +226,7 @@ class SettingsActivity : AppCompatActivity() {
                 true
             }
 
+            initCurrencyFormat()
             clearDataButtonInit()
             initRetryQueueDebug()
             initStorageBreakdown()
@@ -250,6 +252,25 @@ class SettingsActivity : AppCompatActivity() {
             for (i in 0 until preferenceScreen.preferenceCount) {
                 processPreference(preferenceScreen.getPreference(i))
             }
+        }
+
+        private fun initCurrencyFormat() {
+            refreshCurrencyFormatSummary()
+            findPreference<Preference>("currency_format")?.setOnPreferenceClickListener {
+                if (parentFragmentManager.findFragmentByTag(CurrencyFormatDialogFragment.TAG) == null) {
+                    CurrencyFormatDialogFragment().show(parentFragmentManager, CurrencyFormatDialogFragment.TAG)
+                }
+                true
+            }
+            parentFragmentManager.setFragmentResultListener(CurrencyFormatDialogFragment.RESULT_KEY, this) { _, _ ->
+                refreshCurrencyFormatSummary()
+            }
+        }
+
+        private fun refreshCurrencyFormatSummary() {
+            findPreference<Preference>("currency_format")?.summary = sharedPrefManager.getCurrencyFormat()
+                ?.let { "${it.code} · ${AmountUtils.format(1250.75, it)}" }
+                ?: getString(R.string.currency_not_set)
         }
 
         private fun initStorageBreakdown() {

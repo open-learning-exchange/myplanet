@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/padding_normal">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@+id/et_currency"
+            android:text="@string/currency"
+            android:textColor="@color/daynight_textColor" />
+        <AutoCompleteTextView
+            android:id="@+id/et_currency"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/hint_color"
+            android:completionThreshold="1"
+            android:hint="@string/currency_search"
+            android:inputType="textNoSuggestions"
+            android:minHeight="48dp"
+            android:popupBackground="@color/secondary_bg"
+            android:selectAllOnFocus="true"
+            android:textColor="@color/daynight_textColor"
+            android:textColorHint="@color/hint_color" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/padding_normal"
+            android:labelFor="@+id/et_symbol"
+            android:text="@string/currency_symbol"
+            android:textColor="@color/daynight_textColor" />
+        <EditText
+            android:id="@+id/et_symbol"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/hint_color"
+            android:importantForAutofill="no"
+            android:inputType="textNoSuggestions"
+            android:maxLength="8"
+            android:minHeight="48dp"
+            android:textColor="@color/daynight_textColor" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/padding_normal"
+            android:labelFor="@+id/spn_thousands"
+            android:text="@string/thousands_separator"
+            android:textColor="@color/daynight_textColor" />
+        <Spinner
+            android:id="@+id/spn_thousands"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:popupBackground="@color/secondary_bg"
+            android:backgroundTint="@color/daynight_textColor" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/padding_normal"
+            android:labelFor="@+id/spn_decimal"
+            android:text="@string/decimal_separator"
+            android:textColor="@color/daynight_textColor" />
+        <Spinner
+            android:id="@+id/spn_decimal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:popupBackground="@color/secondary_bg"
+            android:backgroundTint="@color/daynight_textColor" />
+        <TextView
+            android:id="@+id/tv_preview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/padding_normal"
+            android:textColor="@color/daynight_textColor"
+            android:textStyle="bold" />
+    </LinearLayout>
+</ScrollView>

@@ -12,6 +12,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import org.ole.planet.myplanet.model.User
 import org.ole.planet.myplanet.utils.Constants.PREFS_NAME
+import org.ole.planet.myplanet.utils.CurrencyFormat
 import org.ole.planet.myplanet.utils.ListViewMode
 import org.ole.planet.myplanet.utils.UrlUtils
 
@@ -69,6 +70,10 @@ class SharedPrefManager @Inject constructor(
         private const val CONCATENATED_LINKS = "concatenated_links"
         private const val LIBRARY_VIEW_MODE = "libraryViewMode"
         private const val COURSE_VIEW_MODE = "courseViewMode"
+        private const val CURRENCY_CODE = "currencyCode"
+        private const val CURRENCY_SYMBOL = "currencySymbol"
+        private const val CURRENCY_THOUSANDS_SEPARATOR = "currencyThousandsSeparator"
+        private const val CURRENCY_DECIMAL_SEPARATOR = "currencyDecimalSeparator"
     }
 
     private data class SavedUsersCache(val raw: String?, val parsed: List<User>)
@@ -353,6 +358,23 @@ class SharedPrefManager @Inject constructor(
 
     fun getCourseViewMode(): ListViewMode = ListViewMode.fromPref(pref.getString(COURSE_VIEW_MODE, null))
     fun setCourseViewMode(mode: ListViewMode) = pref.edit { putString(COURSE_VIEW_MODE, mode.name) }
+
+    fun getCurrencyFormat(): CurrencyFormat? {
+        val code = pref.getString(CURRENCY_CODE, null) ?: return null
+        return CurrencyFormat(
+            code = code,
+            symbol = pref.getString(CURRENCY_SYMBOL, null) ?: code,
+            thousandsSeparator = pref.getString(CURRENCY_THOUSANDS_SEPARATOR, null) ?: ",",
+            decimalSeparator = pref.getString(CURRENCY_DECIMAL_SEPARATOR, null) ?: "."
+        )
+    }
+
+    fun setCurrencyFormat(format: CurrencyFormat?) = pref.edit {
+        putString(CURRENCY_CODE, format?.code)
+        putString(CURRENCY_SYMBOL, format?.symbol)
+        putString(CURRENCY_THOUSANDS_SEPARATOR, format?.thousandsSeparator)
+        putString(CURRENCY_DECIMAL_SEPARATOR, format?.decimalSeparator)
+    }
 
     fun getConcatenatedLinks(): String? = pref.getString(CONCATENATED_LINKS, null)
     fun setConcatenatedLinks(json: String) = pref.edit { putString(CONCATENATED_LINKS, json) }

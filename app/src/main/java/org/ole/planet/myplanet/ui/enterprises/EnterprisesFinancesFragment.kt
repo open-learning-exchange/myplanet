@@ -127,9 +127,10 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
         hBinding.imgDate.rotation = if (headerState.isAsc) 180f else 0f
 
         val summary = viewModel.financeSummary.value
-        hBinding.tvDebit.text = AmountUtils.format(summary.debit)
-        hBinding.tvCredit.text = AmountUtils.format(summary.credit)
-        hBinding.tvBalance.text = AmountUtils.format(summary.total)
+        val currencyFormat = sharedPrefManager.getCurrencyFormat()
+        hBinding.tvDebit.text = AmountUtils.format(summary.debit, currencyFormat)
+        hBinding.tvCredit.text = AmountUtils.format(summary.credit, currencyFormat)
+        hBinding.tvBalance.text = AmountUtils.format(summary.total, currencyFormat)
         hBinding.balanceCaution.visibility = if (summary.isCautionVisible) View.VISIBLE else View.GONE
     }
 
@@ -245,7 +246,7 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         binding.addTransaction.setOnClickListener { addTransaction() }
-        financeAdapter = EnterprisesFinancesAdapter(requireActivity())
+        financeAdapter = EnterprisesFinancesAdapter(requireActivity(), currencyFormat = sharedPrefManager.getCurrencyFormat())
         headerAdapter = FinanceHeaderAdapter(
             onCreateHeader = { hBinding -> setupHeaderListeners(hBinding) },
             onBindHeader = { hBinding -> bindHeader(hBinding) }
