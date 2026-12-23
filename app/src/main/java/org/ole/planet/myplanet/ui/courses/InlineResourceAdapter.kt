@@ -166,10 +166,14 @@ class InlineResourceAdapter(
                 FileUtils.checkFileExist(context, UrlUtils.getUrl(resource))
             }
 
-            if (isDownloaded) {
-                binding.pbDownload.visibility = View.GONE
-                binding.ivStatus.visibility = View.VISIBLE
+            binding.pbDownload.visibility = View.GONE
+            binding.ivStatus.visibility = View.VISIBLE
+            if (!isDownloaded) {
+                binding.ivStatus.setImageResource(R.drawable.ic_download)
+                binding.ivStatus.contentDescription = context.getString(R.string.download)
+            } else {
                 binding.ivStatus.setImageResource(R.drawable.ic_eye)
+                binding.ivStatus.contentDescription = context.getString(R.string.view_resource)
 
                 val dir = externalFilesDir ?: FileUtils.getExternalFilesDir(context)
                 val mimeType = Utilities.getMimeType(resource.resourceLocalAddress)

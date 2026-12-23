@@ -502,6 +502,8 @@
     <string name="feedback">Rajayn</string>
     <string name="add_member">Ku Dar Xubin</string>
     <string name="confirm_exit">Ma hubtaa inaad ka tashato kooxan?</string>
+    <string name="confirm_remove_member">Ma hubtaa inaad ka saarto %1$s?</string>
+    <string name="member_removed">Xubinta waa la saaray</string>
     <string name="update_profile_alert">Fadlan Buuxi Profaylkaaga si aad u hesho tallaabooyin oo dhan</string>
     <string name="other_notes">Fikirro Kale</string>
     <string name="archive">Arsiif</string>
@@ -1014,13 +1016,13 @@
     <string name="compulsory_phone_number">Numberka telefoonka loo baahan yahay</string>
     <string name="compulsory_date_of_birth">taariikhda dhalashada loo baahan yahay</string>
     <string name="gender_not_picked">nooca loo dooran maayo</string>
-    <string name="title_colon">saraakiisha:&#160;</string>
-    <string name="date_from_colon">taariikhda:&#160;</string>
-    <string name="date_to_colon">ilaa:&#160;</string>
-    <string name="location_colon">goobta:&#160;</string>
-    <string name="recurring_colon">ku dhaqan:&#160;</string>
-    <string name="created_by_colon">lagu sameeyay:&#160;</string>
-    <string name="team_colon">kooxda:&#160;</string>
+    <string name="title_colon">Saraakiisha:&#160;</string>
+    <string name="date_from_colon">Taariikhda:&#160;</string>
+    <string name="date_to_colon">Ilaa:&#160;</string>
+    <string name="location_colon">Goobta:&#160;</string>
+    <string name="recurring_colon">Ku dhaqan:&#160;</string>
+    <string name="created_by_colon">Lagu sameeyay:&#160;</string>
+    <string name="team_colon">Kooxda:&#160;</string>
     <string name="you_want_to_connect_to_a_different_server">Waxaad rabtaa inaad ku xirto server kale. Tirtir xogta barnaamijka si aad u sii wadato</string>
     <string name="are_you_sure_you_want_to_clear_data">Ma hubtaa inaad diiwaangelisid dhammaan xogta?</string>
     <string name="feedback_list">liiska raadinta</string>
@@ -1226,7 +1228,7 @@
     <string name="confirm_share_community">Ma hubtaa inaad rabto inaad la wadaagto macluumaadkan bulshada?</string>
     <string name="camera_permission_required">ogolaanshaha kamarada ayaa loo baahan yahay. Fadlan awood u geli goobaha abka</string>
     <string name="clearing_data">Tirtiridda xogta…</string>
-    <string name="time_colon">waqtiga:&#160;</string>
+    <string name="time_colon">Waqtiga:&#160;</string>
     <string name="a_few_seconds_ago">dhawr ilbiriqsi ka hor</string>
     <string name="no_teams_found">Koox laguma helin</string>
     <string name="no_teams_found_for_search">Koox laguma helin "%1$s"</string>
@@ -1283,6 +1285,8 @@
     <string name="app_theme">Mawduuca app-ka</string>
     <string name="team_surveys">Sahaminta kooxda</string>
     <string name="enterprise_created">Ganacsi La Sameeyay</string>
+    <string name="enterprise_updated">Ganacsiga waa la cusboonaysiiyay</string>
+    <string name="team_updated">Kooxda waa la cusboonaysiiyay</string>
     <string name="image_already_added">Sawirkan horay ayaa loo daray</string>
     <string name="voice_image_gif_too_large">GIF ka weyn 2 MB lama lifaaqi karo</string>
     <string name="voice_image_unreadable">Sawirkan lama akhrin karo</string>
@@ -1594,4 +1598,8 @@
     <string name="markdown_link_insert">Geli</string>
     <string name="markdown_link_required">Fadlan geli cinwaan iyo URL.</string>
     <string name="markdown_placeholder">qoraal</string>
+    <string name="upload">Soo geli</string>
+    <string name="delete">Tirtir</string>
+    <string name="play_recording">Dhageyso duubista</string>
+    <string name="stop_playback">Jooji</string>
 </resources>

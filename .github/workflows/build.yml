@@ -36,7 +36,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6.5.0
         with:
           gradle-version: wrapper
-          cache-read-only: false
+          cache-read-only: true
 
       - name: restore project build dir
         uses: actions/cache@v6
