@@ -10,7 +10,6 @@ import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
-import io.mockk.verify
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -23,7 +22,6 @@ import org.ole.planet.myplanet.callback.OnSuccessListener
 import org.ole.planet.myplanet.repository.HealthRepository
 import org.ole.planet.myplanet.services.upload.UploadError
 import org.ole.planet.myplanet.services.upload.UploadResult
-import org.ole.planet.myplanet.utils.TestTimeProvider
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UserDataWorkerTest {
@@ -33,7 +31,6 @@ class UserDataWorkerTest {
     private lateinit var uploadManager: UploadManager
     private lateinit var uploadToShelfService: UploadToShelfService
     private lateinit var healthRepository: HealthRepository
-    private lateinit var sharedPrefManager: SharedPrefManager
     private lateinit var worker: UserDataWorker
 
     @Before
@@ -43,16 +40,13 @@ class UserDataWorkerTest {
         uploadManager = mockk(relaxed = true)
         uploadToShelfService = mockk(relaxed = true)
         healthRepository = mockk(relaxed = true)
-        sharedPrefManager = mockk(relaxed = true)
 
         worker = UserDataWorker(
             appContext = context,
             workerParams = workerParams,
             uploadManager = uploadManager,
             uploadToShelfService = uploadToShelfService,
-            healthRepository = healthRepository,
-            sharedPrefManager = sharedPrefManager,
-            timeProvider = TestTimeProvider(SYNC_TIME)
+            healthRepository = healthRepository
         )
     }
 
@@ -242,7 +236,6 @@ class UserDataWorkerTest {
         coEvery { uploadManager.uploadSubmissions(any()) } returns UploadResult.Empty
 
         assertEquals(Result.success(), worker.doWork())
-        verify(exactly = 1) { sharedPrefManager.setLastSync(SYNC_TIME) }
     }
 
     @Test
@@ -262,10 +255,5 @@ class UserDataWorkerTest {
         )
         // Later steps still run after a failure.
         coVerify(exactly = 1) { uploadManager.uploadActivities(any()) }
-        verify(exactly = 0) { sharedPrefManager.setLastSync(any()) }
-    }
-
-    private companion object {
-        const val SYNC_TIME = 1_700_000_000_000L
     }
 }

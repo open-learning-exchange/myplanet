@@ -16,7 +16,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.ole.planet.myplanet.callback.OnSuccessListener
 import org.ole.planet.myplanet.repository.HealthRepository
 import org.ole.planet.myplanet.services.upload.UploadResult
-import org.ole.planet.myplanet.utils.TimeProvider
 
 @HiltWorker
 class UserDataWorker @AssistedInject constructor(
@@ -24,9 +23,7 @@ class UserDataWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val uploadManager: UploadManager,
     private val uploadToShelfService: UploadToShelfService,
-    private val healthRepository: HealthRepository,
-    private val sharedPrefManager: SharedPrefManager,
-    private val timeProvider: TimeProvider
+    private val healthRepository: HealthRepository
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result = coroutineScope {
@@ -93,7 +90,6 @@ class UserDataWorker @AssistedInject constructor(
                     val output = Data.Builder().putStringArray(KEY_FAILED_STEPS, failedSteps.toTypedArray()).build()
                     return@coroutineScope Result.failure(output)
                 }
-                sharedPrefManager.setLastSync(timeProvider.now())
                 return@coroutineScope Result.success()
             }
             Result.success()
