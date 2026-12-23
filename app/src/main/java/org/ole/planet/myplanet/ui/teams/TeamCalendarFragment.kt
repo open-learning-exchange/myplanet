@@ -23,8 +23,6 @@ import com.applandeo.materialcalendarview.CalendarView
 import com.applandeo.materialcalendarview.listeners.OnCalendarDayClickListener
 import com.google.android.material.textfield.TextInputLayout
 import dagger.hilt.android.AndroidEntryPoint
-import java.net.MalformedURLException
-import java.net.URL
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -43,6 +41,7 @@ import org.ole.planet.myplanet.ui.events.EventsAdapter
 import org.ole.planet.myplanet.utils.TimeUtils
 import org.ole.planet.myplanet.utils.Utilities
 import org.ole.planet.myplanet.utils.collectWhenStarted
+import org.ole.planet.myplanet.utils.isValidWebLink
 
 @AndroidEntryPoint
 class TeamCalendarFragment : BaseTeamFragment() {
@@ -53,6 +52,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
     private lateinit var list: List<Calendar>
     private lateinit var start: Calendar
     private lateinit var end: Calendar
+    private var endDatePicked = false
     private lateinit var clickedCalendar: Calendar
     private lateinit var calendarEventsMap: MutableMap<CalendarDay, Meetup>
     private val eventDates: MutableList<Calendar> = mutableListOf()
@@ -71,22 +71,10 @@ class TeamCalendarFragment : BaseTeamFragment() {
         return binding.root
     }
 
-    fun String.isValidWebLink(): Boolean {
-        val toCheck = when {
-            startsWith("http://",  ignoreCase = true) || startsWith("https://", ignoreCase = true) -> this
-            else -> "http://$this"
-        }
-        return try {
-            val url = URL(toCheck)
-            url.host.contains(".")
-        } catch (_: MalformedURLException) {
-            false
-        }
-    }
-
     private fun showMeetupAlert() {
         if (addMeetupDialog?.isShowing == true) return
         val addMeetupBinding = AddMeetupBinding.inflate(layoutInflater)
+        endDatePicked = false
         setupMeetupDialogPickers(addMeetupBinding)
 
         if (!::clickedCalendar.isInitialized) {
@@ -102,8 +90,14 @@ class TeamCalendarFragment : BaseTeamFragment() {
 
     private fun setupMeetupDialogPickers(addMeetupBinding: AddMeetupBinding) {
         clearMeetupErrorsWhenFixed(addMeetupBinding)
-        setDatePickerListener(addMeetupBinding.tvStartDate, start, end)
-        setDatePickerListener(addMeetupBinding.tvEndDate, end, null)
+        setDatePickerListener(addMeetupBinding.tvStartDate, start, showInitialDate = true) {
+            if (endDatePicked && moveEndToStartIfEarlier(start, end)) {
+                addMeetupBinding.tvEndDate.text = TimeUtils.formatDate(end.timeInMillis)
+            }
+        }
+        setDatePickerListener(addMeetupBinding.tvEndDate, end, showInitialDate = false, minDate = { start }) {
+            endDatePicked = true
+        }
         setTimePicker(addMeetupBinding.tvStartTime)
         setTimePicker(addMeetupBinding.tvEndTime)
     }
@@ -141,7 +135,7 @@ class TeamCalendarFragment : BaseTeamFragment() {
         } else if (pickedTimeOrEmpty(addMeetupBinding.tvStartTime.text).isEmpty()) {
             showStartTimeRequired(addMeetupBinding)
         } else {
-            if ("${addMeetupBinding.tvEndDate.text}" == getString(R.string.click_here_to_pick_date)) {
+            if (!endDatePicked) {
                 end = start.clone() as Calendar
             }
             if (endsBeforeStart(
@@ -227,21 +221,25 @@ class TeamCalendarFragment : BaseTeamFragment() {
         return if (value == getString(R.string.click_here_to_pick_time)) "" else value
     }
 
-    private fun setDatePickerListener(view: TextView, date: Calendar?, endDate: Calendar?) {
-        val initCal = date ?: Calendar.getInstance()
-        if (date != null && endDate != null) {
-            view.text = date.timeInMillis.let { it1 -> TimeUtils.formatDate(it1) }
+    private fun setDatePickerListener(view: TextView, date: Calendar, showInitialDate: Boolean, minDate: () -> Calendar? = { null }, onPicked: () -> Unit = {}) {
+        if (showInitialDate) {
+            view.text = TimeUtils.formatDate(date.timeInMillis)
         }
         view.setOnClickListener {
-            DatePickerDialog(requireActivity(), { _, year, monthOfYear, dayOfMonth ->
-                date?.set(Calendar.YEAR, year)
-                date?.set(Calendar.MONTH, monthOfYear)
-                date?.set(Calendar.DAY_OF_MONTH, dayOfMonth)
-                view.text = date?.timeInMillis?.let { it1 -> TimeUtils.formatDate(it1) }
-            }, initCal.get(Calendar.YEAR),
-                initCal.get(Calendar.MONTH),
-                initCal.get(Calendar.DAY_OF_MONTH)).show()
+            showDatePicker(date, minDate()) {
+                view.text = TimeUtils.formatDate(date.timeInMillis)
+                onPicked()
+            }
         }
+    }
+
+    private fun showDatePicker(date: Calendar, minDate: Calendar?, onPicked: () -> Unit) {
+        DatePickerDialog(requireActivity(), { _, year, month, day ->
+            date.set(year, month, day)
+            onPicked()
+        }, date.get(Calendar.YEAR), date.get(Calendar.MONTH), date.get(Calendar.DAY_OF_MONTH)).apply {
+            minDate?.let { datePicker.minDate = TimeUtils.startOfDay(it.timeInMillis) }
+        }.show()
     }
 
     private fun setTimePicker(time: TextView) {
@@ -338,16 +336,17 @@ class TeamCalendarFragment : BaseTeamFragment() {
         }
 
         dialogBinding.tvStartDate.setOnClickListener {
-            DatePickerDialog(requireActivity(), { _, year, month, day ->
-                editStart.set(year, month, day)
+            showDatePicker(editStart, null) {
                 dialogBinding.tvStartDate.text = TimeUtils.formatDate(editStart.timeInMillis)
-            }, editStart.get(Calendar.YEAR), editStart.get(Calendar.MONTH), editStart.get(Calendar.DAY_OF_MONTH)).show()
+                if (moveEndToStartIfEarlier(editStart, editEnd)) {
+                    dialogBinding.tvEndDate.text = TimeUtils.formatDate(editEnd.timeInMillis)
+                }
+            }
         }
         dialogBinding.tvEndDate.setOnClickListener {
-            DatePickerDialog(requireActivity(), { _, year, month, day ->
-                editEnd.set(year, month, day)
+            showDatePicker(editEnd, editStart) {
                 dialogBinding.tvEndDate.text = TimeUtils.formatDate(editEnd.timeInMillis)
-            }, editEnd.get(Calendar.YEAR), editEnd.get(Calendar.MONTH), editEnd.get(Calendar.DAY_OF_MONTH)).show()
+            }
         }
         setTimePicker(dialogBinding.tvStartTime)
         setTimePicker(dialogBinding.tvEndTime)
@@ -537,6 +536,12 @@ class TeamCalendarFragment : BaseTeamFragment() {
         meetupDialog?.show()
     }
 
+}
+
+internal fun moveEndToStartIfEarlier(start: Calendar, end: Calendar): Boolean {
+    if (TimeUtils.startOfDay(end.timeInMillis) >= TimeUtils.startOfDay(start.timeInMillis)) return false
+    end.set(start.get(Calendar.YEAR), start.get(Calendar.MONTH), start.get(Calendar.DAY_OF_MONTH))
+    return true
 }
 
 internal fun endsBeforeStart(

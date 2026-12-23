@@ -4,6 +4,8 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.security.MessageDigest
+import java.util.Locale
 
 @Entity(tableName = "course_steps", indices = [Index("courseId")])
 open class CourseStep(
@@ -14,4 +16,11 @@ open class CourseStep(
     var description: String? = null,
     var noOfResources: Int? = null,
     var passingRequired: Boolean = false
-)
+) {
+    companion object {
+        fun idFor(courseId: String, stepJson: String): String =
+            MessageDigest.getInstance("SHA-256")
+                .digest("$courseId\n$stepJson".toByteArray())
+                .joinToString("") { "%02x".format(Locale.ROOT, it) }
+    }
+}

@@ -22,6 +22,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withStarted
@@ -70,6 +71,7 @@ import org.ole.planet.myplanet.utils.FileUtils
 import org.ole.planet.myplanet.utils.GsonUtils
 import org.ole.planet.myplanet.utils.TimeUtils.getFormattedDate
 import org.ole.planet.myplanet.utils.Utilities
+import org.ole.planet.myplanet.utils.isValidWebLink
 
 @AndroidEntryPoint
 class EditAchievementFragment : BaseContainerFragment() {
@@ -336,6 +338,7 @@ class EditAchievementFragment : BaseContainerFragment() {
             val flexboxLayout = editAttachmentBinding.flexbox
             val chipContext = ContextThemeWrapper(context, R.style.Theme_App_Chip)
             val resources = achievement.getAsJsonArray("resources") ?: JsonArray()
+            editAttachmentBinding.tvAttachedResources.isVisible = resources.size() > 0
             for (element in resources) {
                 val chip = Chip(chipContext).apply {
                     text = GsonUtils.getString("title", element as? JsonObject)
@@ -431,24 +434,35 @@ class EditAchievementFragment : BaseContainerFragment() {
         alertAddAttachmentBinding.etDesc.backgroundTintList = tintColor
         alertAddAttachmentBinding.etTitle.backgroundTintList = tintColor
         val alertAddAttachmentView: View = alertAddAttachmentBinding.root
-        AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme)
+        alertAddAttachmentBinding.etLink.doAfterTextChanged { alertAddAttachmentBinding.etLink.error = null }
+        val dialog = AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme)
             .setTitle(R.string.add_achievement)
             .setIcon(R.drawable.ic_edit)
             .setView(alertAddAttachmentView)
             .setCancelable(false)
-            .setPositiveButton(R.string.submit) { _: DialogInterface?, _: Int ->
-                val desc = alertAddAttachmentBinding.etDesc.text.toString().trim { it <= ' ' }
-                val title = alertAddAttachmentBinding.etTitle.text.toString().trim { it <= ' ' }
-                if (title.isEmpty()) {
-                    Toast.makeText(activity, getString(R.string.title_is_required), Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                viewLifecycleOwner.lifecycleScope.launch {
-                    fetchResourcesJob?.join()
-                    if (`object` != null) achievementArray?.remove(`object`)
-                    saveAchievement(desc, title)
-                }
-            }.setNegativeButton(getString(R.string.cancel), null).show()
+            .setPositiveButton(R.string.submit, null)
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val desc = alertAddAttachmentBinding.etDesc.text.toString().trim { it <= ' ' }
+            val title = alertAddAttachmentBinding.etTitle.text.toString().trim { it <= ' ' }
+            val link = alertAddAttachmentBinding.etLink.text.toString().trim()
+            if (title.isEmpty()) {
+                Toast.makeText(activity, getString(R.string.title_is_required), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (link.isNotEmpty() && !link.isValidWebLink()) {
+                alertAddAttachmentBinding.etLink.error = getString(R.string.invalid_url)
+                alertAddAttachmentBinding.etLink.requestFocus()
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            viewLifecycleOwner.lifecycleScope.launch {
+                fetchResourcesJob?.join()
+                if (`object` != null) achievementArray?.remove(`object`)
+                saveAchievement(desc, title)
+            }
+        }
     }
 
     private fun setUpOldAchievement(`object`: JsonObject?, etDescription: EditText, etTitle: EditText, tvDate: AppCompatTextView): Set<String?> {

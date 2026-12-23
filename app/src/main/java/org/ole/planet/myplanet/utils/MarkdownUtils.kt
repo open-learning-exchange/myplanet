@@ -31,7 +31,6 @@ import io.noties.markwon.linkify.LinkifyPlugin
 import io.noties.markwon.movement.MovementMethodPlugin
 import java.util.regex.Pattern
 import org.commonmark.node.Image
-import org.ole.planet.myplanet.ui.components.CustomClickableSpan
 import org.ole.planet.myplanet.ui.viewer.WebViewActivity
 
 object MarkdownUtils {
@@ -92,7 +91,7 @@ object MarkdownUtils {
 
     private class InAppLinkResolver : LinkResolverDef() {
         override fun resolve(view: View, link: String) {
-            val webLink = CustomClickableSpan.normalizeWebLink(link.trim())
+            val webLink = normalizeWebLink(link.trim())
             if (webLink == null) {
                 super.resolve(view, link)
                 return

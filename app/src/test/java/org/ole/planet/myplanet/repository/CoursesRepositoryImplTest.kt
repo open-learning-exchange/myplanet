@@ -486,7 +486,7 @@ class CoursesRepositoryImplTest {
     }
 
     @Test
-    fun `bulkInsertFromSync derives correct stepId matching expected base64 encoding`() = runTest {
+    fun `bulkInsertFromSync derives a short stepId that does not grow with the step content`() = runTest {
         io.mockk.mockkStatic("androidx.room.RoomDatabaseKt")
         val transactionBlock = io.mockk.slot<suspend () -> Any?>()
         coEvery { appDatabase.withTransaction(capture(transactionBlock)) } coAnswers {
@@ -501,7 +501,7 @@ class CoursesRepositoryImplTest {
                 val steps = com.google.gson.JsonArray().apply {
                     add(com.google.gson.JsonObject().apply {
                         addProperty("stepTitle", "Step 1")
-                        addProperty("description", "Desc 1")
+                        addProperty("description", "Desc 1 ".repeat(10_000))
                     })
                 }
                 add("steps", steps)
@@ -518,8 +518,8 @@ class CoursesRepositoryImplTest {
         assertEquals(1, capturedSteps.captured.size)
 
         val stepElement = docWrapper.getAsJsonObject("doc").getAsJsonArray("steps")[0]
-        val expectedStepId = java.util.Base64.getEncoder().encodeToString(stepElement.toString().toByteArray())
-        assertEquals("eyJzdGVwVGl0bGUiOiJTdGVwIDEiLCJkZXNjcmlwdGlvbiI6IkRlc2MgMSJ9", expectedStepId)
+        val expectedStepId = CourseStep.idFor("course_101", stepElement.toString())
+        assertEquals(64, expectedStepId.length)
         assertEquals(expectedStepId, capturedSteps.captured.first().id)
         coVerify(exactly = 1) { courseStepDao.deleteStaleSteps("course_101", listOf(expectedStepId)) }
 

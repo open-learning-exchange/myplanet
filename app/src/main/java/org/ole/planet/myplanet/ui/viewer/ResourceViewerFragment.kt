@@ -832,6 +832,11 @@ class ResourceViewerFragment : BaseBindingFragment<FragmentResourceViewerBinding
         ttsManager.stop()
     }
 
+    override fun onStop() {
+        super.onStop()
+        exoPlayer?.pause()
+    }
+
     override fun onDestroyView() {
         if (::audioRecorder.isInitialized && audioRecorder.isRecording()) {
             audioRecorder.stopRecording()

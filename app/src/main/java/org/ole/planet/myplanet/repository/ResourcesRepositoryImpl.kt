@@ -87,13 +87,9 @@ class ResourcesRepositoryImpl @Inject constructor(
     override suspend fun search(query: String, isMyCourseLib: Boolean, userId: String?): List<MyLibrary> {
         if (query.isEmpty()) {
             return when {
-                userId != null -> if (isMyCourseLib) {
-                    myLibraryDao.getPublicForUserPattern(userIdPattern(userId))
-                } else {
-                    myLibraryDao.getPublicNotUserPattern(userIdPattern(userId))
-                }
-                isMyCourseLib -> emptyList()
-                else -> myLibraryDao.getPublic()
+                !isMyCourseLib -> myLibraryDao.getPublic()
+                userId != null -> myLibraryDao.getPublicForUserPattern(userIdPattern(userId))
+                else -> emptyList()
             }
         }
 
@@ -106,14 +102,9 @@ class ResourcesRepositoryImpl @Inject constructor(
         val queryBuilder = StringBuilder("SELECT * FROM my_library WHERE isPrivate = 0")
         val bindArgs = mutableListOf<Any>()
 
-        if (userId != null) {
-            if (isMyCourseLib) {
-                queryBuilder.append(" AND userId LIKE ? ESCAPE '\\'")
-                bindArgs.add(userIdPattern(userId))
-            } else {
-                queryBuilder.append(" AND (userId IS NULL OR userId NOT LIKE ? ESCAPE '\\')")
-                bindArgs.add(userIdPattern(userId))
-            }
+        if (isMyCourseLib && userId != null) {
+            queryBuilder.append(" AND userId LIKE ? ESCAPE '\\'")
+            bindArgs.add(userIdPattern(userId))
         }
 
         normalizedQueryParts.forEach { token ->
@@ -829,8 +820,6 @@ class ResourcesRepositoryImpl @Inject constructor(
     private suspend fun getEnrichedLibraries(isMyCourseLib: Boolean, modelId: String?): List<LibraryWithMetadata> {
         val allLibraryItems = if (isMyCourseLib) {
             getMyLibrary(modelId)
-        } else if (modelId != null) {
-            myLibraryDao.getPublicNotUserPattern(userIdPattern(modelId))
         } else {
             myLibraryDao.getPublic()
         }
