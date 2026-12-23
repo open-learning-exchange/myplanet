@@ -103,6 +103,7 @@ class MembersFragment : BaseTeamFragment() {
                     requireActivity().supportFragmentManager.popBackStack()
                 }
                 MemberActionResult.MemberRemoved -> {
+                    Toast.makeText(requireContext(), R.string.member_removed, Toast.LENGTH_SHORT).show()
                     onMemberChangeListener?.onChanged()
                     requestsViewModel.fetchMembers(teamId)
                 }
@@ -140,7 +141,13 @@ class MembersFragment : BaseTeamFragment() {
 
     private fun handleRemoveMember(member: JoinedMemberData) {
         val memberId = member.user.id ?: return
-        requestsViewModel.removeMember(teamId, memberId)
+        val displayName = member.user.getFullName().ifBlank { member.user.name.orEmpty() }
+        requireContext().confirmDialog(
+            message = getString(R.string.confirm_remove_member, displayName),
+            onPositive = {
+                requestsViewModel.removeMember(teamId, memberId)
+            }
+        )
     }
 
     private fun handleMakeLeader(userId: String) {

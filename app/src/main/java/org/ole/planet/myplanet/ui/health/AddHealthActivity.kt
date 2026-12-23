@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.ArrayAdapter
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
 import org.ole.planet.myplanet.R
@@ -55,6 +56,7 @@ class AddHealthActivity : AppCompatActivity() {
         }
         binding.etBirthdateLayout.editText?.setOnClickListener(datePickerClickListener)
         binding.ivDatePicker.setOnClickListener(datePickerClickListener)
+        binding.etEmail.editText?.doAfterTextChanged { binding.etEmail.error = null }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -75,6 +77,13 @@ class AddHealthActivity : AppCompatActivity() {
         val emergencyType = contactTypeKeys(this).getOrElse(binding.spnContactType.selectedItemPosition) { "" }
         val specialNeeds = "${binding.etSpecialNeed.editText?.text}".trim { ch -> ch <= ' ' }
         val otherNeed = "${binding.etOtherNeed.editText?.text}".trim { ch -> ch <= ' ' }
+
+        if (!isAcceptableEmail(email)) {
+            binding.etEmail.error = getString(R.string.invalid_email)
+            binding.etEmail.editText?.requestFocus()
+            binding.btnSubmit.isEnabled = true
+            return
+        }
 
         val userData = mapOf(
             "firstName" to fname,
@@ -163,6 +172,8 @@ class AddHealthActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_PREFILLED = "is_prefilled"
+
+        fun isAcceptableEmail(email: String): Boolean = email.isEmpty() || Utilities.isValidEmail(email)
 
         fun contactTypeKeys(context: Context): Array<String> {
             val english = Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) }

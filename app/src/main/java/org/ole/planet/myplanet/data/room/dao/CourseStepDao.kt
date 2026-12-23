@@ -12,8 +12,8 @@ data class CourseStepTask(val courseId: String?, val stepNum: Int, val examId: S
 
 @Dao
 interface CourseStepDao {
-    @Query("SELECT * FROM course_steps WHERE courseId = :courseId") suspend fun getByCourseId(courseId: String): List<CourseStep>
-    @Query("SELECT * FROM course_steps WHERE courseId IN (:courseIds)") suspend fun getByCourseIdsInternal(courseIds: List<String>): List<CourseStep>
+    @Query("SELECT * FROM course_steps WHERE courseId = :courseId ORDER BY stepIndex, rowid") suspend fun getByCourseId(courseId: String): List<CourseStep>
+    @Query("SELECT * FROM course_steps WHERE courseId IN (:courseIds) ORDER BY courseId, stepIndex, rowid") suspend fun getByCourseIdsInternal(courseIds: List<String>): List<CourseStep>
     suspend fun getByCourseIds(courseIds: List<String>): List<CourseStep> {
         if (courseIds.isEmpty()) return emptyList()
         return courseIds.distinct().chunked(900).flatMap { getByCourseIdsInternal(it) }
@@ -29,7 +29,8 @@ interface CourseStepDao {
     }
     @Query(
         "SELECT s.courseId AS courseId, " +
-            "(SELECT COUNT(*) FROM course_steps s2 WHERE s2.courseId = s.courseId AND s2.rowid <= s.rowid) AS stepNum, " +
+            "(SELECT COUNT(*) FROM course_steps s2 WHERE s2.courseId = s.courseId AND " +
+            "(s2.stepIndex < s.stepIndex OR (s2.stepIndex = s.stepIndex AND s2.rowid <= s.rowid))) AS stepNum, " +
             "e.id AS examId " +
             "FROM course_steps s JOIN exams e ON e.stepId = s.id AND e.noOfQuestions > 0 " +
             "WHERE s.courseId IN (:courseIds)"

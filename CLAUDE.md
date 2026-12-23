@@ -144,8 +144,8 @@ myplanet/
    - Location: `app/src/main/java/org/ole/planet/myplanet/MainApplication.kt`
 
 2. **`AppDatabase.kt`** (~165 lines) — the Room database
-   - `@Database` with 38 entities, `version = AppDatabase.VERSION` (21), `exportSchema = false`, `@TypeConverters(Converters::class)`
-   - Declares all 37 DAO accessors; provisioned by `RoomModule` with a **drop-and-resync** (`fallbackToDestructiveMigration`) strategy — data is re-pulled from CouchDB after a schema bump — plus one in-place `MIGRATION_20_21` that only adds `my_library` indices, so an index-only bump doesn't wipe unsynced rows
+   - `@Database` with 38 entities, `version = AppDatabase.VERSION` (22), `exportSchema = false`, `@TypeConverters(Converters::class)`
+   - Declares all 37 DAO accessors; provisioned by `RoomModule` with a **drop-and-resync** (`fallbackToDestructiveMigration`) strategy — data is re-pulled from CouchDB after a schema bump — plus two in-place migrations, `MIGRATION_20_21` (`my_library` indices) and `MIGRATION_21_22` (`course_steps.stepIndex`), so those bumps don't wipe unsynced rows
    - Location: `app/src/main/java/org/ole/planet/myplanet/data/room/AppDatabase.kt`
 
 3. **`SyncManager.kt`** (~513 lines)
@@ -271,7 +271,7 @@ There is no generic base repository; each implementation talks to its Room DAO(s
 
 **Module Structure (7 modules):**
 - `NetworkModule.kt` - Provides Retrofit, OkHttp
-- `RoomModule.kt` - Builds the `AppDatabase` (`addMigrations(MIGRATION_20_21)` + `fallbackToDestructiveMigration`) and provides every DAO
+- `RoomModule.kt` - Builds the `AppDatabase` (`addMigrations(MIGRATION_20_21, MIGRATION_21_22)` + `fallbackToDestructiveMigration`) and provides every DAO
 - `RepositoryModule.kt` - Binds repository interfaces to implementations
 - `ServiceModule.kt` - Provides service dependencies
 - `SharedPreferencesModule.kt` - Provides SharedPreferences
@@ -412,7 +412,7 @@ See `docs/CODE_STYLE_GUIDE.md` → "Branch & PR Standards" for commit-message an
 - Runs `./gradlew testDefaultDebugUnitTest` — **fails the build on any unit-test failure**. `default` flavor only (the `lite` flavor's unit tests are not run in CI), and no instrumented (`androidTest`) execution anywhere in CI
 - **Two shards, prioritizing wall clock.** `app/build.gradle` `testOptions` implements `-PtestShardTotal=N -PtestShardIndex=I` (each top-level test class is hashed by class-file path into a shard; inner classes follow their outer class; an out-of-range index aborts at configuration time; shards verified disjoint and exactly covering). CI runs `shard: [1, 2]`: measured on this branch, shards were equal-or-faster in every cache regime (warm source change ~3:03–3:37 vs ~3:57–4:14 unsharded; cold ~4:53 vs ~6:25; no-change ties at ~0:45) at the cost of a second runner per push. Drop the matrix entry to fall back to one job if runner budget outranks wall time
 - Passes `-ProbolectricOffline=true`, which makes Gradle stage Robolectric's `android-all-instrumented` jars into `build/robolectric-sdks` (see `robolectricSdkJars` in `app/build.gradle`) instead of letting each test fork download them at runtime — concurrent forks fetching the same jar were poisoning one fork's Robolectric sandbox (`AndroidVersions.CURRENT` null, then `NoSuchFieldError` on framework fields) and costing a rerun. Adding a `@Config(sdk = [N])` for a new API level means adding its jar to that map
-- Both `test.yml` and `build.yml` cache `app/build` + `.gradle` per job (`actions/cache`, keyed on the SHA and falling back to the newest earlier run) and pass `cache-read-only: false` to `setup-gradle` — without the latter, `setup-gradle` keeps the Gradle home (and its local build cache) read-only off master, so no branch run could seed it and every push started cold. Measured on one branch: 6m25s cold → ~4m for a push that touches one source file → ~45s for a push that touches no Gradle inputs (workflow-only), where every task, including the test task, is `FROM-CACHE`
+- `test.yml` and `build.yml` cache `app/build` + `.gradle` per job on every branch. The Gradle home is saved only by `master` runs (`test.yml`, `release.yml`); branches restore it read-only (`cache-read-only`), because per-branch copies overflow the 10 GB cache quota
 - `GRADLE_BUILD_CACHE_URL/USER/PASS` are currently **empty secrets**, so `settings.gradle` leaves `buildCache.remote` unconfigured (local cache only) and `GRADLE_BUILD_CACHE_PUSH` is inert; all cache hits today come from the Actions-cached Gradle home. `settings.gradle` also reads these from `local.properties` (`gradle.buildCache.url/user/pass/push`) for local use
 
 **Release Workflow** (`.github/workflows/release.yml`)
@@ -540,7 +540,7 @@ suspend fun upsertAll(items: List<Rating>)
 - Inject the specific DAO into a repository. For an atomic multi-DAO transaction, use Room's `withTransaction` on the `AppDatabase`.
 - DAO methods are `suspend` (Room runs the query off the main thread via its own executors, so they're safe to call from any dispatcher) or `Flow`-returning — never block the main thread with DB work. `DictionaryActivity` also uses a DAO (`DictionaryDao`) now; there is no raw-DB escape hatch.
 - Use `IS` (not `=`) in DAO `@Query` predicates when a `null` argument should match `NULL` rows (`=` never matches `NULL` in SQL).
-- **Migration strategy is drop-and-resync**: `RoomModule` builds the DB with `fallbackToDestructiveMigration(true)`. On any schema change bump `AppDatabase.VERSION` (check `master` first — two branches claiming the same number merge cleanly and then crash). There is one hand-written migration, `MIGRATION_20_21` (index-only, keeps unsynced rows); a bump with no new migration falls back to drop-and-resync, so either add the next link in the chain or remove the stale one — `AppDatabaseMigrationTest` fails until you do. Otherwise data is re-pulled from the Planet/CouchDB server on the **next sync** (login-triggered or scheduled auto-sync; the rebuild itself does not start one). ⚠️ The rebuild also discards **unsynced local writes** (pending uploads, drafts) — a schema bump ships that loss to any device that hasn't synced, so treat version bumps as releases that need pending data uploaded first.
+- **Migration strategy is drop-and-resync**: `RoomModule` builds the DB with `fallbackToDestructiveMigration(true)`. On any schema change bump `AppDatabase.VERSION` (check `master` first — two branches claiming the same number merge cleanly and then crash). There are two hand-written migrations, `MIGRATION_20_21` (index-only) and `MIGRATION_21_22` (adds `course_steps.stepIndex`), and both keep unsynced rows; a bump with no new migration falls back to drop-and-resync, so either add the next link in the chain or remove the stale one — `AppDatabaseMigrationTest` fails until you do. Otherwise data is re-pulled from the Planet/CouchDB server on the **next sync** (login-triggered or scheduled auto-sync; the rebuild itself does not start one). ⚠️ The rebuild also discards **unsynced local writes** (pending uploads, drafts) — a schema bump ships that loss to any device that hasn't synced, so treat version bumps as releases that need pending data uploaded first.
 - Inject `DispatcherProvider` (don't hard-code `Dispatchers.IO`) so tests can substitute deterministic dispatchers.
 
 ### Localization
