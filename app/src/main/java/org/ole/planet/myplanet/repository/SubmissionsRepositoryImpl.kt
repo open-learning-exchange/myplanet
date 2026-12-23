@@ -603,6 +603,7 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
                 valueChoices = null
             }
 
+            val countMistake = isExplicitSubmission && type == "exam" && !awaitsGrading && !isCorrect
             val isFinal = index == total - 1
             val examQuestions = if (type == "exam" && isFinal && isExplicitSubmission && isCorrect) {
                 question.examId?.let { questionDao.getByExamId(it) }.orEmpty()
@@ -622,7 +623,7 @@ class SubmissionsRepositoryImpl @Inject internal constructor(
                 id = existing?.id ?: UUID.randomUUID().toString(),
                 value = value,
                 valueChoices = valueChoices,
-                mistakes = if (type == "exam" && !awaitsGrading && !isCorrect) (existing?.mistakes ?: 0) + 1 else existing?.mistakes ?: 0,
+                mistakes = (existing?.mistakes ?: 0) + if (countMistake) 1 else 0,
                 isPassed = if (type == "exam") isCorrect && !awaitsGrading else existing?.isPassed ?: false,
                 grade = when {
                     type != "exam" -> existing?.grade

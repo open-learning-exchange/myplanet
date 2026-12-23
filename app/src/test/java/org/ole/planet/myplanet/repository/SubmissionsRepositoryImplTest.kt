@@ -643,6 +643,30 @@ class SubmissionsRepositoryImplTest {
     }
 
     @Test
+    fun `saveExamAnswer counts only explicit attempts between draft saves`() = runTest {
+        val question = ExamQuestion().apply {
+            id = "question1"; examId = "exam1"; type = "select"
+            choices = """[{"id":"a","text":"Right"},{"id":"b","text":"Wrong"}]"""
+            correctChoiceList = listOf("Right")
+        }
+        val submission = Submission(id = "submission1", parentId = "exam1", userId = "user1")
+        val draft = ExamAnswerData(submission, question, "b", null, null, false, "exam", 0, 2, false, "user1")
+        val attempt = draft.copy(isExplicitSubmission = true)
+        val saves = mutableListOf<List<Answer>>()
+        coEvery { submissionDao.getByIdOrRemoteId(submission.id) } returns submission
+        coEvery { answerDao.getBySubmissionAndQuestion(submission.id, question.id) } answers { saves.lastOrNull()?.single() }
+        coEvery { answerDao.upsertAll(capture(saves)) } returns Unit
+
+        repository.saveExamAnswer(draft)
+        repository.saveExamAnswer(attempt)
+        repository.saveExamAnswer(draft)
+        repository.saveExamAnswer(attempt)
+
+        assertEquals("Wrong", saves.first().single().value)
+        assertEquals(listOf(0, 1, 1, 2), saves.map { it.single().mistakes })
+    }
+
+    @Test
     fun `saveExamAnswer keeps an exam pending when the final answer is wrong`() = runTest {
         val question = ExamQuestion().apply {
             id = "question1"; examId = "exam1"; type = "select"
