@@ -613,7 +613,7 @@ class SubmissionsRepositoryImplTest {
             CreateExamSubmissionRequest("user", "dob", "gender", exam, "type", null)
         )
 
-        assertEquals("exam_id@course_id", result?.parentId)
+        assertEquals("exam_id@course_id", result.parentId)
         coVerify { submissionDao.upsertAll(match { it.single().parentId == "exam_id@course_id" }) }
     }
 
@@ -702,6 +702,45 @@ class SubmissionsRepositoryImplTest {
 
         coVerify { submissionDao.updateStatusAndLastUpdate("submission1", "requires grading", any()) }
         coVerify(exactly = 0) { submissionDao.updateStatusGradeAndLastUpdate(any(), any(), any(), any()) }
+    }
+
+    private fun writtenExamQuestion(correct: List<String>) = ExamQuestion().apply {
+        id = "question1"; examId = "exam1"; type = "textarea"; correctChoiceList = correct
+    }
+
+    private suspend fun saveWrittenAnswer(question: ExamQuestion, typed: String): Boolean {
+        val submission = Submission(id = "submission1", parentId = "exam1@course1", userId = "user1")
+        coEvery { submissionDao.getByIdOrRemoteId("submission1") } returns submission
+        coEvery { questionDao.getByExamId("exam1") } returns listOf(question)
+        return repository.saveExamAnswer(
+            ExamAnswerData(submission, question, "", null, typed, true, "exam", 0, 1, true, "user1")
+        )
+    }
+
+    @Test
+    fun `saveExamAnswer sends a written answer with no stored answer for grading`() = runTest {
+        assertTrue(saveWrittenAnswer(writtenExamQuestion(emptyList()), "my own words"))
+
+        coVerify { submissionDao.updateStatusAndLastUpdate("submission1", "requires grading", any()) }
+        coVerify {
+            answerDao.upsertAll(match {
+                val saved = it.single()
+                saved.value == "my own words" && saved.mistakes == 0 && !saved.isPassed && saved.grade == null
+            })
+        }
+    }
+
+    @Test
+    fun `saveExamAnswer does not accept a blank written answer`() = runTest {
+        assertFalse(saveWrittenAnswer(writtenExamQuestion(emptyList()), "   "))
+
+        coVerify { submissionDao.updateStatusAndLastUpdate("submission1", "pending", any()) }
+    }
+
+    @Test
+    fun `saveExamAnswer checks the typed text against a stored written answer`() = runTest {
+        assertTrue(saveWrittenAnswer(writtenExamQuestion(listOf("photosynthesis")), "It is Photosynthesis"))
+        assertFalse(saveWrittenAnswer(writtenExamQuestion(listOf("photosynthesis")), "no idea"))
     }
 
     @Test

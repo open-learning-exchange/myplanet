@@ -110,6 +110,12 @@ object ExamAnswerUtils {
             multipleAnswers.keys.any { it.equals(text, ignoreCase = true) } ||
             multipleAnswers.values.any { it.equals(id, ignoreCase = true) }
 
+    fun isTextQuestion(question: ExamQuestion): Boolean =
+        question.type.equals("input", ignoreCase = true) || question.type.equals("textarea", ignoreCase = true)
+
+    fun needsManualGrading(question: ExamQuestion): Boolean =
+        isTextQuestion(question) && question.getCorrectChoice().orEmpty().all { it.isBlank() }
+
     fun checkCorrectAnswer(
         ans: String,
         listAns: Map<String, String>?,
