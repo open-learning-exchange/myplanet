@@ -13,4 +13,8 @@ interface TeamsFinancesRepository {
         parentCode: String?, planetCode: String?,
         imageName: String? = null, imageData: ByteArray? = null
     ): Result<Unit>
+    suspend fun updateTransaction(
+        transactionId: String, type: String, note: String, amount: Double, date: Long,
+        imageName: String? = null, imageData: ByteArray? = null
+    ): Result<Unit>
 }

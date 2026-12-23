@@ -40,6 +40,15 @@
             android:contentDescription="@string/finance_image"
             android:scaleType="centerCrop"
             android:visibility="gone" />
+        <ImageView
+            android:id="@+id/editTransaction"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackground"
+            android:contentDescription="@string/edit_transaction"
+            android:padding="@dimen/padding_small"
+            android:src="@drawable/ic_edit"
+            android:visibility="gone" />
     </LinearLayout>
 
     <TextView

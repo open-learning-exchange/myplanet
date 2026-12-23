@@ -145,4 +145,22 @@ class EnterprisesFinancesAdapterTest {
             assertEquals(View.VISIBLE, viewHolder.binding.financeImage.visibility)
         }
     }
+
+    @Test
+    fun `edit button shows only when editing is allowed`() {
+        val transaction = Transaction("tx1", 1L, "rent", "debit", 30.0, -30.0)
+        val edited = mutableListOf<Transaction>()
+        val editable = EnterprisesFinancesAdapter(context, timeProvider, onEdit = { edited.add(it) })
+        editable.submitList(listOf(transaction))
+        val holder = EnterprisesFinancesAdapter.FinanceViewHolder(RowFinanceBinding.inflate(LayoutInflater.from(context)))
+
+        editable.onBindViewHolder(holder, 0)
+        assertEquals(View.GONE, holder.binding.editTransaction.visibility)
+
+        editable.setCanEdit(true)
+        editable.onBindViewHolder(holder, 0)
+        assertEquals(View.VISIBLE, holder.binding.editTransaction.visibility)
+        holder.binding.editTransaction.performClick()
+        assertEquals(listOf(transaction), edited)
+    }
 }

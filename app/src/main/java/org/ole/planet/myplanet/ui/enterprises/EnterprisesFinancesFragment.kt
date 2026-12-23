@@ -12,6 +12,7 @@ import android.widget.DatePicker
 import android.widget.ImageView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.viewModels
@@ -33,6 +34,7 @@ import org.ole.planet.myplanet.base.BaseTeamFragment
 import org.ole.planet.myplanet.databinding.DialogAddTransactionBinding
 import org.ole.planet.myplanet.databinding.FragmentFinanceBinding
 import org.ole.planet.myplanet.databinding.HeaderFinanceBinding
+import org.ole.planet.myplanet.model.MyTeam
 import org.ole.planet.myplanet.model.News
 import org.ole.planet.myplanet.model.Transaction
 import org.ole.planet.myplanet.utils.AmountUtils
@@ -245,8 +247,8 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.addTransaction.setOnClickListener { addTransaction() }
-        financeAdapter = EnterprisesFinancesAdapter(requireActivity(), currencyFormat = sharedPrefManager.getCurrencyFormat())
+        binding.addTransaction.setOnClickListener { showTransactionDialog() }
+        financeAdapter = EnterprisesFinancesAdapter(requireActivity(), currencyFormat = sharedPrefManager.getCurrencyFormat(), onEdit = { showTransactionDialog(it) })
         headerAdapter = FinanceHeaderAdapter(
             onCreateHeader = { hBinding -> setupHeaderListeners(hBinding) },
             onBindHeader = { hBinding -> bindHeader(hBinding) }
@@ -258,6 +260,7 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
         collectLatestWhenStarted(isMemberFlow) { isMember ->
             val canManage = if (fromCommunity) user?.isManager() == true else isMember
             binding.addTransaction.visibility = if (canManage) View.VISIBLE else View.GONE
+            financeAdapter.setCanEdit(canManage)
         }
         collectLatestWhenStarted(viewModel.transactions) { results ->
             transactions = results
@@ -266,17 +269,19 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
         collectLatestWhenStarted(viewModel.financeSummary) {
             headerAdapter.notifyItemChanged(0, PAYLOAD_HEADER)
         }
-        collectWhenStarted(viewModel.transactionCreated) { result ->
-            if (result.isSuccess) {
-                Utilities.toast(activity, getString(R.string.transaction_added))
-            } else {
-                val errorMessage = result.exceptionOrNull()?.localizedMessage
-                    ?: getString(R.string.no_data_available_please_check_and_try_again)
-                Utilities.toast(activity, errorMessage)
-            }
-        }
+        collectWhenStarted(viewModel.transactionCreated) { showSaveResult(it, R.string.transaction_added) }
+        collectWhenStarted(viewModel.transactionUpdated) { showSaveResult(it, R.string.transaction_updated) }
 
         observeTransactions()
+    }
+
+    private fun showSaveResult(result: Result<Unit>, @StringRes successMessage: Int) {
+        val message = if (result.isSuccess) {
+            getString(successMessage)
+        } else {
+            result.exceptionOrNull()?.localizedMessage ?: getString(R.string.no_data_available_please_check_and_try_again)
+        }
+        Utilities.toast(activity, message)
     }
 
     override fun onNewsItemClick(news: News?) {}
@@ -285,14 +290,16 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
         llImage?.removeAllViews()
     }
 
-    private fun addTransaction() {
-        val dialog = AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme).setView(setUpAlertUi()).setTitle(R.string.add_transaction)
+    private fun showTransactionDialog(existing: Transaction? = null) {
+        val dialog = AlertDialog.Builder(requireActivity(), R.style.AlertDialogTheme).setView(setUpAlertUi(existing))
+            .setTitle(if (existing == null) R.string.add_transaction else R.string.edit_transaction)
             .setPositiveButton(R.string.submit, null)
             .setNegativeButton(R.string.cancel, null)
             .create()
         dialog.show()
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val type = if (addTransactionBinding.spnType.selectedItemPosition == 1) "Debit" else "Credit"
+            val selectedType = if (addTransactionBinding.spnType.selectedItemPosition == 1) "Debit" else "Credit"
+            val type = existing?.type?.takeIf { it.equals(selectedType, ignoreCase = true) } ?: selectedType
             val note = "${addTransactionBinding.tlNote.editText?.text}".trim { it <= ' ' }
             val amountValue = AmountUtils.parse(addTransactionBinding.tlAmount.editText?.text)
             if (note.isEmpty()) {
@@ -309,31 +316,44 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
                 val planetCode = user?.planetCode
                 val imageUri = selectedImageUri
 
-                viewModel.createTransaction(
-                    teamId = capturedTeamId,
-                    type = type,
-                    note = note,
-                    amount = amountValue,
-                    date = dateInMillis,
-                    parentCode = parentCode,
-                    planetCode = planetCode,
-                    imageUri = imageUri,
-                )
+                if (existing == null) {
+                    viewModel.createTransaction(
+                        teamId = capturedTeamId,
+                        type = type,
+                        note = note,
+                        amount = amountValue,
+                        date = dateInMillis,
+                        parentCode = parentCode,
+                        planetCode = planetCode,
+                        imageUri = imageUri,
+                    )
+                } else {
+                    viewModel.updateTransaction(
+                        transactionId = existing.id,
+                        type = type,
+                        note = note,
+                        amount = amountValue,
+                        date = dateInMillis,
+                        imageUri = imageUri,
+                    )
+                }
                 dialog.dismiss()
             }
         }
     }
 
-    private fun setUpAlertUi(): View {
+    private fun setUpAlertUi(existing: Transaction?): View {
         addTransactionBinding = DialogAddTransactionBinding.inflate(LayoutInflater.from(activity))
         addTransactionBinding.spnType.adapter = ArrayAdapter.createFromResource(
             requireContext(), R.array.transaction_type, R.layout.spinner_text
         ).also { it.setDropDownViewResource(R.layout.spinner_text) }
         selectedImageUri = null
-        date = Calendar.getInstance().also { today ->
-            addTransactionBinding.tvSelectDate.text = formatDate(today.timeInMillis)
+        date = Calendar.getInstance().also { initial ->
+            existing?.date?.let { initial.timeInMillis = it }
+            addTransactionBinding.tvSelectDate.text = formatDate(initial.timeInMillis)
         }
         dialogImagePreview = addTransactionBinding.imagePreview
+        existing?.let { prefillTransaction(it) }
         addTransactionBinding.btnAddImage.setOnClickListener {
             pickImageLauncher.launch("image/*")
         }
@@ -342,6 +362,18 @@ class EnterprisesFinancesFragment : BaseTeamFragment() {
             DatePickerDialog(requireActivity(), listener, d[Calendar.YEAR], d[Calendar.MONTH], d[Calendar.DAY_OF_MONTH]).show()
         }
         return addTransactionBinding.root
+    }
+
+    private fun prefillTransaction(transaction: Transaction) {
+        addTransactionBinding.spnType.setSelection(if (transaction.type.equals("debit", ignoreCase = true)) 1 else 0)
+        addTransactionBinding.tlNote.editText?.setText(transaction.description.orEmpty())
+        addTransactionBinding.tlAmount.editText?.setText(AmountUtils.toPlainString(transaction.amount))
+        val existingImage = MyTeam.getAttachmentFile(requireContext(), transaction.id, transaction.imageName)
+        if (existingImage?.exists() == true) {
+            addTransactionBinding.imagePreview.visibility = View.VISIBLE
+            Glide.with(this).load(existingImage).into(addTransactionBinding.imagePreview)
+            addTransactionBinding.btnAddImage.setText(R.string.change_image)
+        }
     }
 
     private fun updatedFinanceList(results: List<Transaction>) {

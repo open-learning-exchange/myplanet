@@ -73,6 +73,9 @@ class EnterprisesFinancesViewModel @Inject constructor(
     private val _transactionCreated = MutableSharedFlow<Result<Unit>>(extraBufferCapacity = 1)
     val transactionCreated: SharedFlow<Result<Unit>> = _transactionCreated.asSharedFlow()
 
+    private val _transactionUpdated = MutableSharedFlow<Result<Unit>>(extraBufferCapacity = 1)
+    val transactionUpdated: SharedFlow<Result<Unit>> = _transactionUpdated.asSharedFlow()
+
     private data class TransactionQuery(
         val teamId: String,
         val sortAscending: Boolean,
@@ -140,6 +143,26 @@ class EnterprisesFinancesViewModel @Inject constructor(
                 _transactionCreated.emit(result)
             } catch (e: Exception) {
                 _transactionCreated.emit(Result.failure(e))
+            }
+        }
+    }
+
+    fun updateTransaction(transactionId: String, type: String, note: String, amount: Double, date: Long, imageUri: Uri? = null) {
+        appScope.launch {
+            try {
+                val image = attachmentReader.read(imageUri)
+                val result = teamsRepository.updateTransaction(
+                    transactionId = transactionId,
+                    type = type,
+                    note = note,
+                    amount = amount,
+                    date = date,
+                    imageName = image.name,
+                    imageData = image.bytes
+                )
+                _transactionUpdated.emit(result)
+            } catch (e: Exception) {
+                _transactionUpdated.emit(Result.failure(e))
             }
         }
     }

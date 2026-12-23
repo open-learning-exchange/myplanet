@@ -352,4 +352,19 @@ class EnterprisesFinancesViewModelTest {
         assertEquals(true, summary.isCautionVisible)
         job.cancel()
     }
+
+    @Test
+    fun `updateTransaction passes the edit on and emits its result`() = runTest {
+        coEvery { teamsRepository.updateTransaction("tx1", "Debit", "rent", 30.0, 5L, null, null) } returns Result.success(Unit)
+        val results = mutableListOf<Result<Unit>>()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.transactionUpdated.collect { results.add(it) }
+        }
+
+        viewModel.updateTransaction("tx1", "Debit", "rent", 30.0, 5L)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf(Result.success(Unit)), results)
+        job.cancel()
+    }
 }

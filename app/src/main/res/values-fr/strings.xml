@@ -1624,4 +1624,6 @@
     <string name="currency_required">Choisissez une devise dans la liste</string>
     <string name="currency_preview">Aperçu : %1$s</string>
     <string name="currency_clear">Effacer</string>
+    <string name="edit_transaction">Modifier la transaction</string>
+    <string name="transaction_updated">Transaction mise à jour</string>
 </resources>

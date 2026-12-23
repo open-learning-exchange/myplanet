@@ -1617,4 +1617,6 @@
     <string name="currency_required">Ka dooro lacag liiska</string>
     <string name="currency_preview">Horu-eegis: %1$s</string>
     <string name="currency_clear">Nadiifi</string>
+    <string name="edit_transaction">Wax ka beddel hawlaha</string>
+    <string name="transaction_updated">Hawlaha waa la cusbooneysiiyay</string>
 </resources>

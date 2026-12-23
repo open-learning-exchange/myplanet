@@ -28,6 +28,7 @@ class EnterprisesFinancesAdapter(
     private val context: Context,
     private val timeProvider: TimeProvider = SystemTimeProvider(),
     private val currencyFormat: CurrencyFormat? = null,
+    private val onEdit: (Transaction) -> Unit = {},
 ) : ListAdapter<Transaction, EnterprisesFinancesAdapter.FinanceViewHolder>(
     DiffUtils.itemCallback(
         areItemsTheSame = { oldItem, newItem -> oldItem.id == newItem.id },
@@ -35,6 +36,7 @@ class EnterprisesFinancesAdapter(
     )
 ) {
     private val attachmentPresenceCache = FileExistenceCache()
+    private var canEdit = false
 
     override fun onCurrentListChanged(
         previousList: MutableList<Transaction>,
@@ -62,14 +64,23 @@ class EnterprisesFinancesAdapter(
             binding.debit.text = context.getString(R.string.message_placeholder, " -")
         }
         binding.balance.text = AmountUtils.format(item.balance, currencyFormat)
+        binding.editTransaction.visibility = if (canEdit) View.VISIBLE else View.GONE
+        binding.editTransaction.setOnClickListener { onEdit(item) }
         bindFinanceImage(binding, item)
         updateBackgroundColor(holder, position)
+    }
+
+    fun setCanEdit(canEdit: Boolean) {
+        if (this.canEdit == canEdit) return
+        this.canEdit = canEdit
+        notifyItemRangeChanged(0, itemCount)
     }
 
     override fun onViewRecycled(holder: FinanceViewHolder) {
         super.onViewRecycled(holder)
         Glide.with(context).clear(holder.binding.financeImage)
         holder.binding.financeImage.setOnClickListener(null)
+        holder.binding.editTransaction.setOnClickListener(null)
     }
 
     private fun bindFinanceImage(binding: RowFinanceBinding, item: Transaction) {

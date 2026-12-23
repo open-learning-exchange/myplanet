@@ -445,7 +445,7 @@ class TeamsRepositoryImpl @Inject constructor(
         return queryTransactions(teamId, startDate, endDate, true).map { transactions ->
             val transactionDataList = mapTransactionsToPresentationModel(transactions)
             if (!sortAscending) transactionDataList.reversed() else transactionDataList
-        }
+        }.distinctUntilChanged()
     }
 
     private fun queryTransactions(
@@ -461,10 +461,6 @@ class TeamsRepositoryImpl @Inject constructor(
                         (startDate == null || it.date >= startDate) &&
                         (endDate == null || it.date <= endDate)
                 }.sortedByWithDirection(sortAscending) { it.date }
-            }
-            .distinctUntilChanged { old, new ->
-                if (old.size != new.size) return@distinctUntilChanged false
-                old.zip(new).all { (o, n) -> o._id == n._id && o._rev == n._rev }
             }
             .flowOn(dispatcherProvider.default)
     }
@@ -524,6 +520,25 @@ class TeamsRepositoryImpl @Inject constructor(
             if (imageName != null && imageData != null) {
                 attachTeamImage(transactionId, imageName, imageData)
             }
+        }
+    }
+
+    override suspend fun updateTransaction(
+        transactionId: String,
+        type: String,
+        note: String,
+        amount: Double,
+        date: Long,
+        imageName: String?,
+        imageData: ByteArray?,
+    ): Result<Unit> {
+        if (transactionId.isBlank()) {
+            return Result.failure(IllegalArgumentException("transactionId cannot be blank"))
+        }
+        return runCatching {
+            val savedImageName = writeCover(transactionId, UriAttachment(imageName, imageData))
+            val updatedRows = teamDao.updateTransactionFields(transactionId, type, note, amount, date, savedImageName)
+            check(updatedRows > 0) { "Transaction not found" }
         }
     }
 

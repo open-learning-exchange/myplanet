@@ -39,11 +39,13 @@ class TeamsUploader @Inject constructor(
         val teamsToUpload = teamsSyncRepository.get().getTeamsForUpload()
 
         withContext(dispatcherProvider.io) {
-            teamsToUpload.processInBatches { batch ->
+            teamsToUpload.processInBatches { teams ->
                 val deletedIds = mutableListOf<String>()
                 val uploadedTeams = mutableMapOf<String, String>()
 
-                val payloads = batch.associateWith { withAttachmentStub(it) }
+                val payloads = teams.mapNotNull { team -> buildPayload(team)?.let { team to it } }.toMap()
+                val batch = payloads.keys.toList()
+                if (batch.isEmpty()) return@processInBatches
                 BulkDocsUploader.upload(uploadRepository, "${UrlUtils.getUrl()}/teams/_bulk_docs", batch.map { it to payloads.getValue(it) }) { teamData, outcome ->
                     when (outcome) {
                         is BulkDocsUploader.Outcome.Accepted -> {
@@ -102,6 +104,32 @@ class TeamsUploader @Inject constructor(
             dbId = dbId,
             modelClassName = "MyTeam"
         )
+    }
+
+    private suspend fun buildPayload(teamData: TeamUploadData): JsonObject? {
+        val serialized = teamData.serialized
+        val isEditedTransaction = getString("docType", serialized) == "transaction" && serialized.has("_rev")
+        if (teamData.isDeletePending || teamData.imageName.isNullOrEmpty() || !isEditedTransaction) return withAttachmentStub(teamData)
+        val serverDoc = fetchServerDoc(getString("_id", serialized)) ?: return null
+        val attachments = serverDoc.getAsJsonObject("_attachments")
+        if (attachments == null || getString("_rev", serverDoc) != getString("_rev", serialized)) return serialized
+        val replacedName = MyTeam.getFirstAttachmentName(serverDoc).takeUnless { attachments.has(teamData.imageName) }
+        val stubs = JsonObject()
+        attachments.keySet().filter { it != replacedName }.forEach { name ->
+            stubs.add(name, JsonObject().apply { addProperty("stub", true) })
+        }
+        return serialized.deepCopy().apply { add("_attachments", stubs) }
+    }
+
+    private suspend fun fetchServerDoc(id: String): JsonObject? {
+        return try {
+            uploadRepository.fetchExistingDoc("${UrlUtils.getUrl()}/teams/$id").body()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to read transaction attachments", e)
+            null
+        }
     }
 
     private fun withAttachmentStub(teamData: TeamUploadData): JsonObject {

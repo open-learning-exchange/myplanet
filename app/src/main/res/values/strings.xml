@@ -1639,4 +1639,6 @@
     <string name="currency_required">Choose a currency from the list</string>
     <string name="currency_preview">Preview: %1$s</string>
     <string name="currency_clear">Clear</string>
+    <string name="edit_transaction">Edit Transaction</string>
+    <string name="transaction_updated">Transaction updated</string>
 </resources>

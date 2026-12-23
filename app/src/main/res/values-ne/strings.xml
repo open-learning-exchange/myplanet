@@ -1617,4 +1617,6 @@
     <string name="currency_required">सूचीबाट मुद्रा छान्नुहोस्</string>
     <string name="currency_preview">पूर्वावलोकन: %1$s</string>
     <string name="currency_clear">हटाउनुहोस्</string>
+    <string name="edit_transaction">लेखा सम्पादन गर्नुहोस्</string>
+    <string name="transaction_updated">लेखा अद्यावधिक गरियो</string>
 </resources>

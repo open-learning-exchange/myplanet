@@ -1645,4 +1645,6 @@
     <string name="currency_required">اختر عملة من القائمة</string>
     <string name="currency_preview">معاينة: %1$s</string>
     <string name="currency_clear">مسح</string>
+    <string name="edit_transaction">تعديل المعاملة</string>
+    <string name="transaction_updated">تم تحديث المعاملة</string>
 </resources>

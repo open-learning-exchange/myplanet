@@ -1620,4 +1620,6 @@
     <string name="currency_required">Elige una moneda de la lista</string>
     <string name="currency_preview">Vista previa: %1$s</string>
     <string name="currency_clear">Borrar</string>
+    <string name="edit_transaction">Editar transacción</string>
+    <string name="transaction_updated">Transacción actualizada</string>
 </resources>

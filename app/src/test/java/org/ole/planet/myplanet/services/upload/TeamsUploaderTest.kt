@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -279,5 +280,56 @@ class TeamsUploaderTest {
         assertFalse(doc.has("_attachments"))
         coVerify(exactly = 1) { uploadRepository.uploadResource(any(), "http://mock.url/teams/team1/cover.webp", any()) }
         coVerify(exactly = 1) { mockRepo.markTeamsUploaded(mapOf("team1" to "3-c")) }
+    }
+
+    private fun transaction(imageName: String) = TeamUploadData(
+        "tx1",
+        JsonObject().apply { addProperty("_id", "tx1"); addProperty("_rev", "1-a"); addProperty("docType", "transaction") },
+        false,
+        imageName
+    )
+
+    private fun stubServerReceipts(vararg names: String) {
+        val attachments = JsonObject().apply { names.forEach { add(it, JsonObject().apply { addProperty("stub", true) }) } }
+        coEvery { uploadRepository.fetchExistingDoc("http://mock.url/teams/tx1") } returns Response.success(
+            JsonObject().apply { addProperty("_id", "tx1"); addProperty("_rev", "1-a"); add("_attachments", attachments) }
+        )
+    }
+
+    private suspend fun uploadedAttachmentNames(team: TeamUploadData): Set<String> {
+        val mockRepo = mockk<TeamsSyncRepository>(relaxed = true)
+        every { teamsSyncRepository.get() } returns mockRepo
+        coEvery { mockRepo.getTeamsForUpload() } returns listOf(team)
+        val body = slot<JsonObject>()
+        coEvery { uploadRepository.postUploadArray(any(), capture(body)) } returns Response.success(JsonArray())
+        teamsUploader.uploadTeams()
+        return body.captured.getAsJsonArray("docs")[0].asJsonObject.getAsJsonObject("_attachments").keySet()
+    }
+
+    @Test
+    fun `editing a transaction keeps every receipt on the server`() = runTest(testDispatcher) {
+        stubServerReceipts("a.jpg", "b.jpg")
+
+        assertEquals(setOf("a.jpg", "b.jpg"), uploadedAttachmentNames(transaction("a.jpg")))
+    }
+
+    @Test
+    fun `replacing a receipt drops only the one it replaces`() = runTest(testDispatcher) {
+        stubServerReceipts("a.jpg", "b.jpg")
+
+        assertEquals(setOf("b.jpg"), uploadedAttachmentNames(transaction("new.jpg")))
+    }
+
+    @Test
+    fun `an edited transaction waits when its receipts cannot be read`() = runTest(testDispatcher) {
+        val mockRepo = mockk<TeamsSyncRepository>(relaxed = true)
+        every { teamsSyncRepository.get() } returns mockRepo
+        coEvery { mockRepo.getTeamsForUpload() } returns listOf(transaction("a.jpg"))
+        coEvery { uploadRepository.fetchExistingDoc(any()) } throws IOException("offline")
+
+        teamsUploader.uploadTeams()
+
+        coVerify(exactly = 0) { uploadRepository.postUploadArray(any(), any()) }
+        coVerify(exactly = 0) { mockRepo.markTeamsUploaded(any()) }
     }
 }
