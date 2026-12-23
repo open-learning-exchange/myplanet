@@ -42,7 +42,6 @@
                 android:layout_height="wrap_content"
                 android:paddingStart="8dp"
                 android:text="@string/step"
-                android:textAllCaps="true"
                 android:textColor="@color/md_white_1000"
                 android:textSize="@dimen/text_size_mid"
                 android:textStyle="bold" />

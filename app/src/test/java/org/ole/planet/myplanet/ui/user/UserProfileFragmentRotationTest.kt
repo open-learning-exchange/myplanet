@@ -84,6 +84,28 @@ class UserProfileFragmentRotationTest {
         assertEquals("2001-03-04T00:00:00.000Z", newFragment.date)
     }
 
+    @Test
+    fun save_rejectsBadlyFormattedEmail() {
+        val controller = Robolectric.buildActivity(ProfileHostActivity::class.java).setup()
+        controller.get().supportFragmentManager.beginTransaction()
+            .add(R.id.fragment_container, UserProfileFragment(), TAG).commitNow()
+        val fragment = controller.get().supportFragmentManager.findFragmentByTag(TAG) as UserProfileFragment
+        fragment.requireView().findViewById<android.view.View>(R.id.btEditProfile).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val dialog = ShadowDialog.getLatestDialog()
+        dialog.findViewById<EditText>(R.id.firstName).setText("First")
+        dialog.findViewById<EditText>(R.id.lastName).setText("Last")
+        val email = dialog.findViewById<EditText>(R.id.email)
+        email.setText("not-an-email")
+        dialog.findViewById<EditText>(R.id.phoneNumber).setText("555")
+        dialog.findViewById<android.view.View>(R.id.btnSave).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(fragment.getString(R.string.invalid_email), email.error?.toString())
+        assertTrue("dialog should stay open on invalid email", dialog.isShowing)
+    }
+
     private companion object {
         const val TAG = "profile"
     }
