@@ -44,5 +44,6 @@ class LearnerRegistrationActivityRotationTest {
 
         assertEquals("2001-02-03", controller.get().dob)
         assertEquals("2001-02-03", controller.get().findViewById<TextView>(R.id.txt_dob).text.toString())
+        controller.pause().stop().destroy()
     }
 }

@@ -6,6 +6,7 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import javax.inject.Inject
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -21,6 +22,7 @@ import org.ole.planet.myplanet.services.SharedPrefManager
 import org.ole.planet.myplanet.utils.UrlUtils
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 @HiltAndroidTest
@@ -34,6 +36,7 @@ class LearnerRegistrationActivityPasswordErrorTest {
     @Inject
     lateinit var sharedPrefManager: SharedPrefManager
 
+    private lateinit var controller: ActivityController<LearnerRegistrationActivity>
     private lateinit var activity: LearnerRegistrationActivity
     private lateinit var password: EditText
     private lateinit var rePassword: EditText
@@ -44,11 +47,17 @@ class LearnerRegistrationActivityPasswordErrorTest {
     fun setUp() {
         hiltRule.inject()
         UrlUtils.init(sharedPrefManager)
-        activity = Robolectric.buildActivity(LearnerRegistrationActivity::class.java).setup().get()
+        controller = Robolectric.buildActivity(LearnerRegistrationActivity::class.java).setup()
+        activity = controller.get()
         password = activity.findViewById(R.id.et_password)
         rePassword = activity.findViewById(R.id.et_re_password)
         passwordLayout = activity.findViewById(R.id.til_password)
         rePasswordLayout = activity.findViewById(R.id.til_re_password)
+    }
+
+    @After
+    fun tearDown() {
+        controller.pause().stop().destroy()
     }
 
     @Test
