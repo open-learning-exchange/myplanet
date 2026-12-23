@@ -61,7 +61,6 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     private var _binding: FragmentExamTakingBinding? = null
     private val binding get() = _binding!!
     private var isCertified = false
-    private var isExplicitSubmission = false
     private var isSavingAnswer = false
     private var awaitingResumeChoice = false
     private var ownedDraftId: String? = null
@@ -273,7 +272,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
             saveCurrentAnswer()
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
-                    updateAnsDb()
+                    updateAnsDb(isExplicitSubmission = false)
                     goToPreviousQuestion()
                 } finally {
                     isSavingAnswer = false
@@ -286,7 +285,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
             saveCurrentAnswer()
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
-                    val cont = updateAnsDb()
+                    val cont = updateAnsDb(isExplicitSubmission = true)
                     if (this@ExamTakingFragment.type == "exam" && !cont) {
                         Snackbar.make(binding.root, getString(R.string.incorrect_ans), Snackbar.LENGTH_LONG).show()
                         return@launch
@@ -734,11 +733,6 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         if (view.id == R.id.btn_submit) {
             if (isSavingAnswer) return
             if (questions != null && currentIndex in 0 until (questions?.size ?: 0)) {
-                val isLastQuestion = currentIndex == (questions?.size?.minus(1) ?: 0)
-                if (isLastQuestion) {
-                    isExplicitSubmission = true
-                }
-
                 saveCurrentAnswer()
                 if (!isQuestionAnswered() && !isSkippableFollowUp(currentIndex)) {
                     toast(activity, getString(R.string.please_select_write_your_answer_to_continue), Toast.LENGTH_SHORT)
@@ -748,7 +742,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
                 isSavingAnswer = true
                 viewLifecycleOwner.lifecycleScope.launch {
                     try {
-                        val cont = updateAnsDb()
+                        val cont = updateAnsDb(isExplicitSubmission = true)
                         if (this@ExamTakingFragment.type == "exam" && !cont) {
                             Snackbar.make(binding.root, getString(R.string.incorrect_ans), Snackbar.LENGTH_LONG).show()
                             return@launch
@@ -776,7 +770,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
     }
 
 
-    private suspend fun updateAnsDb(): Boolean {
+    private suspend fun updateAnsDb(isExplicitSubmission: Boolean): Boolean {
         val questionsSize = questions?.size ?: 0
         if (currentIndex !in 0..<questionsSize) return true
 
@@ -951,7 +945,7 @@ class ExamTakingFragment : BaseExamFragment(), View.OnClickListener, CompoundBut
         if (hasAnswer) {
             lifecycleScope.launch {
                 withContext(NonCancellable) {
-                    updateAnsDb()
+                    updateAnsDb(isExplicitSubmission = false)
                 }
             }
         }
