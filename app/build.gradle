@@ -8,7 +8,7 @@ android {
     compileSdk = 37
     defaultConfig {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        applicationId "org.ole.planet.myplanet"
+        applicationId "org.ole.planet.huawei.myplanet"
         minSdk = 26
         targetSdk = 36
         versionCode = 8130
