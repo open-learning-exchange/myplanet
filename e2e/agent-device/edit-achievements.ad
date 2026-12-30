@@ -1,0 +1,48 @@
+# Regression check for #19230: Edit Achievements validation and layout.
+# Run seed.sh first; the script registers a throwaway member offline.
+context platform=android timeout=300000
+open "org.ole.planet.myplanet" --relaunch
+
+# Register offline and land on the dashboard
+wait 'label="BECOME A MEMBER"' 60000
+press 'label="BECOME A MEMBER"'
+wait 'id="org.ole.planet.myplanet:id/et_username"' 20000
+fill 'id="org.ole.planet.myplanet:id/et_username"' "pilot"
+fill 'id="org.ole.planet.myplanet:id/et_password"' "pilot123"
+fill 'id="org.ole.planet.myplanet:id/et_re_password"' "pilot123"
+fill 'id="org.ole.planet.myplanet:id/et_fname"' "Pilot"
+fill 'id="org.ole.planet.myplanet:id/et_lname"' "Tester"
+scroll down --until 'id="org.ole.planet.myplanet:id/btn_submit"'
+press 'id="org.ole.planet.myplanet:id/other"'
+press 'id="org.ole.planet.myplanet:id/btn_submit"'
+
+# Open Edit Achievements
+wait 'label="myAchievements"' 60000
+press 'label="myAchievements"'
+wait 'id="org.ole.planet.myplanet:id/btn_edit"' 20000
+press 'id="org.ole.planet.myplanet:id/btn_edit"'
+wait 'id="org.ole.planet.myplanet:id/et_fname"' 20000
+
+# 1. Update and Cancel are on screen without scrolling
+is visible 'id="org.ole.planet.myplanet:id/btn_update"'
+is visible 'id="org.ole.planet.myplanet:id/btn_cancel"'
+
+# 2. A link that is not a URL is rejected
+press 'id="org.ole.planet.myplanet:id/btn_achievement"'
+wait 'id="org.ole.planet.myplanet:id/et_title"' 10000
+fill 'id="org.ole.planet.myplanet:id/et_title"' "Pilot achievement"
+fill 'id="org.ole.planet.myplanet:id/et_link"' "notaurl"
+press 'label="SUBMIT"'
+wait text "Invalid Url" 10000
+screenshot "invalid-link.png"
+
+# 3. A valid link is saved, with no empty "Attached resources:" heading
+fill 'id="org.ole.planet.myplanet:id/et_link"' "https://example.org"
+press 'label="SUBMIT"'
+wait 'label="Pilot achievement"' 10000
+# Bring the whole entry on screen, otherwise the heading could be hidden below the fold
+scroll down --until 'id="org.ole.planet.myplanet:id/btn_other"'
+is visible 'label="Pilot achievement"'
+is absent 'label="Attached resources:"'
+screenshot "saved-entry.png"
+close
